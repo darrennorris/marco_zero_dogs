@@ -1,0 +1,76 @@
+name: Render and Publish HTML Report
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # Adds a manual "Run workflow" button on GitHub
+
+permissions:
+  contents: write
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Quarto
+        uses: quarto-dev/quarto-actions/setup@v2
+
+      - name: Set up R (with fast Posit Linux binaries)
+        uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: 'release'
+          use-public-rspm: true
+
+      - name: Install R & spatial system dependencies (cached)
+        uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          # Note: the `|` below is required. pak automatically installs Ubuntu
+          # system libraries (GDAL, GEOS, PROJ, Magick, etc.) + binary R packages.
+          packages: |
+            any::knitr
+            any::rmarkdown
+            any::tidyverse
+            any::readxl
+            any::sf
+            any::terra
+            any::spatstat
+            any::glmmTMB
+            any::survival
+            any::DHARMa
+            any::performance
+            any::broom
+            any::broom.mixed
+            any::modelsummary
+            any::tinytable
+            any::scales
+            any::patchwork
+            any::ggspatial
+            any::rnaturalearth
+            any::rnaturalearthdata
+            ropensci/rnaturalearthhires
+            any::geobr
+            any::Hmisc
+            any::mapview
+            any::leaflet
+            any::magick
+            any::ragg
+            any::gridExtra
+
+      # OPTIONAL: Uncomment the next 2 lines ONLY if you want GitHub Actions
+      # to re-run your full statistical pipeline on every push (see note below).
+      # - name: Re-run full R pipeline
+      #   run: Rscript R/run_all.R
+
+      - name: Render HTML report as index.html
+        run: quarto render peerj_supplemental_analysis_git.qmd --to html --output index.html
+
+      - name: Deploy _site/ to GitHub Pages (gh-pages branch)
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./_site
+          publish_branch: gh-pages
+          force_orphan: true

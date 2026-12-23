@@ -1,0 +1,2417 @@
+---
+title: "Supplemental Material S1: Reproducible Multi-Scale Spatial and Statistical Analysis of Free-Roaming Dogs on UNIFAP Campus Marco Zero (Modular Pipeline v21 — HTML & PDF)"
+author: "Bruno Eduardo Prata Souza, Fernanda Michalski, Darren Norris"
+date: today
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    code-fold: true
+    code-summary: "Show R code"
+    code-tools:
+      source: false
+      toggle: true
+    code-overflow: wrap
+    df-print: paged
+    embed-resources: true
+    theme: cosmo
+  pdf:
+    documentclass: article
+    pdf-engine: xelatex
+    toc: true
+    toc-depth: 3
+    number-sections: false
+    colorlinks: true
+    geometry:
+      - margin=0.8in
+    fontsize: 10pt
+    fig-dpi: 200
+    fig-pos: "htbp"
+    df-print: kable
+    code-block-font-size: \scriptsize
+    include-in-header:
+      text: |
+        \usepackage{etoolbox}
+        \usepackage{fvextra}
+        \fvset{breaklines=true,breakanywhere=true,fontsize=\scriptsize}
+        \DefineVerbatimEnvironment{Highlighting}{Verbatim}{breaklines=true,breakanywhere=true,fontsize=\scriptsize,commandchars=\\\{\}}
+        \AtBeginDocument{\DefineVerbatimEnvironment{verbatim}{Verbatim}{breaklines=true,breakanywhere=true,fontsize=\scriptsize}}
+        \usepackage{booktabs}
+        \usepackage{longtable}
+        \usepackage{array}
+        \usepackage{float}
+        \usepackage{placeins}
+        \usepackage{pdflscape}
+        \usepackage{adjustbox}
+        \usepackage{newunicodechar}
+        \newunicodechar{∩}{$\cap$}
+        \newunicodechar{≥}{$\geq$}
+        \newunicodechar{≤}{$\leq$}
+        \newunicodechar{−}{$-$}
+        \newunicodechar{×}{$\times$}
+        \newunicodechar{←}{$\leftarrow$}
+        \newunicodechar{→}{$\rightarrow$}
+        \extrafloats{200}
+        \maxdeadcycles=1000
+        \setlength{\emergencystretch}{3em}
+        \AtBeginEnvironment{longtable}{\scriptsize}
+        \AtBeginEnvironment{tabular}{\scriptsize}
+        \renewcommand{\thetable}{S\arabic{table}}
+        \renewcommand{\thefigure}{S\arabic{figure}}
+        \AtBeginDocument{\setkeys{Gin}{keepaspectratio}}
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: load-pipeline-outputs
+#| include: false
+
+# Set RUN_PIPELINE <- TRUE to execute all R/01-05 scripts automatically before rendering.
+# Leave FALSE (default) for fast HTML & PDF rendering directly from pre-computed out_rds/*.rds.
+RUN_PIPELINE   <- FALSE
+EXPORT_FIGURES <- TRUE
+
+is_html <- knitr::is_html_output()
+is_pdf  <- knitr::is_latex_output()
+
+source("R/00_helpers.R")
+if (is_html && requireNamespace("mapview", quietly = TRUE)) library(mapview)
+
+if (isTRUE(RUN_PIPELINE)) {
+  options(run_all_auto = FALSE)
+  source("R/run_all.R")
+  run_pipeline(stages = 1:5)
+}
+
+# Load pre-computed lean stage outputs (.rds) into report environment
+load_stage_rds("01_data_and_spatial")
+load_stage_rds("02_point_process")
+load_stage_rds("03_quadrat_models")
+load_stage_rds("04_individual_rsf")
+load_stage_rds("05_building_models")
+
+# Sanitize legacy cat-covariate labels in pre-computed RDS tables on the fly
+clean_s1_labels <- function(df) {
+  if (!is.data.frame(df)) return(df)
+  char_cols <- vapply(df, function(x) is.character(x) || is.factor(x), logical(1))
+  for (nm in names(df)[char_cols]) {
+    v <- as.character(df[[nm]])
+    v <- gsub("Corridor <=20 m NB No-Cats \\[PRIMARY\\]", "Corridor <=20 m NB [PRIMARY]", v)
+    v <- gsub("Corridor <=20 m Tweedie No-Cats \\[PRIMARY\\]", "Corridor <=20 m Tweedie [PRIMARY]", v)
+    v <- gsub("Full-Domain NB No-Cats \\[Sensitivity\\]", "Full-Domain NB [Sensitivity]", v)
+    v <- gsub("Full-Domain Tweedie No-Cats \\[Sensitivity\\]", "Full-Domain Tweedie [Sensitivity]", v)
+    v <- gsub("Full-Domain NB \\+ Cats \\[Sensitivity\\]", "Full-Domain NB + Cat Covariate [Sensitivity]", v)
+    v <- gsub("Full-Domain Tweedie \\+ Cats \\[Sensitivity\\]", "Full-Domain Tweedie + Cat Covariate [Sensitivity]", v)
+    v <- gsub("Primary Cat-Free NB \\(area offset", "Full-Domain NB (area offset", v)
+    v <- gsub("Primary Cat-Free NB \\(all daily", "Full-Domain NB (all daily", v)
+    v <- gsub("Cat-Free Corridor ", "Primary Corridor ", v)
+    v <- gsub("Cat-Free Full-Domain ", "Full-Domain ", v)
+    v <- gsub("Cat-Free Full-Period ", "Full-Period (dog-only) ", v)
+    v <- gsub("Cat-Free ", "", v)
+    v <- gsub("Cat-Adjusted NB", "NB + Cat Covariate", v)
+    v <- gsub("\\(No Cats\\)", "(dog-only)", v)
+    # Sync ecological vocabulary into cached RDS table display strings
+    v <- gsub("Primary Corridor ", "Primary Survey-strip ", v)
+    v <- gsub("Corridor <=20 m", "Survey-strip <=20 m", v)
+    v <- gsub("Corridor <=20m", "Survey-strip <=20m", v)
+    v <- gsub("<=20 m corridor", "<=20 m survey strip", v)
+    v <- gsub("\\(Corridor <=20 m\\)", "(Survey strip <=20 m)", v)
+    v <- gsub("Full-Domain", "Full Surveyed-Area", v)
+    v <- gsub("Corridor exposure:", "Survey-strip exposure:", v)
+    v <- gsub("Unconstrained exposure \\(counts\\)", "Un-offset exposure (counts)", v)
+    v <- gsub("Daily/weekly community feeder", "Daily/weekly community feeding station", v)
+    v <- gsub("Daily community feeders", "Daily community feeding stations", v)
+    v <- gsub("Weekly community feeders", "Weekly community feeding stations", v)
+    v <- gsub("daily community feeders", "daily community feeding stations", v)
+    v <- gsub("weekly community feeders", "weekly community feeding stations", v)
+    v <- gsub("Community-feeder", "Community-station", v)
+    v <- gsub("community-feeder", "community-station", v)
+    v <- gsub("RSF:", "Space-use model:", v)
+    v <- gsub("non-puppy", "non-juvenile", v)
+    df[[nm]] <- v
+  }
+  df
+}
+
+# Zero-dependency HTML/PDF table renderer preventing column overlap in XeLaTeX
+# - Automatically strips redundant hard-coded "Table S..." prefixes (LaTeX auto-numbers Table S1, S2, ...)
+# - Suppresses repeated Model/Period/Check/Domain/Panel + AIC cells inside multi-row model blocks
+# - Places \addlinespace strictly between model blocks (never arbitrarily every 5 rows)
+render_s1_tbl <- function(df, caption = NULL, digits = 3, wide = FALSE, landscape = FALSE, col_names = NULL) {
+  if (is.null(df) || !is.data.frame(df) || nrow(df) == 0) return(invisible(NULL))
+  df <- clean_s1_labels(df)
+  if (!is.null(caption) && nzchar(caption)) {
+    caption <- sub("^Table\\s+S[0-9A-Za-z.]+[:.\\s]+", "", as.character(caption))
+  }
+  lsep <- ""
+  grp_candidates <- c("Model", "Period", "Check", "Domain", "Panel")
+  if (ncol(df) >= 2 && names(df)[1] %in% grp_candidates && nrow(df) > 1) {
+    grp_vals <- as.character(df[[1]])
+    same_prev <- c(FALSE, grp_vals[-1] == grp_vals[-length(grp_vals)])
+    if (any(same_prev)) {
+      df[[1]] <- ifelse(same_prev, "", grp_vals)
+      if ("AIC" %in% names(df)) {
+        aic_raw <- df[["AIC"]]
+        aic_chr <- if (is.numeric(aic_raw)) ifelse(is.na(aic_raw), "", sprintf("%.1f", aic_raw)) else as.character(aic_raw)
+        same_aic <- same_prev & c(FALSE, aic_chr[-1] == aic_chr[-length(aic_chr)])
+        df[["AIC"]] <- ifelse(same_aic, "", aic_chr)
+      }
+      is_block_end <- c(grp_vals[-length(grp_vals)] != grp_vals[-1], FALSE)
+      lsep <- ifelse(is_block_end, "\\addlinespace", "")
+    }
+  }
+  if (is.null(col_names)) {
+    col_names <- gsub("_", " ", names(df))
+  }
+  if (is_pdf) {
+    if (isTRUE(landscape)) {
+      cat("\n\\begin{landscape}\n")
+      cat(knitr::kable(
+        df, format = "latex", booktabs = TRUE, longtable = TRUE, linesep = lsep,
+        caption = caption, label = NA, digits = digits, col.names = col_names
+      ))
+      cat("\n\\end{landscape}\n\n")
+    } else if (isTRUE(wide)) {
+      cap_esc <- if (!is.null(caption)) {
+        out_cap <- as.character(caption)
+        for (ch in c("_", "%", "&", "#", "$")) out_cap <- gsub(ch, paste0("\\", ch), out_cap, fixed = TRUE)
+        out_cap <- gsub("^", "\\textasciicircum{}", out_cap, fixed = TRUE)
+        out_cap
+      } else ""
+      tbl_tex <- knitr::kable(
+        df, format = "latex", booktabs = TRUE, label = NA, linesep = lsep,
+        digits = digits, col.names = col_names
+      )
+      cat("\n\\begin{table}[htbp]\n\\centering\n")
+      if (nzchar(cap_esc)) cat(sprintf("\\caption{%s}\n", cap_esc))
+      cat("\\begin{adjustbox}{max width=\\linewidth}\n")
+      cat(tbl_tex)
+      cat("\n\\end{adjustbox}\n\\end{table}\n\\FloatBarrier\n\n")
+    } else {
+      cat("\n\\FloatBarrier\n")
+      cat(knitr::kable(
+        df, format = "latex", booktabs = TRUE, longtable = TRUE, linesep = lsep,
+        caption = caption, label = NA, digits = digits, col.names = col_names
+      ))
+      cat("\n\\FloatBarrier\n\n")
+    }
+  } else {
+    if (!exists(".s1_html_tbl_counter", envir = .GlobalEnv, inherits = FALSE)) {
+      assign(".s1_html_tbl_counter", 0L, envir = .GlobalEnv)
+    }
+    .tbl_n <- get(".s1_html_tbl_counter", envir = .GlobalEnv) + 1L
+    assign(".s1_html_tbl_counter", .tbl_n, envir = .GlobalEnv)
+    html_cap <- if (!is.null(caption) && nzchar(caption)) {
+      sprintf("Table S%d: %s", .tbl_n, caption)
+    } else {
+      sprintf("Table S%d", .tbl_n)
+    }
+    print(knitr::kable(df, caption = html_cap, digits = digits, col.names = col_names))
+    cat("\n\n")
+  }
+  invisible(NULL)
+}
+
+# Consistent sequential Figure S# numbering across HTML (manual prefix) and PDF (LaTeX \thefigure = S\arabic{figure})
+fmt_fig_cap <- function(caption) {
+  if (knitr::is_html_output()) {
+    if (!exists(".s1_html_fig_counter", envir = .GlobalEnv, inherits = FALSE)) {
+      assign(".s1_html_fig_counter", 0L, envir = .GlobalEnv)
+    }
+    .fig_n <- get(".s1_html_fig_counter", envir = .GlobalEnv) + 1L
+    assign(".s1_html_fig_counter", .fig_n, envir = .GlobalEnv)
+    sprintf("Figure S%d: %s", .fig_n, caption)
+  } else {
+    caption
+  }
+}
+
+# Clean console log printer: strips stray progress-bar chars & duplicated ASCII pipe tables
+print_clean_log <- function(log_vec, strip_table_patterns = character(0)) {
+  if (is.null(log_vec) || length(log_vec) == 0) return(invisible(NULL))
+  lines <- unlist(strsplit(paste(log_vec, collapse = "\n"), "\n", fixed = TRUE))
+  # Strip stray readxl progress-bar lines ('-', '/', '|', '\')
+  lines <- lines[!grepl("^[[:space:]]*[-/\\\\|][[:space:]]*$", lines)]
+  # Clean legacy cat-covariate labels in console log lines
+  lines <- gsub("Cat-Free ", "", lines)
+  lines <- gsub("Cat-Adjusted ", "With-Cat-Covariate ", lines)
+  lines <- gsub("No-Cats", "dog-only", lines)
+  lines <- gsub("\\(No Cats\\)", "(dog-only)", lines)
+  lines <- gsub("\\(With Cats\\)", "(with cat-count covariate)", lines)
+  lines <- gsub("Figure S1\\(C\\)", "Figure S3(C)", lines)
+
+  # Strip duplicated pipe-table blocks already rendered as formatted tables above
+  if (length(strip_table_patterns) > 0) {
+    out <- character(0)
+    skip_pipe <- FALSE
+    for (ln in lines) {
+      if (grepl("^Table:", ln) && any(vapply(strip_table_patterns, function(p) grepl(p, ln, ignore.case = TRUE), logical(1)))) {
+        clean_lbl <- sub("^Table:[[:space:]]*(Table[[:space:]]+S[0-9]+[A-Za-z]*\\.[[:space:]]*)?", "", ln)
+        out <- c(out, paste0("[Formatted table rendered above: ", clean_lbl, "]"))
+        skip_pipe <- TRUE
+        next
+      }
+      if (skip_pipe) {
+        if (grepl("^[[:space:]]*\\|", ln) || grepl("^[[:space:]]*$", ln)) {
+          next
+        } else {
+          skip_pipe <- FALSE
+        }
+      }
+      out <- c(out, ln)
+    }
+    lines <- out
+  }
+  # Collapse >2 consecutive blank lines
+  res <- paste(lines, collapse = "\n")
+  res <- gsub("\n{3,}", "\n\n", res)
+  cat(res, "\n")
+}
+```
+
+## Overview
+
+This modular Quarto document renders both **HTML** and **PDF** Supplemental Material S1 directly from the pre-computed R stage bundles (`out_rds/01`–`05.rds`) and tabular exports (`out_csv/*.csv`) generated by `R/run_all.R`. Interactive `mapview` widgets are automatically restricted to HTML output (`knitr::is_html_output()`) so PDF compilation via `xelatex` completes cleanly without widget errors.
+
+::: {.callout-note}
+### Terminology & Figure Numbering Alignment
+- **Individual-weighted relative use (`residency_dog`)**: In the main manuscript and supplemental tables, the fractional quadrat response (`residency_dog`, where each dog's sightings are weighted by $1/n_i$ so every modeled dog sums to $1.0$ across retained quadrats) is referred to as **individual-weighted relative use** (replacing earlier *"proportional occupancy"* and *"unit-residency"* wording).
+- **Castration catalog records**: Catalog records are reported strictly as dogs **with known castration dates** versus dogs **without recorded castration dates** (not as a demographic claim of intact status).
+- **Restructured manuscript figure order**: Fig. 1 = study area and quadrat counts; Fig. 2 = individual 95% MCP vs. body mass by sex (individual scale); Fig. 3 = survey-strip bivariate Tweedie quadrat trends (local quadrat scale); Fig. 4 = matched building-level comparison (<5 m; building scale); Fig. 5 = fine-scale diurnal corridor RSF forest plot (fine point scale).
+:::
+
+```{r}
+#| label: list-exported-files
+#| echo: false
+
+rds_files <- sort(list.files("out_rds", pattern = "\\.rds$", full.names = TRUE))
+csv_files <- sort(list.files("out_csv", pattern = "\\.csv$", full.names = TRUE))
+cat(sprintf("Pre-computed .rds stage bundles: %d files in out_rds/\n", length(rds_files)))
+cat(sprintf("Exported tabular .csv tables:    %d files in out_csv/\n", length(csv_files)))
+```
+
+### Model Convergence Audit (`glmmTMB` Across All Stages)
+
+```{r}
+#| label: glmmtmb-convergence-audit
+#| echo: false
+#| results: asis
+
+conv_objs <- c(
+  "01_data_and_spatial_glmmtmb_convergence",
+  "03_quadrat_models_glmmtmb_convergence",
+  "04_individual_rsf_glmmtmb_convergence",
+  "05_building_models_glmmtmb_convergence"
+)
+conv_list <- lapply(conv_objs, function(nm) {
+  if (exists(nm)) get(nm) else NULL
+})
+conv_list <- Filter(Negate(is.null), conv_list)
+
+if (length(conv_list) > 0L) {
+  all_conv_tbl <- dplyr::bind_rows(conv_list)
+  n_ok      <- sum(all_conv_tbl$Status == "OK", na.rm = TRUE)
+  n_flagged <- sum(all_conv_tbl$Status != "OK", na.rm = TRUE)
+  cat(sprintf(
+    "Total `glmmTMB` models audited across loaded stages: **%d** (**%d OK**, **%d flagged** with false convergence or non-positive-definite Hessian).\n\n",
+    nrow(all_conv_tbl), n_ok, n_flagged
+  ))
+  conv_disp <- all_conv_tbl |>
+    dplyr::mutate(
+      Stage = sub("^[0-9]+_", "", Stage),
+      Model = ifelse(nchar(Model) > 48, paste0(substr(Model, 1, 45), "..."), Model)
+    )
+  render_s1_tbl(
+    conv_disp,
+    caption   = "Compact glmmTMB convergence audit across all pipeline stages (Conv = 0 and pdHess = TRUE indicate clean convergence)",
+    landscape = TRUE,
+    col_names = c("Stage", "Model", "Family", "n", "Conv", "pdHess", "Status", "Optimizer Message")
+  )
+  cat("\n\n")
+} else {
+  cat("*Re-run `run_pipeline(stages = 1:5)` (or `stages = c(1, 3)`) to populate the `glmmTMB` convergence audit table in `out_rds/*.rds`.*\n\n")
+}
+```
+
+
+::: {.content-visible when-format="pdf"}
+\clearpage
+:::
+
+## 1. Data Loading, Resource Surveys, Effort Bias Diagnostics, and Spatial Context
+
+This section documents the source monitoring records, food and water station classifications, survey-effort diagnostics, and spatial context underlying all downstream analyses (Manuscript Methods and Table 1). The tables below summarize raw and aggregated food and water stations by provisioning frequency after excluding single-survey monthly and unknown-frequency records, quantify within- and cross-group nearest-neighbor spacing (mapped by group in Section 1.1), and verify survey effort across campus zones, seasons, and times of day.
+
+```{r}
+#| label: stage01-tables
+#| echo: !expr knitr::is_html_output()
+#| results: asis
+
+for (spec in list(
+  list("res_crosstab",    "Raw pontos_alimentacao records by resource type and provisioning frequency", FALSE),
+  list("station_summary", "Aggregated unique resource stations with bowl multiplicity and provisioning intensity (bowl-days/month)", TRUE),
+  list("zone_effort",     "Survey effort breakdown by campus zone (esforco_amostral)", FALSE),
+  list("accounting_long", "Harmonized sample accounting across monitoring periods (non-juvenile standardized surveys)", FALSE),
+  list("ctx_tbl",         "Spatial context check: distance to campus buildings and survey routes across resource categories (5 m raster distance surface)", TRUE),
+  list("daily_comm_inv",        "Station-level inventory of all 15 daily community feeding stations", TRUE),
+  list("monthly_feeder_nn_tbl", "Nearest-neighbor distances (m) from the excluded monthly singleton feeder to retained active food groups", TRUE),
+  list("feeder_nn_within_tbl",  "Within-group inter-station nearest-neighbor distances (m), host buildings, and spatial clusters (10 m and 20 m)", TRUE),
+  list("feeder_nn_cross_tbl",   "Cross-group nearest-neighbor distances (m) among food-availability frequency categories", TRUE),
+  list("season_tod_tbl",        "Seasonal (Dry vs. Rainy) and diurnal (Morning vs. Afternoon) breakdown of inside-window sightings", FALSE)
+)) {
+  if (exists(spec[[1]])) {
+    render_s1_tbl(get(spec[[1]]), caption = spec[[2]], digits = 3, wide = spec[[3]])
+  }
+}
+if (exists("unique_dog_sex_tbl")) {
+  render_s1_tbl(unique_dog_sex_tbl, caption = "Individual-level sex breakdown of unique non-juvenile dogs inside the 26.18 ha surveyed area (n = 78)", digits = 1)
+}
+if (exists("icc_sens_tbl")) {
+  render_s1_tbl(icc_sens_tbl, caption = "Spatial repeatability (Easting/Northing ICC) temporal-autocorrelation sensitivity: all resighted sightings vs. >=7-day thinned intervals and monthly dog centroids", digits = 3)
+}
+```
+
+### 1.1 Exploratory Spatial Distribution of Food-Availability Frequency Groups
+
+```{r}
+#| label: stage01-food-group-maps
+#| echo: !expr knitr::is_html_output()
+#| fig-width: 11
+#| fig-height: 7.5
+#| dpi: 300
+#| fig-cap: !expr 'fmt_fig_cap("Exploratory spatial distribution of mapped campus food-availability frequency groups: permanent outlets (n = 6), daily community feeding stations (n = 15), weekly community feeding stations (n = 24), and inactive stations (n = 9).")'
+
+if (exists("study_poly") && exists("feeders_sf") && exists("human_sf")) {
+  food_map_pts <- dplyr::bind_rows(
+    human_sf |> dplyr::mutate(Group = "Permanent outlets (n = 6)"),
+    feeders_sf |> dplyr::filter(status_class == "Daily")    |> dplyr::mutate(Group = "Daily community (n = 15)"),
+    feeders_sf |> dplyr::filter(status_class == "Weekly")   |> dplyr::mutate(Group = "Weekly community (n = 24)"),
+    feeders_sf |> dplyr::filter(status_class == "Inactive") |> dplyr::mutate(Group = "Inactive stations (n = 9)")
+  ) |>
+    dplyr::mutate(
+      Group = factor(Group, levels = c(
+        "Permanent outlets (n = 6)",
+        "Daily community (n = 15)",
+        "Weekly community (n = 24)",
+        "Inactive stations (n = 9)"
+      ))
+    )
+
+  grp_cols <- c(
+    "Permanent outlets (n = 6)"  = "#D55E00",
+    "Daily community (n = 15)"   = "#009E73",
+    "Weekly community (n = 24)"  = "#0072B2",
+    "Inactive stations (n = 9)"  = "#666666"
+  )
+  grp_shapes <- c(
+    "Permanent outlets (n = 6)"  = 24,
+    "Daily community (n = 15)"   = 21,
+    "Weekly community (n = 24)"  = 22,
+    "Inactive stations (n = 9)"  = 4
+  )
+
+  # Convert to WGS84 for clean lat/lon axes
+  sp_wgs   <- sf::st_transform(study_poly, 4326)
+  bldg_wgs <- if (exists("buildings_utm") && !is.null(buildings_utm)) sf::st_transform(buildings_utm, 4326) else NULL
+  fw_wgs   <- if (exists("footways_lines") && !is.null(footways_lines)) sf::st_transform(footways_lines, 4326) else NULL
+  pts_wgs  <- sf::st_transform(food_map_pts, 4326)
+
+  base_layers <- function(p) {
+    p <- p + geom_sf(data = sp_wgs, fill = "grey97", color = "grey45", linewidth = 0.35)
+    if (!is.null(bldg_wgs)) p <- p + geom_sf(data = bldg_wgs, fill = "grey85", color = "grey65", linewidth = 0.15)
+    if (!is.null(fw_wgs))   p <- p + geom_sf(data = fw_wgs, color = "grey55", linewidth = 0.25, alpha = 0.6)
+    p
+  }
+
+  p_all <- base_layers(ggplot()) +
+    geom_sf(data = pts_wgs, aes(fill = Group, color = Group, shape = Group), size = 2.4, stroke = 0.6) +
+    scale_fill_manual(values = grp_cols) +
+    scale_color_manual(values = c(
+      "Permanent outlets (n = 6)"  = "black",
+      "Daily community (n = 15)"   = "black",
+      "Weekly community (n = 24)"  = "black",
+      "Inactive stations (n = 9)"  = "#444444"
+    )) +
+    scale_shape_manual(values = grp_shapes) +
+    labs(title = "(A) All Mapped Food-Station Groups", fill = NULL, color = NULL, shape = NULL) +
+    theme_minimal(base_size = 9.5) +
+    theme(
+      legend.position = "bottom",
+      legend.box = "vertical",
+      axis.text = element_blank(),
+      axis.ticks = element_blank(),
+      panel.grid = element_blank(),
+      plot.title = element_text(face = "bold", size = 10)
+    ) +
+    guides(fill = guide_legend(ncol = 2), color = guide_legend(ncol = 2), shape = guide_legend(ncol = 2))
+
+  p_facet <- base_layers(ggplot()) +
+    geom_sf(data = pts_wgs, aes(fill = Group, color = Group, shape = Group), size = 2.2, stroke = 0.55) +
+    scale_fill_manual(values = grp_cols) +
+    scale_color_manual(values = c(
+      "Permanent outlets (n = 6)"  = "black",
+      "Daily community (n = 15)"   = "black",
+      "Weekly community (n = 24)"  = "black",
+      "Inactive stations (n = 9)"  = "#444444"
+    )) +
+    scale_shape_manual(values = grp_shapes) +
+    facet_wrap(~ Group, ncol = 2) +
+    labs(title = "(B) Spatial Distribution by Provisioning Frequency Group") +
+    theme_minimal(base_size = 9) +
+    theme(
+      legend.position = "none",
+      strip.text = element_text(face = "bold", size = 8.5),
+      axis.text = element_blank(),
+      axis.ticks = element_blank(),
+      panel.grid = element_blank(),
+      plot.title = element_text(face = "bold", size = 10)
+    )
+
+  fig_food_groups <- p_all + p_facet + patchwork::plot_layout(widths = c(1, 1.85))
+  print(fig_food_groups)
+  dir.create("figures", showWarnings = FALSE, recursive = TRUE)
+  ggsave("figures/Figure_S0_food_station_groups.png", fig_food_groups, width = 11, height = 7.5, dpi = 300, bg = "white")
+}
+```
+
+```{=latex}
+\FloatBarrier
+```
+
+### 1.2 Sampling-Effort Bias Diagnostics
+
+```{r}
+#| label: stage01-effort-bias-plot
+#| echo: !expr knitr::is_html_output()
+#| fig-width: 9.5
+#| fig-height: 7.2
+#| dpi: 300
+#| fig-cap: !expr 'fmt_fig_cap("Sampling-effort bias diagnostics: daily unique dogs recorded versus number of observers and survey time taken (min) across the Full Period (2023-2026) and Food-Mapping Window (Oct 2024-Jan 2026).")'
+if (exists("fig_effort_bias") && inherits(fig_effort_bias, "ggplot")) {
+  print(fig_effort_bias)
+  dir.create("figures", showWarnings = FALSE, recursive = TRUE)
+  ggsave(
+    "figures/Figure_S0b_effort_bias.png", fig_effort_bias,
+    width = 9.5, height = 7.2, dpi = 300, bg = "white"
+  )
+} else if (exists("res_bias_full") && exists("res_bias_window")) {
+  make_bias_scatter <- function(df, x_var, x_lab, title_txt, stats_row, col_pt) {
+    sub <- df |> dplyr::filter(!is.na(.data[[x_var]]))
+    if (nrow(sub) < 3) {
+      return(ggplot() + theme_void() + labs(title = paste(title_txt, "(insufficient data)")))
+    }
+    sub_lbl <- sprintf(
+      "n = %d dates | Spearman rho = %.3f (p = %s)\nNB GLM p = %s",
+      stats_row$n_dates, stats_row$Spearman_rho, stats_row$Spearman_p, stats_row$NB_p
+    )
+    ggplot(sub, aes(x = .data[[x_var]], y = n_unique_dogs)) +
+      geom_point(alpha = 0.7, size = 2.2, color = col_pt) +
+      geom_smooth(
+        method = "glm", method.args = list(family = "poisson"),
+        se = TRUE, color = "grey20", fill = col_pt, alpha = 0.18
+      ) +
+      labs(title = title_txt, subtitle = sub_lbl, x = x_lab, y = "Unique dogs recorded / date") +
+      theme_bw(base_size = 10.5) +
+      theme(
+        plot.title       = element_text(face = "bold", size = 10.5),
+        plot.subtitle    = element_text(size = 8.8, color = "grey30"),
+        panel.grid.minor = element_blank()
+      )
+  }
+
+  p_b1 <- make_bias_scatter(
+    res_bias_full$data, "n_observers", "Number of observers",
+    "(A) Full Period: Dogs vs. Observers",
+    res_bias_full$uni |> dplyr::filter(Predictor == "Number of observers"), "#0072B2"
+  )
+  p_b2 <- make_bias_scatter(
+    res_bias_full$data, "total_time_min", "Survey time taken (min)",
+    "(B) Full Period: Dogs vs. Time Taken",
+    res_bias_full$uni |> dplyr::filter(Predictor == "Time taken (min)"), "#0072B2"
+  )
+  p_b3 <- make_bias_scatter(
+    res_bias_window$data, "n_observers", "Number of observers",
+    "(C) Food-Mapping Window: Dogs vs. Observers",
+    res_bias_window$uni |> dplyr::filter(Predictor == "Number of observers"), "#D55E00"
+  )
+  p_b4 <- make_bias_scatter(
+    res_bias_window$data, "total_time_min", "Survey time taken (min)",
+    "(D) Food-Mapping Window: Dogs vs. Time Taken",
+    res_bias_window$uni |> dplyr::filter(Predictor == "Time taken (min)"), "#D55E00"
+  )
+
+  fig_effort_bias <- (p_b1 | p_b2) / (p_b3 | p_b4) +
+    patchwork::plot_annotation(
+      title = "Sampling-effort bias diagnostics: daily unique dogs recorded vs. observer count and survey duration",
+      theme = theme(plot.title = element_text(face = "bold", size = 12))
+    )
+
+  print(fig_effort_bias)
+  dir.create("figures", showWarnings = FALSE, recursive = TRUE)
+  ggsave(
+    "figures/Figure_S0b_effort_bias.png", fig_effort_bias,
+    width = 9.5, height = 7.2, dpi = 300, bg = "white"
+  )
+} else {
+  cat("Note: Run Stage 1 (`run_pipeline(stages = 1)`) to generate `fig_effort_bias`.\n")
+}
+```
+
+```{=latex}
+\FloatBarrier
+```
+
+### 1.3 Stage 1 Console Diagnostics & Effort-Bias Log
+
+```{r}
+#| label: report-stage-01
+#| echo: !expr knitr::is_html_output()
+print_clean_log(gsub("13 single-bowl \\(mean_bowls_per_survey == 1.00, provisioning_intensity == 30.0\\)", "13 single-bowl overall (12 at provisioning_intensity == 30.0, 1 at 12.867)", `01_data_and_spatial_console_log`), strip_table_patterns = c("Table S1B", "Table S1C", "Table S1D", "Table S1E", "Table S2B"))
+```
+
+
+::: {.content-visible when-format="pdf"}
+\clearpage
+:::
+
+## 2. Individual & Surveyed-Area Scale: 2D and Linear-Network Point-Pattern Analysis (`linnet` / `lppm`)
+
+This section evaluates site fidelity and central-location clustering at the surveyed-area scale by testing whether individual dogs' central sighting locations (spatial medoids) are clustered beyond complete spatial randomness (CSR) and beyond mapped food, building, and survey-route covariates (Manuscript Table 2). Analyses are conducted both in 2D Euclidean space (`ppm`, full period *n* = 78 and food-mapping window *n* = 41) and directly along the 1 m simplified survey-route linear network (`lppm`) so route geometry is handled natively without a distance-to-route nuisance covariate. Envelope plots (Section 2.1) and composite Diggle–Cressie–Loosmore–Ford (DCLF) tests show whether residual clustering persists after accounting for the best-fitting resource intensity surface.
+
+```{r}
+#| label: stage02-tables
+#| echo: !expr knitr::is_html_output()
+#| results: asis
+
+for (spec in list(
+  list("ce_results",   "Descriptive sighting-level nearest-neighbor (Clark-Evans) metrics inside the surveyed window"),
+  list("ce_centroids", "Individual observed-medoid Clark-Evans clustering tests"),
+  list("lppm_aic_tbl", "Linear-network point-process (lppm) AIC comparison on the survey-route network")
+)) {
+  if (exists(spec[[1]])) {
+    render_s1_tbl(get(spec[[1]]), caption = spec[[2]], digits = 3)
+  }
+}
+```
+
+### 2.1 Point-Pattern CSR & Residual Envelope Plots (2D & Linear-Network)
+
+Both 2D Euclidean and linear-network point-pattern analyses include explicit Monte Carlo envelope tests against Complete Spatial Randomness (CSR; `nsim = 199` simulations) alongside inhomogeneous residual-clustering checks (`nsim = 399`) conditioned on the best-fitting resource intensity surface. In each panel below, observed curves rising above the grey simulation envelope indicate statistically significant spatial clustering at distance *r* (m).
+
+```{r}
+#| label: stage02-2d-csr-plot
+#| echo: !expr knitr::is_html_output()
+#| fig-cap: !expr 'fmt_fig_cap("2D Euclidean point-pattern Monte Carlo envelope tests: (A) all inside-window dog sightings vs. homogeneous CSR (L(r) - r), (B) individual dog spatial medoids vs. homogeneous CSR (L(r) - r, n = 78), and (C) food-mapping medoids vs. the lowest-AIC 2D multivariable inhomogeneous intensity surface (daily food + building + survey-route distance; L_inhom(r) - r, n = 41).")'
+#| out-width: "100%"
+
+png_2d <- c("figures/Figure_S1.png", "Figure_S1.png")
+png_2d <- png_2d[file.exists(png_2d)]
+if (length(png_2d) > 0) {
+  knitr::include_graphics(png_2d[1])
+} else {
+  cat("Note: Run Stage 2 (`run_pipeline(stages = 2)`) to export `figures/Figure_S1.png`.
+")
+}
+```
+
+```{r}
+#| label: stage02-linnet-csr-plot
+#| echo: !expr knitr::is_html_output()
+#| fig-cap: !expr 'fmt_fig_cap("Survey-route linear-network Monte Carlo envelope tests: (A) full-period medoids vs. homogeneous CSR along routes (K_L(r) - r, n = 78, nsim = 199), (B) food-mapping medoids vs. homogeneous CSR along routes (n = 41, nsim = 199), and (C) inhomogeneous residual check conditioned on the lowest-AIC lppm model (K_{L,inhom}(r) - r, nsim = 399).")'
+#| out-width: "100%"
+
+png_lin <- c("figures/Figure_S2_linnet_envelopes.png", "figures/Figure_S2_linnet_CSR.png",
+             "Figure_S2_linnet_envelopes.png", "Figure_S2_linnet_CSR.png")
+png_lin <- png_lin[file.exists(png_lin)]
+if (length(png_lin) > 0) {
+  knitr::include_graphics(png_lin[1])
+} else {
+  cat("Note: Run Stage 2 (`run_pipeline(stages = 2)`) to export `figures/Figure_S2_linnet_envelopes.png`.
+")
+}
+```
+
+::: {.content-visible when-format="pdf"}
+\FloatBarrier
+:::
+
+### 2.2 Full Point-Pattern Console Diagnostics (2D & Linear-Network DCLF)
+
+```{r}
+#| label: report-stage-02
+#| echo: !expr knitr::is_html_output()
+print_clean_log(`02_point_process_console_log`, strip_table_patterns = c("Linear-network point-process \\(lppm\\) AIC comparison"))
+```
+
+
+::: {.content-visible when-format="pdf"}
+\clearpage
+:::
+
+## 3. Local Quadrat Scale (80 × 80 m): Survey-Strip Models (`n = 52`) and Sensitivity Checks
+
+This section evaluates local dog aggregation at the 80 × 80 m quadrat scale during the temporally aligned food-mapping window (October 2024–January 2026; Manuscript Tables 3A–3B and Figure 3). Primary inference uses the *n* = 52 survey-strip quadrats (>0.05 ha of ≤20 m surveyed walkway corridor) for both unique dog counts (negative binomial GLMM with corridor-area offset) and individual-weighted relative use (Tweedie log-link GLM), alongside disaggregated models separating permanent campus outlets (*n* = 6) from daily community feeding stations (*n* = 15). Section 3.1 presents exploratory distribution and corridor-sliver diagnostics; Section 3.2 provides predictor standardization scales, domain-harmonization and disaggregated quadrat models, route-effort and zone checks, temporal-reliability subsets, building-proximity summaries, and sex-stratified GLMMs.
+
+### 3.1 Exploratory Distribution (Tweedie Justification) & Survey-Strip Sliver Diagnostics
+
+```{r}
+#| label: stage03-tweedie-eda-plot
+#| echo: !expr knitr::is_html_output()
+#| fig-width: 10.5
+#| fig-height: 4.5
+#| fig-cap: !expr 'fmt_fig_cap("Exploratory distribution of quadrat-level dog relative abundance (dogs / km route) before and after excluding short-route boundary slivers (< 20 m), illustrating zero-inflation and right skew motivating Tweedie GLMMs.")'
+
+if (exists("eda_survey") && nrow(eda_survey) > 0) {
+  outlier_idx <- which.max(eda_survey$rate_all_km)
+  outlier_val <- eda_survey$rate_all_km[outlier_idx]
+  outlier_id  <- eda_survey$quad_id[outlier_idx]
+  outlier_len <- eda_survey$walkway_len_m[outlier_idx]
+  min_route_m <- if (exists("min_route_m")) min_route_m else 20
+
+  p_hist_full <- ggplot(eda_survey, aes(x = rate_all_km)) +
+    geom_histogram(bins = 30, fill = "#4E79A7", color = "white", alpha = 0.9) +
+    geom_vline(xintercept = outlier_val, linetype = "dashed", color = "#D55E00", linewidth = 0.8) +
+    annotate(
+      "text",
+      x = outlier_val * 0.95, y = Inf, vjust = 1.6, hjust = 1,
+      label = sprintf("Outlier: quad_id %s\n(route = %.2f m)", outlier_id, outlier_len),
+      color = "#D55E00", size = 3.2, fontface = "bold"
+    ) +
+    labs(
+      title = sprintf("(A) All >0 m route quadrats (n = %d)", nrow(eda_survey)),
+      x = "Total dog relative abundance (dogs / km route)",
+      y = "Number of quadrats"
+    ) +
+    theme_minimal(base_size = 10)
+
+  p_hist_clean <- eda_survey |>
+    filter(!sliver_flag) |>
+    ggplot(aes(x = rate_all_km)) +
+    geom_histogram(binwidth = 10, boundary = 0, fill = "#009E73", color = "white", alpha = 0.9) +
+    labs(
+      title = sprintf("(B) Route >= %d m only (n = %d): Zero-mass + right skew",
+                      min_route_m, sum(!eda_survey$sliver_flag)),
+      x = "Total dog relative abundance (dogs / km route)",
+      y = "Number of quadrats"
+    ) +
+    theme_minimal(base_size = 10)
+
+  print((p_hist_full | p_hist_clean) +
+    plot_annotation(
+      caption = "Point mass at zero plus right-skewed positive tail justifies Tweedie (1 < p < 2) log-link regression while flagging small-denominator centerline slivers."
+    ))
+}
+```
+
+```{r}
+#| label: quadrat-outlier-sliver-map
+#| echo: !expr knitr::is_html_output()
+#| fig-width: 9.5
+#| fig-height: 6.2
+#| fig-cap: !expr 'fmt_fig_cap("Spatial diagnostic map of 80 x 80 m quadrat route coverage, highlighting the extreme short-route outlier sliver (quad_id = 1; 0.15 m route) and other boundary slivers (< 20 m; note quad_id = 18 has 0 m route and 0 ha corridor buffer).")'
+if (has_footways) {
+  quad_eda_sf <- quadrats |>
+    left_join(
+      eda_survey |> dplyr::select(quad_id, ind_dog, rate_all_km, sliver_flag),
+      by = "quad_id"
+    ) |>
+    mutate(
+      ind_dog     = replace_na(ind_dog, 0),
+      rate_all_km = replace_na(rate_all_km, 0),
+      sliver_flag = replace_na(sliver_flag, FALSE),
+      eda_status  = case_when(
+        quad_id == outlier_id ~ sprintf("Outlier sliver (quad_id = %s, %.2f m)", outlier_id, outlier_len),
+        sliver_flag           ~ "Other short-route sliver (< 20 m)",
+        walkway_len_m == 0    ~ "Zero route centerline (0 m)",
+        TRUE                  ~ "Retained route coverage (>= 20 m)"
+      ),
+      eda_status = factor(
+        eda_status,
+        levels = c(
+          sprintf("Outlier sliver (quad_id = %s, %.2f m)", outlier_id, outlier_len),
+          "Other short-route sliver (< 20 m)",
+          "Zero route centerline (0 m)",
+          "Retained route coverage (>= 20 m)"
+        )
+      )
+    )
+
+  sliver_pts <- st_centroid(st_set_agr(quad_eda_sf |> filter(sliver_flag | walkway_len_m == 0), "constant"))
+  sliver_coords <- cbind(
+    st_drop_geometry(sliver_pts)[, "quad_id", drop = FALSE],
+    as.data.frame(st_coordinates(sliver_pts))
+  )
+
+  p_sliver_map <- ggplot() +
+    geom_sf(data = quad_eda_sf, aes(fill = eda_status), color = "grey45", linewidth = 0.25, alpha = 0.88) +
+    geom_sf(data = footways_lines, color = "#1f4e79", linewidth = 0.50) +
+    geom_sf(data = study_poly, fill = NA, color = "black", linewidth = 0.6) +
+    geom_text(
+      data = sliver_coords,
+      aes(x = X, y = Y, label = quad_id),
+      size = 3.0, fontface = "bold", color = "black"
+    ) +
+    scale_fill_manual(
+      values = setNames(
+        c("#D55E00", "#E69F00", "#F0E442", "#EEF4F8"),
+        levels(quad_eda_sf$eda_status)
+      ),
+      drop = FALSE
+    ) +
+    labs(
+      title = "Diagnostic Map: Quadrat Tweedie Outlier (quad_id = 1) and < 20 m Short-Route Slivers",
+      subtitle = "Labeled cells have < 20 m (1/4 quadrat width) or 0 m of intersected survey route",
+      fill = "Route coverage class",
+      x = NULL, y = NULL
+    ) +
+    theme_minimal(base_size = 10) +
+    theme(legend.position = "bottom", panel.grid = element_blank()) +
+    guides(fill = guide_legend(nrow = 2, byrow = TRUE))
+  print(p_sliver_map)
+}
+```
+
+*Note: The interactive `mapview` map of surveyed route length per quadrat is skipped during PDF rendering (available in the HTML version of Supplemental Material S1; see static diagnostic map above).*
+
+```{r}
+#| label: quadrat-route-length-interactive-map
+#| echo: !expr knitr::is_html_output()
+#| eval: !expr knitr::is_html_output()
+if (has_footways) {
+  mapviewOptions(
+    basemaps = c("Esri.WorldImagery", "OpenStreetMap", "OpenTopoMap"),
+    fgb = FALSE
+  )
+
+  quad_route_ll <- quad_eda_sf |>
+    transmute(
+      quad_id,
+      route_status    = as.character(eda_status),
+      walkway_len_m   = round(walkway_len_m, 2),
+      quad_area_ha    = round(quad_area_ha, 3),
+      walkway_area_ha = round(walkway_area_ha, 4),
+      dogs_survey     = ind_dog,
+      dogs_per_km     = round(rate_all_km, 1)
+    ) |>
+    st_transform(4326)
+
+  m_quad_route <- mapview(
+    quad_route_ll,
+    zcol          = "walkway_len_m",
+    alpha.regions = 0.60,
+    lwd           = 1.0,
+    color         = "grey30",
+    layer.name    = "Quadrat route length (m)"
+  ) +
+    mapview(
+      st_transform(footways_lines, 4326),
+      color      = "#1f4e79",
+      lwd        = 1.8,
+      layer.name = "Surveyed routes (footways + GPX)"
+    )
+
+  m_quad_route
+}
+```
+
+```{=latex}
+\FloatBarrier
+```
+
+### 3.2 Formatted Quadrat Model & Sensitivity Tables
+
+```{r}
+#| label: stage03-tables
+#| echo: !expr knitr::is_html_output()
+#| results: asis
+
+if (exists("quad_scale_tbl")) {
+  render_s1_tbl(quad_scale_tbl, caption = "Raw mean, SD, median, and range of quadrat-level predictors (1-SD standardization units)", digits = 3, wide = TRUE)
+}
+if (exists("domain_sens_tbl")) {
+  render_s1_tbl(domain_sens_tbl, caption = "Domain-harmonization models (dog-only): PRIMARY survey-strip (n = 52), full surveyed-area excl. quad_id = 18 (n = 56), and Full-Period + MEM (n = 57)", digits = 3)
+}
+if (exists("split_quad_corridor_tbl")) {
+  render_s1_tbl(split_quad_corridor_tbl, caption = "PRIMARY Survey-Strip (n = 52) Disaggregated Quadrat Models: Permanent Campus Outlets (n = 6) vs. Daily Community Feeding Stations (n = 15)", digits = 3, wide = TRUE)
+}
+if (exists("split_quad_tbl")) {
+  split_full_sens <- split_quad_tbl |> dplyr::filter(!grepl("Corridor|Survey-strip", Model, ignore.case = TRUE))
+  if (nrow(split_full_sens) > 0) {
+    render_s1_tbl(split_full_sens, caption = "Full Surveyed-Area Sensitivity (n = 57) Disaggregated Quadrat Models (dog-only, with cat-count covariate, and Full-Period MEM)", digits = 3)
+  }
+}
+for (spec in list(
+  list("zeff_tbl",            "Standardized route-effort and zone-level survey effort sensitivity checks (Food-Mapping Window)", FALSE),
+  list("rel_tbl",             "Temporal reliability sensitivity: excluding single-survey daily community stations", TRUE),
+  list("bldg_adj_tbl",        "Exact vector Euclidean distance (sf::st_distance()) of mapped food and water stations to campus building polygons", TRUE),
+  list("glmm_irr_tbl",        "Full-Period Sex-Stratified Quadrat GLMM (with cat-count covariate)", TRUE),
+  list("glmm_sex_survey_tbl", "Survey-Window Sex-Stratified Quadrat GLMM (with cat-count covariate)", TRUE)
+)) {
+  if (exists(spec[[1]])) {
+    render_s1_tbl(get(spec[[1]]), caption = spec[[2]], digits = 3, wide = spec[[3]])
+  }
+}
+if (exists("quad_kde_sens_tbl")) {
+  render_s1_tbl(quad_kde_sens_tbl, caption = "Alternative KDE surface sensitivity across all 12 quadrat models (kde_sens_nb_*, kde_sens_tw_*, kde_sens_split_nb_*)", digits = 3, wide = TRUE)
+}
+if (exists("glm_sex_prop") || exists("glm_sex_prop_survey")) {
+  tidy_quasi_wald <- function(m, period_lbl) {
+    broom::tidy(m, conf.int = FALSE) |>
+      dplyr::filter(term != "(Intercept)") |>
+      dplyr::transmute(
+        Period  = period_lbl,
+        Term    = term,
+        OR      = round(exp(estimate), 3),
+        CI_95   = sprintf("[%.3f, %.3f]", exp(estimate - 1.96 * std.error), exp(estimate + 1.96 * std.error)),
+        p_value = round(p.value, 4)
+      )
+  }
+  sex_prop_rows <- list()
+  if (exists("glm_sex_prop"))        sex_prop_rows[[length(sex_prop_rows) + 1]] <- tidy_quasi_wald(glm_sex_prop,        "Full Period (Quasibinomial)")
+  if (exists("glm_sex_prop_survey")) sex_prop_rows[[length(sex_prop_rows) + 1]] <- tidy_quasi_wald(glm_sex_prop_survey, "Food-Mapping Window (Quasibinomial)")
+  if (length(sex_prop_rows) > 0) {
+    render_s1_tbl(dplyr::bind_rows(sex_prop_rows), caption = "Male-proportion quasibinomial GLM parameter estimates (odds ratios and Wald 95% CIs across occupied quadrats)", digits = 3, wide = TRUE)
+  }
+}
+```
+
+### 3.3 Full Quadrat Diagnostics & Console Log
+
+```{r}
+#| label: report-stage-03
+#| echo: !expr knitr::is_html_output()
+print_clean_log(`03_quadrat_models_console_log`, strip_table_patterns = c("Table S12A", "Table S12B", "PRIMARY Domain-Matched Corridor-Restricted", "Survey-Window Sex-Stratified Quadrat GLMM"))
+```
+
+
+::: {.content-visible when-format="pdf"}
+\clearpage
+:::
+
+## 4. Individual-Scale Diurnal Ranging (MCP & Unique Quadrats Used) and Fine-Scale Survey-Strip Space-Use Models
+
+This section combines the individual-scale ranging and unique-quadrats-used tests at the individual scale (Table 2; Figure 2) with the fine-scale daytime space-use models (Table 4; Figure 5). Minimum convex polygon (95% and 50% MCP) regressions and 1,000-resample case bootstraps test whether diurnal ranging area scales with local *k* = 3 food dispersion, provisioning intensity, sex, or body mass after controlling for sighting count (`log_nobs`).
+
+**Sample-size funnel for individual-level MCP and fine-scale space-use models (79 → 78 → 39 dogs):** Of the 79 cataloged non-juvenile dogs matched to standardized sightings, 1 dog was recorded exclusively outside the 26.18 ha surveyed study window, leaving 78 inside-window dogs (1,093 sightings). Because each dog's conditional-logistic resource selection function (RSF) samples 1:20 available points inside that individual's buffered 95% MCP (`MCP + 50 m`), inclusion requires ≥ 5 inside-window sightings, ≥ 5 distinct coordinate locations, and a non-zero 95% MCP area (`hr_n5` cohort). Thirty-nine infrequently sighted dogs did not meet this threshold (accounting for only 74 of 1,093 sightings, or 6.8%), leaving **39 dogs (1,019 sightings; 93.2% of inside-window sightings)** in the full-domain RSF. Restricting used and available locations to the ≤20 m surveyed walkway corridor removes 10 off-corridor sightings while retaining all **39 dogs (1,009 sightings)** in the primary Full-Period Corridor RSF, and **21 dogs (565 sightings)** within the temporally aligned Food-Mapping Window (with a companion ≥ 3 survey-sighting sensitivity check retaining 20 dogs and 565 sightings). Predictor standardization scales and KDE-omission and inverse-observation-weighting sensitivity checks follow the primary RSF table.
+
+```{r}
+#| label: stage04-tables
+#| echo: !expr knitr::is_html_output()
+#| results: asis
+
+if (exists("sweep_tbl")) {
+  render_s1_tbl(
+    sweep_tbl,
+    caption = "Individual 95% MCP OLS sensitivity sweep across sighting thresholds (% Full MCP = percentage of individuals whose unclipped 95% MCP lay completely inside the 26.18 ha surveyed area)",
+    digits    = 3,
+    wide      = TRUE,
+    col_names = c("Threshold", "n Dogs", "% Full MCP", "Med. Tenure (d)", "Male Beta", "Male 95% CI", "Male p", "Mass Beta", "Mass 95% CI", "Mass p", "R2")
+  )
+}
+
+# Gamma(log) GLM robustness table for primary >=10 MCP (addresses Shapiro-Wilk p = 0.031 in base log-OLS)
+gamma_tbl_out <- if (exists("gamma_mcp_tbl") && !is.null(gamma_mcp_tbl)) {
+  gamma_mcp_tbl
+} else if (exists("hr_n10") && is.data.frame(hr_n10)) {
+  g1 <- tryCatch(glm(mcp95_ha ~ sex_final + peso_z + log_nobs, family = Gamma(link = "log"), data = hr_n10), error = function(e) NULL)
+  g2 <- tryCatch(glm(mcp95_ha ~ sex_final + peso_z + log_nobs + cent_prov_intensity_z + food_disp_k3_z, family = Gamma(link = "log"), data = hr_n10), error = function(e) NULL)
+  if (!is.null(g1) && !is.null(g2)) {
+    dplyr::bind_rows(
+      broom::tidy(g1, conf.int = TRUE) |> dplyr::mutate(Model = "Gamma(log) Base >=10 (n = 24)"),
+      broom::tidy(g2, conf.int = TRUE) |> dplyr::mutate(Model = "Gamma(log) + Exploratory RDH >=10 (n = 24)")
+    ) |>
+      dplyr::filter(term != "(Intercept)") |>
+      dplyr::transmute(Model, Term = term, Estimate = round(estimate, 3), CI_95 = sprintf("[%.3f, %.3f]", conf.low, conf.high), p = round(p.value, 3))
+  } else NULL
+} else NULL
+if (!is.null(gamma_tbl_out)) {
+  render_s1_tbl(
+    gamma_tbl_out,
+    caption = "Gamma(log) GLM robustness check on primary >=10-sighting 95% MCP diurnal ranging area (n = 24), addressing mild residual non-normality in the base log-OLS model (Shapiro-Wilk p = 0.031; joint RDH OLS Shapiro-Wilk p = 0.106)",
+    digits = 3,
+    wide = TRUE
+  )
+}
+if (exists("boot_tbl")) {
+  render_s1_tbl(boot_tbl, caption = "Non-parametric 1,000-resample case bootstrap 95% CIs across 95% and 50% MCP OLS models", digits = 3)
+}
+if (exists("corr_rsf_combined")) {
+  render_s1_tbl(corr_rsf_combined, caption = "PRIMARY Survey-Strip (<=20 m) Domain-Matched Conditional Logistic Space-Use Models", digits = 3, wide = TRUE)
+}
+if (exists("rsf_scale_tbl")) {
+  render_s1_tbl(rsf_scale_tbl, caption = "Raw mean and SD of primary survey-strip conditional logistic space-use predictors", digits = 3, wide = TRUE)
+}
+if (exists("rsf_v21_tbl")) {
+  render_s1_tbl(rsf_v21_tbl, caption = "Primary survey-strip space-use sensitivity checks: omitting KDE and inverse-observation weighting (1/n_i)", digits = 3, wide = TRUE)
+}
+if (exists("nb_quads_s1_tbl")) {
+  render_s1_tbl(nb_quads_s1_tbl, caption = "Polygon-free unique quadrats used (unique 80 x 80 m quadrats) negative binomial / Poisson GLM parameter estimates (IRRs, 95% CIs, and AIC)", digits = 3, wide = TRUE)
+} else {
+  nb_q_mods <- list(
+    "Unique Quadrats (n >= 10)"       = if (exists("nb_quads_n10"))     nb_quads_n10     else NULL,
+    "Unique Quadrats (n >= 5)"        = if (exists("nb_quads_n5"))      nb_quads_n5      else NULL,
+    "Unique Quadrats + RDH (n >= 10)" = if (exists("nb_quads_rdh_n10")) nb_quads_rdh_n10 else NULL,
+    "Unique Quadrats + RDH (n >= 5)"  = if (exists("nb_quads_rdh_n5"))  nb_quads_rdh_n5  else NULL
+  )
+  nb_q_mods <- Filter(Negate(is.null), nb_q_mods)
+  if (length(nb_q_mods) > 0) {
+    nb_quads_s1_tbl <- purrr::imap_dfr(nb_q_mods, function(m, nm) {
+      broom.mixed::tidy(m, effects = "fixed", exponentiate = TRUE, conf.int = TRUE) |>
+        dplyr::filter(term != "(Intercept)") |>
+        dplyr::transmute(
+          Model   = nm,
+          Term    = term,
+          IRR     = round(estimate, 3),
+          CI_95   = sprintf("[%.3f, %.3f]", conf.low, conf.high),
+          p_value = round(p.value, 4),
+          AIC     = round(AIC(m), 1)
+        )
+    })
+    render_s1_tbl(nb_quads_s1_tbl, caption = "Polygon-free unique quadrats used (unique 80 x 80 m quadrats) negative binomial / Poisson GLM parameter estimates (IRRs, 95% CIs, and AIC)", digits = 3, wide = TRUE)
+  }
+}
+lm_expl_mods <- list(
+  "Clipped 50% MCP (n >= 10)"      = if (exists("lm_50_n10"))    lm_50_n10    else NULL,
+  "Clipped 50% MCP (n >= 5)"       = if (exists("lm_50_n5"))     lm_50_n5     else NULL,
+  "Clipped 95% MCP + Age (n >= 5)" = if (exists("lm_95_n5_age")) lm_95_n5_age else NULL
+)
+lm_expl_mods <- Filter(Negate(is.null), lm_expl_mods)
+if (length(lm_expl_mods) > 0) {
+  lm_expl_s1_tbl <- purrr::imap_dfr(lm_expl_mods, function(m, nm) {
+    broom::tidy(m, conf.int = TRUE) |>
+      dplyr::filter(term != "(Intercept)") |>
+      dplyr::transmute(
+        Model    = nm,
+        Term     = term,
+        Estimate = round(estimate, 3),
+        CI_95    = sprintf("[%.3f, %.3f]", conf.low, conf.high),
+        p_value  = round(p.value, 4),
+        R2       = round(summary(m)$r.squared, 3)
+      )
+  })
+  render_s1_tbl(lm_expl_s1_tbl, caption = "Exploratory window-clipped 50% core MCP and non-juvenile age-class OLS regression parameter estimates", digits = 3, wide = TRUE)
+}
+fd_rsf_mods <- list(
+  "Full Domain — Full Period (n = 39)"          = if (exists("rsf_clogit_full"))       rsf_clogit_full       else NULL,
+  "Full Domain — Food-Mapping Window (n = 21)"  = if (exists("rsf_clogit_survey"))     rsf_clogit_survey     else NULL,
+  "Full Domain — Survey >=3 Sightings (n = 21)" = if (exists("rsf_clogit_survey_ge3")) rsf_clogit_survey_ge3 else NULL
+)
+fd_rsf_mods <- Filter(Negate(is.null), fd_rsf_mods)
+if (length(fd_rsf_mods) > 0) {
+  fd_rsf_s1_tbl <- purrr::imap_dfr(fd_rsf_mods, function(m, nm) {
+    broom::tidy(m, exponentiate = TRUE, conf.int = TRUE) |>
+      dplyr::transmute(
+        Model   = nm,
+        Term    = term,
+        RSS     = round(estimate, 3),
+        CI_95   = sprintf("[%.3f, %.3f]", conf.low, conf.high),
+        p_value = round(p.value, 4)
+      )
+  })
+  render_s1_tbl(fd_rsf_s1_tbl, caption = "Full surveyed-area observation-geometry sensitivity space-use models (all ecological and route-proximity predictors; RSS and 95% dog-clustered CIs)", digits = 3, wide = TRUE)
+}
+if (exists("rsf_split_tbl")) {
+  render_s1_tbl(
+    rsf_split_tbl |> dplyr::select(Model, dplyr::everything()),
+    caption = "Disaggregated conditional logistic space-use parameter estimates (Full Surveyed-Area and Survey Strip <=20 m) separating permanent campus outlets (n = 6) from daily community feeding stations (n = 15)",
+    digits = 3, wide = TRUE
+  )
+}
+if (exists("rsf_alt_kde_tbl")) {
+  render_s1_tbl(
+    rsf_alt_kde_tbl,
+    caption = "Primary survey-strip (<=20 m) diurnal space-use sensitivity to alternative 50 m KDE metrics (combined provisioning intensity vs. community-station-only KDE and unweighted station density)",
+    digits = 3, wide = TRUE
+  )
+}
+if (exists("rdh_static_tbl")) {
+  render_s1_tbl(rdh_static_tbl, caption = "Static-only full-period individual ranging (95% MCP) and unique-quadrats-used sensitivity models (permanent campus outlets only)", digits = 3, wide = TRUE)
+}
+if (exists("rsf_static_full_tbl")) {
+  render_s1_tbl(rsf_static_full_tbl, caption = "Static-only full-period (2023-2026) space-use sensitivity using only permanent campus outlets and buildings", digits = 3, wide = TRUE)
+}
+if (exists("rsf_survey_strict_tbl")) {
+  render_s1_tbl(rsf_survey_strict_tbl, caption = "Strictly 2024-2026 availability-polygon survey-strip space-use model (>=3 survey-window sightings; zero full-period MCP fallbacks)", digits = 3, wide = TRUE)
+}
+```
+
+### 4.1 Full Individual-Scale & Fine-Scale Space-Use Console Log
+
+```{r}
+#| label: report-stage-04
+#| echo: !expr knitr::is_html_output()
+print_clean_log(`04_individual_rsf_console_log`, strip_table_patterns = c("PRIMARY Corridor-Restricted \\(<=20 m\\) Domain-Matched", "Table S12C", "Table S12D"))
+```
+
+
+::: {.content-visible when-format="pdf"}
+\clearpage
+:::
+
+## 5. Building-Perimeter Scale (<5 m): Joint Area & Strip-Exposure Matching, Effort-Standardized Bootstrap, & Tweedie Rate Models
+
+This section evaluates building-perimeter dog aggregation (<5 m from campus building footprints; Manuscript Table 3C and Figure 4) in the same effort-standardized units as Figure 3 (**unique dogs / km / survey day**). To avoid confounding food presence with building size or survey effort, campus buildings without mapped food are restricted to the ≤20 m surveyed corridor and jointly matched to the overlapping ranges of with-food buildings on **both** footprint area (`m^2`) and local corridor-equivalent exposure inside each building's 20 m buffer (`walkway_area_ha / 4.0`, mirroring the 40 m corridor conversion in Figure 3; verified by back-to-back histograms and two-sample Kolmogorov–Smirnov tests in Section 5.1). Section 5.2 reports matched-sample rate summaries, 10,000-replicate matched-sample bootstraps, and lean Tweedie log-link rate-ratio models weighted by mean-1 normalized corridor area (`w_norm`); Section 5.3 prints the full building-level diagnostic log.
+
+### 5.1 Building Footprint Area & Strip-Exposure Matching (`Hmisc::histbackback`)
+
+```{r}
+#| label: stage05-histbackback-plot
+#| echo: !expr knitr::is_html_output()
+#| fig-width: 8.5
+#| fig-height: 5.8
+#| fig-cap: !expr 'fmt_fig_cap("Density-scaled back-to-back histogram (Hmisc::histbackback, probability = TRUE) comparing building footprint area distributions between buildings with and without nearby mapped food sources after joint area- and corridor-exposure matching.")'
+
+has_hmisc <- requireNamespace("Hmisc", quietly = TRUE)
+
+plot_bldg_histbackback <- function(val_wo, val_w, brks, ks_prop_res, ks_raw_res,
+                                   ylab_txt = "Building footprint area (m^2)",
+                                   main_txt = "Building Area Matching: Density Back-to-Back Histogram (Joint Area & Effort Filtered)") {
+    op <- par(mar = c(5.2, 5.2, 4.2, 2.0))
+    on.exit(par(op), add = TRUE)
+    if (has_hmisc) {
+      hb <- Hmisc::histbackback(
+        x = val_wo,
+        y = val_w,
+        brks = brks,
+        xlab = c(
+          sprintf("Without food (n = %d; density)", length(val_wo)),
+          sprintf("With food (n = %d; density)", length(val_w))
+        ),
+        probability = TRUE
+      )
+      barplot(-hb$left, col = "#BDBDBD", horiz = TRUE, space = 0, add = TRUE, axes = FALSE)
+      barplot(hb$right, col = "#0072B2", horiz = TRUE, space = 0, add = TRUE, axes = FALSE)
+    } else {
+      h_wo <- hist(val_wo, breaks = brks, plot = FALSE)
+      h_w  <- hist(val_w,  breaks = brks, plot = FALSE)
+      hb <- list(
+        left   = h_wo$counts / sum(h_wo$counts),
+        right  = h_w$counts  / sum(h_w$counts),
+        breaks = brks
+      )
+      max_p <- max(c(hb$left, hb$right), 0.05)
+      barplot(
+        -hb$left, col = "#BDBDBD", horiz = TRUE, space = 0,
+        xlim = c(-max_p * 1.1, max_p * 1.1),
+        names.arg = sprintf("%.2f-%.2f", brks[-length(brks)], brks[-1]),
+        las = 1,
+        xlab = sprintf("Without food (n = %d)  <-- Relative frequency (density) -->  With food (n = %d)", length(val_wo), length(val_w))
+      )
+      barplot(hb$right, col = "#0072B2", horiz = TRUE, space = 0, add = TRUE, axes = FALSE)
+      abline(v = 0, lwd = 1.2)
+    }
+    mtext(ylab_txt, side = 2, line = 3.8, cex = 1.0)
+    title(main = main_txt, cex.main = 1.05)
+    if (!is.null(ks_prop_res) && !is.null(ks_raw_res)) {
+      mtext(
+        sprintf(
+          "KS test (bin proportions): D = %.3f, p = %.3f  |  KS test (continuous): D = %.3f, p = %.3f",
+          unname(ks_prop_res$statistic), ks_prop_res$p.value,
+          unname(ks_raw_res$statistic), ks_raw_res$p.value
+        ),
+        side = 3, line = 0.4, cex = 0.88, col = "grey25"
+      )
+    }
+    invisible(hb)
+  }
+
+if (exists("area_without_matched") && exists("area_with") && exists("area_brks")) {
+  ks_p <- if (exists("ks_hist_props")) ks_hist_props else NULL
+  ks_r <- if (exists("ks_continuous")) ks_continuous else NULL
+  plot_bldg_histbackback(area_without_matched, area_with, area_brks, ks_p, ks_r)
+}
+```
+
+```{r}
+#| label: stage05-effort-histbackback-plot
+#| echo: !expr knitr::is_html_output()
+#| fig-width: 8.5
+#| fig-height: 5.8
+#| fig-cap: !expr 'fmt_fig_cap("Density-scaled back-to-back histogram (Hmisc::histbackback, probability = TRUE) comparing local strip-equivalent exposure inside 20 m building buffers (walkway_area_ha / 4.0, km) between buildings with and without nearby mapped food sources after joint area- and effort-range matching.")'
+
+if (exists("effort_without_matched") && exists("effort_with") && exists("effort_brks")) {
+  kse_p <- if (exists("ks_effort_hist_props")) ks_effort_hist_props else NULL
+  kse_r <- if (exists("ks_effort_continuous")) ks_effort_continuous else NULL
+  plot_bldg_histbackback(
+    effort_without_matched, effort_with, effort_brks, kse_p, kse_r,
+    ylab_txt = "Strip-equivalent exposure inside 20 m buffer (km)",
+    main_txt = "Building Effort Matching: Density Back-to-Back Histogram (Joint Area & Effort Filtered)"
+  )
+}
+```
+
+### 5.2 Formatted Building-Level Tables & Tweedie Rate Models
+
+```{r}
+#| label: stage05-tables
+#| echo: !expr knitr::is_html_output()
+#| results: asis
+
+boot_cols <- c("Period", "Group", "n Bldgs", "% Incr.", "Obs. Rate", "Boot Rate", "Boot 95% CI", "Subsamp. CI", "p (Rate)", "Obs. Pool", "Boot Pool", "Pool 95% CI", "p (Pool)")
+if (exists("bldg_area_summary")) {
+  render_s1_tbl(bldg_area_summary, caption = "Building footprint area summary (m²) before and after joint area- and strip-exposure matching", digits = 1, wide = TRUE)
+}
+if (exists("bldg_effort_summary")) {
+  render_s1_tbl(bldg_effort_summary, caption = "Local strip-equivalent exposure inside 20 m building buffers (walkway_area_ha / 4.0, km) before and after joint matching", digits = 4, wide = TRUE)
+}
+if (exists("ks_summary_tbl")) {
+  render_s1_tbl(ks_summary_tbl, caption = "Two-sample Kolmogorov-Smirnov tests of building footprint area and strip-exposure distributions", digits = 4, wide = TRUE)
+}
+if (exists("res_bldg_survey") && is.list(res_bldg_survey)) {
+  if (!is.null(res_bldg_survey$summary_tbl)) {
+    render_s1_tbl(res_bldg_survey$summary_tbl, caption = "Building-level effort-standardized dog sighting rates (<5 m; unique dogs / km / survey day) during the Food-Mapping Window (Oct 2024-Jan 2026)", digits = 3, wide = TRUE)
+  }
+  if (!is.null(res_bldg_survey$boot_tbl)) {
+    cn <- if (ncol(res_bldg_survey$boot_tbl) == length(boot_cols)) boot_cols else NULL
+    render_s1_tbl(res_bldg_survey$boot_tbl, caption = "Matched-sample bootstrap (10,000 replicates; mean rate in dogs / km / survey day) during the Food-Mapping Window", digits = 4, wide = TRUE, col_names = cn)
+  }
+}
+if (exists("bldg_tweedie_tbl")) {
+  render_s1_tbl(bldg_tweedie_tbl, caption = "Building-level Tweedie log-link rate ratios (unique dogs / km / survey day; mean-1 normalized walkway_area_ha weights)", digits = 3, wide = TRUE)
+}
+if (exists("bldg_tweedie_diag_tbl")) {
+  render_s1_tbl(bldg_tweedie_diag_tbl, caption = "Building-level Tweedie model fit and DHARMa residual diagnostics (uniformity, dispersion, and Moran's I spatial autocorrelation)", digits = 3, wide = TRUE)
+}
+if (exists("bldg_sens_tweedie_tbl")) {
+  render_s1_tbl(bldg_sens_tweedie_tbl, caption = "Expanded building-level Tweedie sensitivity models (footprint area, unconstrained corridor exposure, spatial MEMs, daily vs. weekly-only, and repeated-survey feeders)", digits = 3, wide = TRUE)
+}
+if (exists("bldg_sens_diag_tbl")) {
+  render_s1_tbl(bldg_sens_diag_tbl, caption = "DHARMa residual diagnostics (uniformity, dispersion, and Moran's I spatial autocorrelation) for all expanded building-level Tweedie sensitivity models", digits = 3, wide = TRUE)
+}
+if (exists("res_bldg_full") && is.list(res_bldg_full)) {
+  if (!is.null(res_bldg_full$summary_tbl)) {
+    render_s1_tbl(res_bldg_full$summary_tbl, caption = "Building-level effort-standardized dog sighting rates (<5 m; unique dogs / km / survey day) across the Full Period (2023-2026)", digits = 3, wide = TRUE)
+  }
+  if (!is.null(res_bldg_full$boot_tbl)) {
+    cn <- if (ncol(res_bldg_full$boot_tbl) == length(boot_cols)) boot_cols else NULL
+    render_s1_tbl(res_bldg_full$boot_tbl, caption = "Matched-sample bootstrap (10,000 replicates; mean rate in dogs / km / survey day) across the Full Period (2023-2026)", digits = 4, wide = TRUE, col_names = cn)
+  }
+}
+```
+
+### 5.3 Full Building-Level Diagnostics, Community-Station Stratification & Tweedie Log
+
+```{r}
+#| label: report-stage-05
+#| echo: !expr knitr::is_html_output()
+print_clean_log(`05_building_models_console_log`, strip_table_patterns = c("Table S9A", "Table S9B", "Table S10A", "Table S10B", "Table S11", "Local corridor-equivalent exposure", "Two-sample Kolmogorov-Smirnov", "Building-level Tweedie log-link rate ratios", "Building-level Tweedie model fit and DHARMa residual diagnostics"))
+```
+
+
+::: {.content-visible when-format="pdf"}
+\clearpage
+:::
+
+## 6. Publication Figures (PeerJ 300-DPI PNG) & Interactive QA Map
+
+This section reproduces and exports all five publication-ready 300-DPI manuscript figures (`Figure_1.png` through `Figure_5.png`) directly from the saved pipeline outputs. Figure 1 maps the surveyed campus area, survey routes, 80 × 80 m quadrat grid, and full-period dog counts (all, male, and female; mapped feeding stations are shown separately in Section 1.1 to keep Panel A uncluttered). Figures 2–5 display effort-adjusted 95% MCP scaling (individual scale), corridor-standardized Tweedie distance-decay curves with summary parameter tables (local quadrat scale), matched building-level dog counts (building scale), and fine-scale corridor RSF relative selection strength estimates (fine point scale).
+
+```{r}
+#| label: peerj-figure-1-prep
+#| echo: !expr knitr::is_html_output()
+# ==============================================================================
+# FIGURE 1 — STEP 1: Prepare & Transform Spatial Layers to WGS 84 (EPSG:4326)
+# ==============================================================================
+old_s2 <- sf::sf_use_s2(FALSE)
+
+study_poly_wgs <- study_poly |>
+  sf::st_zm(drop = TRUE, what = "ZM") |>
+  sf::st_make_valid() |>
+  sf::st_transform(4326)
+
+campus_pt_wgs <- sf::st_sf(geometry = sf::st_centroid(sf::st_union(study_poly_wgs)))
+
+zonas_wgs <- if (exists("zonas") && inherits(zonas, "sf")) {
+  z_tmp <- zonas |>
+    sf::st_zm(drop = TRUE, what = "ZM") |>
+    sf::st_make_valid() |>
+    sf::st_transform(4326)
+  z_col <- intersect(c("zona", "Zona", "name", "Name", "id", "ID"), names(z_tmp))
+  if (length(z_col) > 0) {
+    z_tmp <- z_tmp |> mutate(Zone_Label = paste("Zone", .data[[z_col[1]]]))
+  } else {
+    z_tmp <- z_tmp |> mutate(Zone_Label = paste("Zone", row_number()))
+  }
+  z_tmp
+} else {
+  NULL
+}
+
+footways_wgs <- if (has_footways) {
+  footways_lines |>
+    sf::st_zm(drop = TRUE, what = "ZM") |>
+    sf::st_transform(4326)
+} else {
+  NULL
+}
+
+# Optionally load campus building or campus-outline layers if present in fmz GeoPackage
+buildings_wgs <- NULL
+campus_outer_wgs <- NULL
+if (file.exists(fmz)) {
+  fmz_layers <- sf::st_layers(fmz)$name
+  bldg_layer <- fmz_layers[grepl("build|predio|edif", fmz_layers, ignore.case = TRUE)][1]
+  if (!is.na(bldg_layer)) {
+    buildings_wgs <- tryCatch(
+      sf::st_read(fmz, layer = bldg_layer, quiet = TRUE) |>
+        sf::st_zm(drop = TRUE, what = "ZM") |>
+        sf::st_make_valid() |>
+        sf::st_transform(4326),
+      error = function(e) { message("Skipping buildings_wgs: ", conditionMessage(e)); NULL }
+    )
+  }
+  camp_layer <- fmz_layers[grepl("campus|marco|bound|perim|limit", fmz_layers, ignore.case = TRUE)][1]
+  if (!is.na(camp_layer)) {
+    campus_outer_wgs <- tryCatch(
+      sf::st_read(fmz, layer = camp_layer, quiet = TRUE) |>
+        sf::st_zm(drop = TRUE, what = "ZM") |>
+        sf::st_make_valid() |>
+        sf::st_transform(4326),
+      error = function(e) { message("Skipping campus_outer_wgs: ", conditionMessage(e)); NULL }
+    )
+  }
+}
+
+# Quadrat polygons joined with full-period unique non-puppy dog counts (All, Male, Female)
+quad_fig1_wgs <- quadrats |>
+  dplyr::select(quad_id) |>
+  left_join(
+    as_tibble(model_data) |> dplyr::select(quad_id, ind_dog, ind_dog_male, ind_dog_female),
+    by = "quad_id"
+  ) |>
+  mutate(
+    ind_dog        = replace_na(ind_dog, 0L),
+    ind_dog_male   = replace_na(ind_dog_male, 0L),
+    ind_dog_female = replace_na(ind_dog_female, 0L)
+  ) |>
+  sf::st_zm(drop = TRUE, what = "ZM") |>
+  sf::st_make_valid() |>
+  sf::st_transform(4326)
+
+max_q_count <- max(quad_fig1_wgs$ind_dog, na.rm = TRUE)
+
+cat(sprintf(
+  "Figure 1 prep complete: study_poly_wgs=%d, zonas_wgs=%s, buildings_wgs=%s, campus_outer_wgs=%s, footways_wgs=%s, quad_fig1_wgs=%d (max_q_count=%d)\n",
+  nrow(study_poly_wgs),
+  if (is.null(zonas_wgs)) "NULL" else nrow(zonas_wgs),
+  if (is.null(buildings_wgs)) "NULL" else nrow(buildings_wgs),
+  if (is.null(campus_outer_wgs)) "NULL" else nrow(campus_outer_wgs),
+  if (is.null(footways_wgs)) "NULL" else nrow(footways_wgs),
+  nrow(quad_fig1_wgs),
+  max_q_count
+))
+```
+
+```{r}
+#| label: peerj-figure-1-inset-sa-data
+#| echo: !expr knitr::is_html_output()
+# ==============================================================================
+# FIGURE 1 — STEP 2A: Load & Validate South America Inset Geometry
+# ==============================================================================
+tryCatch({
+  sf::sf_use_s2(FALSE)
+  stopifnot(exists("campus_pt_wgs"), inherits(campus_pt_wgs, "sf"), nrow(campus_pt_wgs) == 1)
+
+  sa_raw <- tryCatch(
+    rnaturalearth::ne_countries(scale = "medium", continent = "South America", returnclass = "sf"),
+    error = function(e) {
+      message("ne_countries(medium) failed, trying scale='small': ", conditionMessage(e))
+      rnaturalearth::ne_countries(scale = "small", continent = "South America", returnclass = "sf")
+    }
+  )
+  stopifnot(inherits(sa_raw, "sf"), nrow(sa_raw) > 0)
+
+  sa_name_col <- intersect(c("admin", "name", "sovereignt", "geounit"), names(sa_raw))[1]
+  stopifnot(!is.na(sa_name_col))
+
+  sa_sf <- sa_raw |>
+    sf::st_zm(drop = TRUE, what = "ZM") |>
+    sf::st_make_valid() |>
+    sf::st_transform(4326) |>
+    mutate(is_brazil = ifelse(grepl("Brazil", .data[[sa_name_col]], ignore.case = TRUE), "Brazil", "Other"))
+
+  sa_sf <- sa_sf[!sf::st_is_empty(sa_sf), ]
+  if (!all(sf::st_is_valid(sa_sf))) {
+    sa_sf <- suppressWarnings(sf::st_buffer(sa_sf, 0))
+  }
+  stopifnot(inherits(sa_sf, "sf"), nrow(sa_sf) > 0, all(sf::st_is_valid(sa_sf)))
+
+  cat(sprintf(
+    "STEP 2A OK — sa_sf valid: %d/%d polygons, EPSG=%s, name_col=%s, Brazil rows=%d\n",
+    sum(sf::st_is_valid(sa_sf)), nrow(sa_sf), sf::st_crs(sa_sf)$epsg, sa_name_col, sum(sa_sf$is_brazil == "Brazil")
+  ))
+}, error = function(e) {
+  message("ERROR in peerj-figure-1-inset-sa-data: ", conditionMessage(e))
+  stop(e)
+})
+```
+
+```{r}
+#| label: peerj-figure-1-inset-sa-plot
+#| echo: !expr knitr::is_html_output()
+#| fig-width: 4.5
+#| fig-height: 5.2
+#| fig-cap: !expr 'fmt_fig_cap("Manuscript Figure 1 component: South America locator inset showing Brazil and UNIFAP Campus Marco Zero.")'
+# ==============================================================================
+# FIGURE 1 — STEP 2B: Validate, Print & Save South America Inset
+# ==============================================================================
+tryCatch({
+  sf::sf_use_s2(FALSE)
+  stopifnot(
+    exists("sa_sf"), inherits(sa_sf, "sf"), nrow(sa_sf) > 0, all(sf::st_is_valid(sa_sf)),
+    exists("campus_pt_wgs"), inherits(campus_pt_wgs, "sf"), nrow(campus_pt_wgs) == 1
+  )
+
+  p_inset_sa <- ggplot() +
+    geom_sf(data = sa_sf, aes(fill = is_brazil), color = "grey40", linewidth = 0.2) +
+    geom_sf(data = campus_pt_wgs, color = "#D55E00", fill = "#D55E00", shape = 21, size = 2.0, stroke = 0.4) +
+    scale_fill_manual(values = c("Brazil" = "#D9E6F2", "Other" = "grey92"), guide = "none") +
+    coord_sf(xlim = c(-83, -33), ylim = c(-56, 13), expand = FALSE) +
+    labs(title = "South America") +
+    theme_void(base_size = 8.5) +
+    theme(
+      plot.title       = element_text(face = "bold", hjust = 0.5, size = 8.5, margin = ggplot2::margin(b = 2)),
+      panel.border     = element_rect(color = "grey30", fill = NA, linewidth = 0.5),
+      panel.background = element_rect(fill = "white", color = NA),
+      plot.margin      = ggplot2::margin(1, 2, 2, 2)
+    )
+
+  stopifnot(inherits(p_inset_sa, "ggplot"))
+  print(p_inset_sa)
+
+  sa_out <- file.path(fig_dir, "Figure_1_inset_SA.png")
+  ggsave(sa_out, plot = p_inset_sa, width = 60, height = 70, units = "mm", dpi = 300, bg = "white")
+  stopifnot(file.exists(sa_out), file.info(sa_out)$size > 0)
+  cat(sprintf("STEP 2B OK — Printed & saved %s (%d bytes).\n", sa_out, file.info(sa_out)$size))
+}, error = function(e) {
+  message("ERROR in peerj-figure-1-inset-sa-plot: ", conditionMessage(e))
+  stop(e)
+})
+```
+
+```{r}
+#| label: peerj-figure-1-inset-br-data
+#| echo: !expr knitr::is_html_output()
+# ==============================================================================
+# FIGURE 1 — STEP 2C: Load & Validate Brazil / Amapá Inset Geometry
+# (Avoids geobr::read_state() which triggers an interactive duckdb cache prompt
+#  in non-interactive Quarto renders; uses rnaturalearthhires if available,
+#  otherwise falls back cleanly to the offline sa_sf Brazil polygon.)
+# ==============================================================================
+sf::sf_use_s2(FALSE)
+stopifnot(exists("sa_sf"), inherits(sa_sf, "sf"), nrow(sa_sf) > 0)
+
+br_states <- NULL
+br_source <- "none"
+
+if (requireNamespace("rnaturalearthhires", quietly = TRUE)) {
+  br_states <- tryCatch({
+    tmp <- rnaturalearth::ne_states(country = "Brazil", returnclass = "sf")
+    if (!inherits(tmp, "sf") || nrow(tmp) == 0) stop("ne_states returned empty/non-sf object")
+    tmp <- tmp |>
+      sf::st_zm(drop = TRUE, what = "ZM") |>
+      sf::st_transform(4326)
+    tmp <- tryCatch(sf::st_make_valid(tmp), error = function(e) tmp)
+    ap_flag <- rep(FALSE, nrow(tmp))
+    if ("postal" %in% names(tmp)) ap_flag <- ap_flag | (!is.na(tmp$postal) & tmp$postal == "AP")
+    if ("name" %in% names(tmp))   ap_flag <- ap_flag | (!is.na(tmp$name) & grepl("Amap", tmp$name, ignore.case = TRUE))
+    tmp |> mutate(is_ap = ifelse(ap_flag, "Amapá", "Other"))
+  }, error = function(e) {
+    message("ne_states fallback triggered: ", conditionMessage(e))
+    NULL
+  })
+  if (!is.null(br_states)) br_source <- "rnaturalearth::ne_states"
+}
+
+if (is.null(br_states)) {
+  br_source <- "sa_sf Brazil fallback (install rnaturalearthhires for state borders)"
+  br_states <- sa_sf |>
+    filter(is_brazil == "Brazil") |>
+    mutate(is_ap = "Other")
+}
+
+br_states <- br_states[!sf::st_is_empty(br_states), ]
+valid_vec <- tryCatch(sf::st_is_valid(br_states), error = function(e) rep(NA, nrow(br_states)))
+if (!isTRUE(all(valid_vec))) {
+  br_states <- tryCatch(suppressWarnings(sf::st_buffer(br_states, 0)), error = function(e) br_states)
+  valid_vec <- tryCatch(sf::st_is_valid(br_states), error = function(e) rep(NA, nrow(br_states)))
+}
+stopifnot(inherits(br_states, "sf"), nrow(br_states) > 0)
+
+epsg_br <- sf::st_crs(br_states)$epsg
+if (is.null(epsg_br) || length(epsg_br) == 0) epsg_br <- NA
+cat(sprintf(
+  "STEP 2C OK — br_states: %d polygons (%d valid, source=%s, EPSG=%s, Amapá rows=%d)\n",
+  nrow(br_states), sum(valid_vec, na.rm = TRUE),
+  br_source, as.character(epsg_br), sum(br_states$is_ap == "Amapá", na.rm = TRUE)
+))
+```
+
+```{r}
+#| label: peerj-figure-1-inset-br-plot
+#| echo: !expr knitr::is_html_output()
+#| fig-width: 4.5
+#| fig-height: 5.2
+#| fig-cap: !expr 'fmt_fig_cap("Manuscript Figure 1 component: Brazil locator inset highlighting Amapá state and UNIFAP Campus Marco Zero.")'
+# ==============================================================================
+# FIGURE 1 — STEP 2D: Validate, Print & Save Brazil / Amapá Inset
+# ==============================================================================
+tryCatch({
+  sf::sf_use_s2(FALSE)
+  stopifnot(
+    exists("br_states"), inherits(br_states, "sf"), nrow(br_states) > 0,
+    exists("campus_pt_wgs"), inherits(campus_pt_wgs, "sf"), nrow(campus_pt_wgs) == 1
+  )
+
+  p_inset_br <- ggplot() +
+    geom_sf(data = br_states, aes(fill = is_ap), color = "grey45", linewidth = 0.2) +
+    geom_sf(data = campus_pt_wgs, color = "#D55E00", fill = "#D55E00", shape = 21, size = 2.2, stroke = 0.4) +
+    scale_fill_manual(values = c("Amapá" = "#E69F00", "Other" = "#EEF3F7"), guide = "none") +
+    coord_sf(xlim = c(-74.5, -34.0), ylim = c(-34.0, 5.8), expand = FALSE) +
+    labs(title = "Brazil (Amapá)") +
+    theme_void(base_size = 8.5) +
+    theme(
+      plot.title       = element_text(face = "bold", hjust = 0.5, size = 8.5, margin = ggplot2::margin(b = 2)),
+      panel.border     = element_rect(color = "grey30", fill = NA, linewidth = 0.5),
+      panel.background = element_rect(fill = "white", color = NA),
+      plot.margin      = ggplot2::margin(2, 2, 1, 2)
+    )
+
+  stopifnot(inherits(p_inset_br, "ggplot"))
+  print(p_inset_br)
+
+  br_out <- file.path(fig_dir, "Figure_1_inset_BR.png")
+  ggsave(br_out, plot = p_inset_br, width = 60, height = 70, units = "mm", dpi = 300, bg = "white")
+  stopifnot(file.exists(br_out), file.info(br_out)$size > 0)
+  cat(sprintf("STEP 2D OK — Printed & saved %s (%d bytes).\n", br_out, file.info(br_out)$size))
+}, error = function(e) {
+  message("ERROR in peerj-figure-1-inset-br-plot: ", conditionMessage(e))
+  stop(e)
+})
+```
+
+```{r}
+#| label: peerj-figure-1-panel-a
+#| echo: !expr knitr::is_html_output()
+#| fig-width: 7.5
+#| fig-height: 6.2
+#| fig-cap: !expr 'fmt_fig_cap("Manuscript Figure 1 component (Panel A): UNIFAP Campus Marco Zero perimeter, surveyed area, 80 x 80 m quadrat grid, survey zones, buildings, and routes.")'
+# ==============================================================================
+# FIGURE 1 — STEP 3: Panel A (Campus & Survey Area, WGS 84, Scale Bar, North Arrow)
+# ==============================================================================
+p_campus <- ggplot()
+perim_lbl_str <- if (exists("campus_total_ha") && !is.na(campus_total_ha)) {
+  sprintf("Campus perimeter\n(%.1f ha)", campus_total_ha)
+} else {
+  "Campus perimeter"
+}
+if (!is.null(campus_outer_wgs)) {
+  campus_outer_wgs$perim_lbl <- perim_lbl_str
+  p_campus <- p_campus +
+    geom_sf(data = campus_outer_wgs, aes(linetype = perim_lbl), fill = "grey95", color = "grey55", linewidth = 0.4)
+}
+p_campus <- p_campus +
+  geom_sf(data = study_poly_wgs, fill = "#EDF3F8", color = "#1F4E79", linewidth = 0.7)
+if (!is.null(zonas_wgs)) {
+  z_levels <- sort(unique(zonas_wgs$Zone_Label))
+  z_pal    <- setNames(rep_len(c("#56B4E9", "#009E73", "#CC79A7", "#E69F00"), length(z_levels)), z_levels)
+  p_campus <- p_campus +
+    geom_sf(data = zonas_wgs, aes(fill = Zone_Label), color = "#1F4E79", linewidth = 0.45, alpha = 0.35) +
+    scale_fill_manual(values = z_pal, name = "Survey zones")
+}
+if (!is.null(buildings_wgs)) {
+  buildings_wgs$bldg_lbl <- "Campus buildings"
+  p_campus <- p_campus +
+    geom_sf(data = buildings_wgs, aes(color = bldg_lbl), fill = "grey75", linewidth = 0.25, alpha = 0.85) +
+    scale_color_manual(values = c("Campus buildings" = "grey45"), name = NULL)
+}
+if (!is.null(footways_wgs)) {
+  fw_legend_lbl <- sprintf("Surveyed routes\n(%.1f km)", walkway_total_km)
+  footways_wgs$route_lbl <- fw_legend_lbl
+  lt_vals <- setNames("solid", fw_legend_lbl)
+  if (!is.null(campus_outer_wgs)) lt_vals <- c(lt_vals, setNames("dashed", perim_lbl_str))
+  p_campus <- p_campus +
+    geom_sf(data = footways_wgs, aes(linetype = route_lbl), color = "grey25", linewidth = 0.4) +
+    scale_linetype_manual(values = lt_vals, name = NULL)
+}
+
+p_campus <- p_campus +
+  geom_sf(data = quad_fig1_wgs, fill = NA, color = "grey50", linewidth = 0.2, linetype = "dotted")
+
+# Feeding-station points are intentionally omitted from Figure 1A to keep the study-area
+# overview uncluttered; mapped feeding-station groups are shown in Section 1.1
+# (Figure_S0_food_station_groups.png).
+
+p_campus <- p_campus +
+  ggspatial::annotation_scale(
+    location = "br", width_hint = 0.24, style = "bar",
+    pad_x = grid::unit(0.18, "cm"), pad_y = grid::unit(0.12, "cm"),
+    text_cex = 0.75, line_width = 0.7
+  ) +
+  ggspatial::annotation_north_arrow(
+    location = "tl", which_north = "true",
+    height = grid::unit(0.85, "cm"), width = grid::unit(0.7, "cm"),
+    pad_x = grid::unit(0.18, "cm"), pad_y = grid::unit(0.18, "cm"),
+    style = ggspatial::north_arrow_fancy_orienteering(text_size = 7.5)
+  ) +
+  coord_sf(crs = 4326, expand = FALSE) +
+  scale_x_continuous(n.breaks = 3, expand = expansion(mult = 0.03)) +
+  scale_y_continuous(n.breaks = 4, expand = expansion(mult = 0.03)) +
+  guides(
+    fill     = guide_legend(order = 1, ncol = 1),
+    linetype = guide_legend(order = 2, ncol = 1),
+    color    = guide_legend(order = 3, ncol = 1)
+  ) +
+  labs(
+    title = sprintf("(A) UNIFAP Campus Marco Zero\nSurvey area (%.2f ha) and 80 × 80 m quadrat grid", study_area_ha),
+    x = "Longitude (WGS 84)", y = "Latitude (WGS 84)"
+  ) +
+  theme_peerj(base_size = 9.0) +
+  theme(
+    plot.title          = element_text(face = "bold", size = 9.5, hjust = 0, margin = ggplot2::margin(b = 3)),
+    plot.title.position = "panel",
+    legend.position     = "right",
+    legend.justification = "center",
+    legend.box          = "vertical",
+    legend.box.just     = "left",
+    legend.spacing.y    = grid::unit(0.14, "cm"),
+    legend.key.size     = grid::unit(0.34, "cm"),
+    legend.title        = element_text(size = 8.0, face = "bold"),
+    legend.text         = element_text(size = 7.5, lineheight = 1.05),
+    legend.margin       = ggplot2::margin(0, 2, 0, 2),
+    legend.box.margin   = ggplot2::margin(0, 2, 0, -4),
+    axis.text           = element_text(size = 7.3),
+    axis.title          = element_text(size = 8.3, face = "bold"),
+    plot.margin         = ggplot2::margin(2, 4, 2, 2)
+  )
+
+print(p_campus)
+ggsave(file.path(fig_dir, "Figure_1A_campus.png"), plot = p_campus, width = 145, height = 105, units = "mm", dpi = 300, bg = "white")
+cat("Printed & saved Figure_1A_campus.png to figures/.\n")
+```
+
+```{r}
+#| label: peerj-figure-1-panel-b
+#| echo: !expr knitr::is_html_output()
+#| fig-width: 6.0
+#| fig-height: 7.0
+#| fig-cap: !expr 'fmt_fig_cap("Manuscript Figure 1 component (Panel B): Quadrat-level counts of unique non-juvenile dogs (all sexes, 2023-2026).")'
+# ==============================================================================
+# FIGURE 1 — STEP 4: Panel B (Quadrat Counts — All Dogs)
+# ==============================================================================
+q_bbox <- sf::st_bbox(quad_fig1_wgs)
+q_xbreaks <- round(seq(
+  unname(q_bbox["xmin"]) + diff(unname(q_bbox[c("xmin", "xmax")])) * 0.20,
+  unname(q_bbox["xmax"]) - diff(unname(q_bbox[c("xmin", "xmax")])) * 0.20,
+  length.out = 2
+), 3)
+
+plot_quad_panel <- function(count_col, panel_title, show_y = TRUE) {
+  p <- ggplot() +
+    geom_sf(data = study_poly_wgs, fill = "grey95", color = "grey40", linewidth = 0.35) +
+    geom_sf(data = quad_fig1_wgs, aes(fill = .data[[count_col]]), color = "grey30", linewidth = 0.25)
+  if (!is.null(footways_wgs)) {
+    p <- p + geom_sf(data = footways_wgs, color = "white", alpha = 0.45, linewidth = 0.22)
+  }
+  p +
+    scale_fill_viridis_c(
+      option    = "mako",
+      direction = -1,
+      limits    = c(0, max_q_count),
+      name      = "Unique dogs per quadrat (2023–2026)",
+      guide     = guide_colorbar(
+        title.position = "top",
+        title.hjust    = 0.5,
+        barwidth       = grid::unit(6.0, "cm"),
+        barheight      = grid::unit(0.32, "cm")
+      )
+    ) +
+    coord_sf(crs = 4326, expand = FALSE) +
+    scale_x_continuous(breaks = q_xbreaks, expand = expansion(mult = 0.03)) +
+    scale_y_continuous(n.breaks = 4, expand = expansion(mult = 0.03)) +
+    labs(
+      title = panel_title,
+      x = "Longitude (WGS 84)",
+      y = if (show_y) "Latitude (WGS 84)" else NULL
+    ) +
+    theme_peerj(base_size = 9) +
+    theme(
+      plot.title        = element_text(face = "bold", size = 9.5, hjust = 0),
+      plot.title.position = "panel",
+      axis.text.x       = element_text(size = 7.2, angle = 0, hjust = 0.5),
+      axis.text.y       = if (show_y) element_text(size = 7.5) else element_blank(),
+      axis.ticks.y      = if (show_y) element_line() else element_blank(),
+      axis.title        = element_text(size = 8.5, face = "bold"),
+      legend.position   = "bottom",
+      legend.title      = element_text(size = 8.5, face = "bold"),
+      legend.text       = element_text(size = 8),
+      plot.margin       = ggplot2::margin(4, 4, 4, 4)
+    )
+}
+
+p_q_all <- plot_quad_panel("ind_dog", "(B) All dogs", show_y = TRUE)
+print(p_q_all)
+ggsave(file.path(fig_dir, "Figure_1B_all_dogs.png"), plot = p_q_all, width = 70, height = 90, units = "mm", dpi = 300, bg = "white")
+cat("Printed & saved Figure_1B_all_dogs.png to figures/.\n")
+```
+
+```{r}
+#| label: peerj-figure-1-panel-c
+#| echo: !expr knitr::is_html_output()
+#| fig-width: 6.0
+#| fig-height: 7.0
+#| fig-cap: !expr 'fmt_fig_cap("Manuscript Figure 1 component (Panel C): Quadrat-level counts of unique male non-juvenile dogs (2023-2026).")'
+# ==============================================================================
+# FIGURE 1 — STEP 5: Panel C (Quadrat Counts — Male Dogs)
+# ==============================================================================
+p_q_male <- plot_quad_panel("ind_dog_male", "(C) Male dogs", show_y = FALSE)
+print(p_q_male)
+ggsave(file.path(fig_dir, "Figure_1C_male_dogs.png"), plot = p_q_male, width = 70, height = 90, units = "mm", dpi = 300, bg = "white")
+cat("Printed & saved Figure_1C_male_dogs.png to figures/.\n")
+```
+
+```{r}
+#| label: peerj-figure-1-panel-d
+#| echo: !expr knitr::is_html_output()
+#| fig-width: 6.0
+#| fig-height: 7.0
+#| fig-cap: !expr 'fmt_fig_cap("Manuscript Figure 1 component (Panel D): Quadrat-level counts of unique female non-juvenile dogs (2023-2026).")'
+# ==============================================================================
+# FIGURE 1 — STEP 6: Panel D (Quadrat Counts — Female Dogs)
+# ==============================================================================
+p_q_female <- plot_quad_panel("ind_dog_female", "(D) Female dogs", show_y = FALSE)
+print(p_q_female)
+ggsave(file.path(fig_dir, "Figure_1D_female_dogs.png"), plot = p_q_female, width = 70, height = 90, units = "mm", dpi = 300, bg = "white")
+cat("Printed & saved Figure_1D_female_dogs.png to figures/.\n")
+```
+
+```{r}
+#| label: peerj-figure-1-assemble
+#| echo: !expr knitr::is_html_output()
+#| fig-width: 7.1
+#| fig-height: 7.6
+#| fig-cap: !expr 'fmt_fig_cap("Assembled Manuscript Figure 1: Study-area locator insets, campus survey map, and quadrat-level unique dog counts (all, male, and female dogs).")'
+# ==============================================================================
+# FIGURE 1 — STEP 7: Assemble Compact 2-Row Figure 1 (Top: Campus + Insets;
+#                    Bottom: Single facet_wrap Row for Panels B–D)
+# ==============================================================================
+insets_col <- (p_inset_sa / p_inset_br) +
+  plot_layout(heights = c(1.05, 1.0))
+
+top_row <- (patchwork::wrap_elements(full = insets_col) | p_campus) +
+  plot_layout(widths = c(1.0, 2.35))
+
+# Stack quadrat polygons into long format so ggplot2 facet_wrap tightly packs
+# Panels B, C, and D with zero inter-panel dead whitespace and a single shared axis/colorbar
+quad_fig1_long <- dplyr::bind_rows(
+  quad_fig1_wgs |> dplyr::mutate(group = "(B) All dogs",    dog_count = ind_dog),
+  quad_fig1_wgs |> dplyr::mutate(group = "(C) Male dogs",   dog_count = ind_dog_male),
+  quad_fig1_wgs |> dplyr::mutate(group = "(D) Female dogs", dog_count = ind_dog_female)
+) |>
+  dplyr::mutate(group = factor(group, levels = c("(B) All dogs", "(C) Male dogs", "(D) Female dogs")))
+
+p_quad_faceted <- ggplot() +
+  geom_sf(data = study_poly_wgs, fill = "grey95", color = "grey40", linewidth = 0.35) +
+  geom_sf(data = quad_fig1_long, aes(fill = dog_count), color = "grey30", linewidth = 0.25)
+
+if (!is.null(footways_wgs)) {
+  p_quad_faceted <- p_quad_faceted +
+    geom_sf(data = footways_wgs, color = "white", alpha = 0.45, linewidth = 0.22)
+}
+
+p_quad_faceted <- p_quad_faceted +
+  facet_wrap(~ group, nrow = 1) +
+  scale_fill_viridis_c(
+    option    = "mako",
+    direction = -1,
+    limits    = c(0, max_q_count),
+    name      = "Unique dogs per quadrat (2023–2026)",
+    guide     = guide_colorbar(
+      title.position = "top",
+      title.hjust    = 0.5,
+      barwidth       = grid::unit(5.5, "cm"),
+      barheight      = grid::unit(0.30, "cm")
+    )
+  ) +
+  coord_sf(crs = 4326, expand = FALSE) +
+  scale_x_continuous(breaks = q_xbreaks, expand = expansion(mult = 0.03)) +
+  scale_y_continuous(n.breaks = 4, expand = expansion(mult = 0.03)) +
+  labs(
+    x = "Longitude (WGS 84)",
+    y = "Latitude (WGS 84)"
+  ) +
+  theme_peerj(base_size = 9.0) +
+  theme(
+    strip.background  = element_blank(),
+    strip.text        = element_text(face = "bold", size = 9.5, hjust = 0, margin = ggplot2::margin(b = 2)),
+    panel.spacing     = grid::unit(0.22, "cm"),
+    axis.text.x       = element_text(size = 7.2, angle = 0, hjust = 0.5),
+    axis.text.y       = element_text(size = 7.3),
+    axis.title        = element_text(size = 8.3, face = "bold"),
+    legend.position   = "bottom",
+    legend.title      = element_text(size = 8.3, face = "bold", lineheight = 1.05),
+    legend.text       = element_text(size = 7.8),
+    legend.margin     = ggplot2::margin(0, 0, 0, 0),
+    legend.box.margin = ggplot2::margin(-6, 0, 0, 0),
+    plot.margin       = ggplot2::margin(0, 4, 2, 2)
+  )
+
+fig1 <- (
+  patchwork::wrap_elements(full = top_row) /
+  p_quad_faceted
+) +
+  plot_layout(heights = c(1.9, 1.0))
+
+print(fig1)
+
+ggsave(
+  filename = file.path(fig_dir, "Figure_1.png"),
+  plot     = fig1,
+  width    = 180, height = 192, units = "mm", dpi = 300, bg = "white"
+)
+sf::sf_use_s2(old_s2)
+cat("Saved assembled Figure_1.png to figures/.\n")
+```
+
+```{r}
+#| label: peerj-figure-3-tweedie
+#| echo: !expr knitr::is_html_output()
+#| fig-width: 9.0
+#| fig-height: 7.5
+#| fig-cap: !expr 'fmt_fig_cap("Manuscript Figure 3: Survey-strip unique dogs per strip-equivalent km per survey day versus distance to daily food sources (bivariate Tweedie log-link GLMs for all, male, and female dogs).")'
+# ==============================================================================
+# FIGURE 3 (Local quadrat scale): Corridor-Restricted Unique Dogs per
+#           Corridor-Equivalent km per Survey Day vs. Distance to Daily Food
+#           (Tweedie log-link, mean-1 normalized walkway_buf20 area weights)
+#           - Both sightings and exposure area restricted to walkway_buf20
+#             (model_data_survey_corridor)
+#           - Retains quadrats with walkway_area_ha > 0.05 ha (harmonizing
+#             with the paper's > 0.05 ha non-sliver quadrat rule)
+#           - Corridor-equivalent route length: walkway_area_ha / 4.0 km
+#             (nominal 40 m corridor width -> 4.0 ha per km of route)
+#           - Response: unique dogs / corridor-equivalent km / survey day
+#             (divided by n_std_dates_survey = 67 standardized survey dates)
+#           - Likelihood weights: w_norm = walkway_area_ha / mean(walkway_area_ha)
+#           - 2-row hierarchy: (A) All dogs (top, 2/3 height) over (B) Male dogs |
+#             (C) Female dogs (bottom, 1/3 height, dynamically harmonized y-axis)
+# ==============================================================================
+fig2_levels <- c(
+  "Combined (n = 21)",
+  "Permanent (n = 6)",
+  "Daily community (n = 15)"
+)
+fig2_colors <- c(
+  "Combined (n = 21)"        = "#0072B2",
+  "Permanent (n = 6)"        = "#D55E00",
+  "Daily community (n = 15)" = "#009E73"
+)
+fig2_linetypes <- c(
+  "Combined (n = 21)"        = "solid",
+  "Permanent (n = 6)"        = "dashed",
+  "Daily community (n = 15)" = "dotdash"
+)
+fig2_linewidths <- c(
+  "Combined (n = 21)"        = 1.05,
+  "Permanent (n = 6)"        = 0.85,
+  "Daily community (n = 15)" = 0.85
+)
+
+plot_tweedie_route_density <- function(df, count_col, panel_title, panel_label,
+                                       y_max = NA_real_, min_corridor_ha = 0.05,
+                                       n_survey_days = n_std_dates_survey) {
+  df_tmp <- df |>
+    filter(!is.na(walkway_area_ha), walkway_area_ha > min_corridor_ha) |>
+    mutate(
+      y_cnt             = .data[[count_col]],
+      corridor_equiv_km = walkway_area_ha / 4.0,  # 40 m corridor width (20 m each side) = 4.0 ha/km
+      w_norm            = walkway_area_ha / mean(walkway_area_ha),
+      y_rate            = y_cnt / (corridor_equiv_km * n_survey_days)
+    )
+  x_min <- min(df_tmp$dist_daily_food_m, na.rm = TRUE)
+  x_max <- max(df_tmp$dist_daily_food_m, na.rm = TRUE)
+
+  fit_curve <- function(dist_col, label_txt, with_ci = FALSE) {
+    m_tw <- glmmTMB(
+      as.formula(paste("y_rate ~", dist_col)),
+      family  = tweedie(link = "log"),
+      weights = w_norm,
+      data    = df_tmp
+    )
+
+    # Extract parameter estimates & diagnostics for transparent reporting
+    coef_mat <- summary(m_tw)$coefficients$cond
+    int_est  <- coef_mat["(Intercept)", "Estimate"]
+    slp_est  <- coef_mat[dist_col, "Estimate"]
+    slp_se   <- coef_mat[dist_col, "Std. Error"]
+    slp_z    <- coef_mat[dist_col, "z value"]
+    slp_p    <- coef_mat[dist_col, "Pr(>|z|)"]
+    tw_p <- tryCatch(
+      as.numeric(glmmTMB::family_params(m_tw))[1],
+      error = function(e) {
+        if ("thetaf" %in% names(m_tw$fit$par)) 1 + plogis(unname(m_tw$fit$par["thetaf"])) else NA_real_
+      }
+    )
+    phi_disp <- tryCatch(as.numeric(sigma(m_tw)), error = function(e) NA_real_)
+    pd_hess  <- isTRUE(m_tw$sdr$pdHess)
+    aic_val  <- tryCatch(as.numeric(AIC(m_tw)), error = function(e) NA_real_)
+
+    # DHARMa residual diagnostics (uniformity, dispersion, spatial autocorrelation)
+    set.seed(2026)
+    sim_tw <- tryCatch(DHARMa::simulateResiduals(m_tw, n = 1000, plot = FALSE), error = function(e) NULL)
+    ks_p <- if (!is.null(sim_tw)) tryCatch(DHARMa::testUniformity(sim_tw, plot = FALSE)$p.value, error = function(e) NA_real_) else NA_real_
+    disp_p <- if (!is.null(sim_tw)) tryCatch(DHARMa::testDispersion(sim_tw, plot = FALSE)$p.value, error = function(e) NA_real_) else NA_real_
+    moran_res <- if (!is.null(sim_tw)) {
+      tryCatch(
+        DHARMa::testSpatialAutocorrelation(sim_tw, x = df_tmp$centroid_x, y = df_tmp$centroid_y, plot = FALSE),
+        error = function(e) NULL
+      )
+    } else NULL
+    moran_obs <- if (!is.null(moran_res)) unname(moran_res$statistic["observed"]) else NA_real_
+    moran_p   <- if (!is.null(moran_res)) moran_res$p.value else NA_real_
+
+    param_row <- tibble(
+      Panel           = panel_label,
+      Food_Source     = label_txt,
+      n               = nrow(df_tmp),
+      Intercept_log   = round(int_est, 3),
+      Slope_per_m     = round(slp_est, 4),
+      SE              = round(slp_se, 4),
+      RR_per_100m_CI  = sprintf("%.3f [%.3f, %.3f]", exp(100 * slp_est), exp(100 * (slp_est - 1.96 * slp_se)), exp(100 * (slp_est + 1.96 * slp_se))),
+      z_value         = round(slp_z, 2),
+      p_value         = ifelse(is.na(slp_p), NA_character_, ifelse(slp_p < 0.001, "<0.001", sprintf("%.4f", slp_p))),
+      AIC             = round(aic_val, 1)
+    )
+    diag_row <- tibble(
+      Panel           = panel_label,
+      Food_Source     = label_txt,
+      pdHess          = pd_hess,
+      Tweedie_p       = round(tw_p, 3),
+      Dispersion_phi  = round(phi_disp, 3),
+      DHARMa_KS_p     = round(ks_p, 3),
+      DHARMa_Disp_p   = round(disp_p, 3),
+      Moran_I         = round(moran_obs, 3),
+      Moran_I_p       = round(moran_p, 3)
+    )
+
+    x_lo <- max(x_min, min(df_tmp[[dist_col]], na.rm = TRUE))
+    x_hi <- min(x_max, max(df_tmp[[dist_col]], na.rm = TRUE))
+    grid_df <- tibble(x_m = seq(x_lo, x_hi, length.out = 100), w_norm = 1)
+    grid_df[[dist_col]] <- grid_df$x_m
+    pr <- predict(m_tw, newdata = grid_df, type = "link", se.fit = with_ci)
+    pred_df <- if (with_ci) {
+      grid_df |> mutate(
+        fit = exp(pr$fit),
+        lwr = exp(pr$fit - 1.96 * pr$se.fit),
+        upr = exp(pr$fit + 1.96 * pr$se.fit),
+        source = factor(label_txt, levels = fig2_levels)
+      )
+    } else {
+      grid_df |> mutate(
+        fit = exp(as.numeric(pr)),
+        lwr = NA_real_,
+        upr = NA_real_,
+        source = factor(label_txt, levels = fig2_levels)
+      )
+    }
+    list(pred = pred_df, param = param_row, diag = diag_row)
+  }
+
+  res_comb <- fit_curve("dist_daily_food_m",   fig2_levels[1], with_ci = TRUE)
+  res_perm <- fit_curve("dist_human_food_m",   fig2_levels[2], with_ci = FALSE)
+  res_comm <- fit_curve("dist_daily_feeder_m", fig2_levels[3], with_ci = FALSE)
+
+  pred_comb <- res_comb$pred
+  pred_sep <- bind_rows(
+    res_perm$pred |> select(x_m, fit, source),
+    res_comm$pred |> select(x_m, fit, source)
+  )
+
+  y_data_max <- max(c(df_tmp$y_rate, pred_comb$upr, pred_sep$fit), na.rm = TRUE)
+
+  p_out <- ggplot(df_tmp, aes(x = dist_daily_food_m, y = y_rate)) +
+    geom_ribbon(
+      data = pred_comb,
+      aes(x = x_m, ymin = lwr, ymax = upr),
+      inherit.aes = FALSE,
+      fill = "#0072B2", alpha = 0.20
+    ) +
+    geom_line(
+      data = pred_sep,
+      aes(x = x_m, y = fit, color = source, linetype = source, linewidth = source),
+      inherit.aes = FALSE
+    ) +
+    geom_line(
+      data = pred_comb,
+      aes(x = x_m, y = fit, color = source, linetype = source, linewidth = source),
+      inherit.aes = FALSE
+    ) +
+    geom_point(size = 1.9, alpha = 0.75, color = "#222222") +
+    scale_color_manual(values = fig2_colors, breaks = fig2_levels, name = "Food source") +
+    scale_linetype_manual(values = fig2_linetypes, breaks = fig2_levels, name = "Food source") +
+    scale_linewidth_manual(values = fig2_linewidths, breaks = fig2_levels, name = "Food source") +
+    guides(
+      color     = guide_legend(nrow = 1),
+      linetype  = guide_legend(nrow = 1),
+      linewidth = guide_legend(nrow = 1)
+    ) +
+    coord_cartesian(xlim = c(x_min, x_max), ylim = c(0, y_max)) +
+    labs(
+      title = panel_title,
+      x     = "Distance to nearest food source (m)",
+      y     = "Relative abundance
+(dogs / km / survey day)"
+    ) +
+    theme_peerj(base_size = 11) +
+    theme(
+      plot.title       = element_text(face = "bold", size = 11, hjust = 0.5),
+      plot.margin      = margin(6, 8, 6, 8),
+      legend.position  = "bottom",
+      legend.title     = element_text(face = "bold", size = 10),
+      legend.text      = element_text(size = 9.5),
+      legend.key.width = grid::unit(1.2, "cm")
+    )
+
+  list(
+    plot       = p_out,
+    params     = bind_rows(res_comb$param, res_perm$param, res_comm$param),
+    diags      = bind_rows(res_comb$diag,  res_perm$diag,  res_comm$diag),
+    y_data_max = y_data_max,
+    n_quads    = nrow(df_tmp),
+    n_zeros    = sum(df_tmp$y_rate == 0),
+    max_rate   = max(df_tmp$y_rate, na.rm = TRUE),
+    x_min      = x_min,
+    x_max      = x_max
+  )
+}
+
+fig2_all_res    <- plot_tweedie_route_density(model_data_survey_corridor, "ind_dog",        "All dogs",    "(A) All dogs",    y_max = NA_real_)
+fig2_male_res   <- plot_tweedie_route_density(model_data_survey_corridor, "ind_dog_male",   "Male dogs",   "(B) Male dogs",   y_max = NA_real_)
+fig2_female_res <- plot_tweedie_route_density(model_data_survey_corridor, "ind_dog_female", "Female dogs", "(C) Female dogs", y_max = NA_real_)
+
+# Dynamically harmonize y-axis across (B) Male dogs and (C) Female dogs
+y_max_sex <- max(fig2_male_res$y_data_max, fig2_female_res$y_data_max, na.rm = TRUE) * 1.05
+
+cat(sprintf(
+  "Manuscript Figure 3 survey-strip Tweedie summary (walkway_buf20, walkway_area_ha > 0.05 ha, %d survey dates): n = %d quadrats | All dogs: %d zeros (%.1f%%), max = %.3f dogs/km/survey day | Sex panels shared y_max = %.3f
+",
+  n_std_dates_survey, fig2_all_res$n_quads, fig2_all_res$n_zeros,
+  100 * fig2_all_res$n_zeros / fig2_all_res$n_quads, fig2_all_res$max_rate, y_max_sex
+))
+
+fig2_tweedie_params <- bind_rows(fig2_all_res$params, fig2_male_res$params, fig2_female_res$params)
+fig2_tweedie_diags  <- bind_rows(fig2_all_res$diags,  fig2_male_res$diags,  fig2_female_res$diags)
+
+# (Figure 3 Tweedie parameter & diagnostic tables rendered in dedicated asis chunk below)
+
+# Remove redundant x-axis title on top panel and harmonize y-axis on panels (B) & (C)
+p_fig2_all    <- fig2_all_res$plot    + theme(axis.title.x = element_blank())
+p_fig2_male   <- fig2_male_res$plot   + coord_cartesian(xlim = c(fig2_male_res$x_min, fig2_male_res$x_max), ylim = c(0, y_max_sex))
+p_fig2_female <- fig2_female_res$plot + coord_cartesian(xlim = c(fig2_female_res$x_min, fig2_female_res$x_max), ylim = c(0, y_max_sex)) + theme(
+  axis.title.y = element_blank(),
+  axis.text.y  = element_blank(),
+  axis.ticks.y = element_blank()
+)
+
+fig2 <- (p_fig2_all / (p_fig2_male | p_fig2_female)) +
+  plot_layout(heights = c(2, 1), guides = "collect") +
+  plot_annotation(
+    tag_levels = "A", tag_prefix = "(", tag_suffix = ")",
+    theme = theme(
+      plot.background = element_rect(fill = "white", color = NA),
+      plot.margin     = margin(6, 6, 6, 6)
+    )
+  ) &
+  theme(
+    plot.tag        = element_text(face = "bold", size = 12, color = "black"),
+    legend.position = "bottom"
+  )
+
+print(fig2)
+
+ggsave(
+  filename = file.path(fig_dir, "Figure_3.png"),
+  plot = fig2,
+  width = 9.0, height = 7.5, units = "in", dpi = 300, bg = "white"
+)
+```
+
+```{r}
+#| label: peerj-figure-2-mcp
+#| echo: !expr knitr::is_html_output()
+#| fig-width: 10
+#| fig-height: 6.5
+#| fig-cap: !expr 'fmt_fig_cap("Manuscript Figure 2: Effort-adjusted log 95% MCP diurnal ranging area versus visually estimated body mass by sex (dogs with >= 10 sightings).")'
+# ==============================================================================
+# FIGURE 2 (Individual scale): Effort-Adjusted (log_nobs-controlled) Log 95% MCP Area vs. Body Mass by Sex (>=10 sightings)
+#
+# ==============================================================================
+lm_fig3 <- lm(log_mcp95 ~ sex_final + peso_kg + log_nobs, data = hr_n10)
+mean_log_nobs_fig3 <- mean(hr_n10$log_nobs, na.rm = TRUE)
+hr_n10_adj <- hr_n10 |>
+  mutate(
+    # Partial residual adjusted to mean log(sightings): fitted at mean log_nobs + model residual
+    log_mcp95_adj = predict(lm_fig3, newdata = mutate(hr_n10, log_nobs = mean_log_nobs_fig3)) + residuals(lm_fig3)
+  )
+
+fig3 <- ggplot(hr_n10_adj, aes(x = peso_kg, y = log_mcp95_adj, color = sex_final, fill = sex_final, shape = sex_final)) +
+  geom_smooth(method = "lm", se = TRUE, alpha = 0.16, linetype = "dashed", linewidth = 0.9) +
+  geom_point(size = 2.8, alpha = 0.9) +
+  scale_x_continuous(breaks = scales::pretty_breaks(n = 6), expand = expansion(mult = c(0.06, 0.06))) +
+  scale_color_manual(values = pal_sex, name = "Sex") +
+  scale_fill_manual(values = pal_sex, name = "Sex") +
+  scale_shape_manual(values = c("Female" = 16, "Male" = 17), name = "Sex") +
+  labs(
+    x = "Visually estimated body mass (kg)",
+    y = "Effort-adjusted log 95% MCP area\n(log ha; centered at mean log sightings)"
+  ) +
+  theme_peerj(base_size = 12) +
+  theme(legend.position = "right")
+
+print(fig3)
+
+ggsave(
+  filename = file.path(fig_dir, "Figure_2.png"),
+  plot = fig3,
+  width = 10, height = 6.5, units = "in", dpi = 300, bg = "white"
+)
+```
+
+```{r}
+#| label: peerj-figure-5-rsf
+#| echo: !expr knitr::is_html_output()
+#| fig-width: 7.5
+#| fig-height: 5.4
+#| fig-cap: !expr 'fmt_fig_cap("Manuscript Figure 5: Fine-scale diurnal space-use Relative Selection Strength (RSS, log scale with 95% CI) from primary <= 20 m survey-strip conditional-logistic RSFs comparing Exploratory Full Period (assuming static stations) and Food-Mapping Window.")'
+# ==============================================================================
+# FIGURE 5: Fine-Scale Diurnal Space Use Forest Plot (Primary <=20 m Corridor-Restricted RSF)
+# Reproduces the log-scale RSS forest plot comparing Full Period vs. Food-Mapping Window (5 ecological/structural predictors)
+# ==============================================================================
+# Use PRIMARY <=20 m survey-strip RSF models (omitting Survey routes nuisance covariate)
+fig5_mod_full   <- if (exists("rsf_clogit_corr_full"))   rsf_clogit_corr_full   else rsf_clogit_full
+fig5_mod_survey <- if (exists("rsf_clogit_corr_survey")) rsf_clogit_corr_survey else rsf_clogit_survey
+n_dogs_rsf_full   <- if (exists("rsf_corr_full_df"))   dplyr::n_distinct(rsf_corr_full_df$Nome_clean)   else dplyr::n_distinct(rsf_full_df$Nome_clean)
+n_dogs_rsf_survey <- if (exists("rsf_corr_survey_df")) dplyr::n_distinct(rsf_corr_survey_df$Nome_clean) else dplyr::n_distinct(rsf_survey_df$Nome_clean)
+
+period_levels <- c(
+  sprintf("Exploratory full period (n = %d dogs; <=20 m survey strip, assuming static stations)", n_dogs_rsf_full),
+  sprintf("Food-mapping window (n = %d dogs; <=20 m survey strip)", n_dogs_rsf_survey)
+)
+
+term_labels_fig4 <- c(
+  "prox_buildings_z" = "Campus buildings",
+  "prox_daily_z"     = "Daily food sources",
+  "prox_interm_z"    = "Weekly community feeding stations",
+  "prov_intensity_z" = "Provisioning intensity (KDE)",
+  "prox_deact_z"     = "Inactive stations"
+)
+
+fig4_df <- bind_rows(
+  broom::tidy(fig5_mod_full,   exponentiate = TRUE, conf.int = TRUE) |>
+    mutate(Period = period_levels[1]),
+  broom::tidy(fig5_mod_survey, exponentiate = TRUE, conf.int = TRUE) |>
+    mutate(Period = period_levels[2])
+) |>
+  filter(term %in% names(term_labels_fig4)) |>
+  mutate(
+    Predictor = factor(term_labels_fig4[term], levels = rev(unname(term_labels_fig4))),
+    # Reverse factor order inside dodge so Full Period sits above Food-Mapping Window for each predictor
+    Period    = factor(Period, levels = rev(period_levels))
+  )
+
+pal_fig4   <- setNames(c("#1B6B4A", "#D55E00"), period_levels)
+shape_fig4 <- setNames(c(16, 15), period_levels)
+pd_fig4    <- position_dodge(width = 0.45)
+
+fig4 <- ggplot(fig4_df, aes(x = estimate, y = Predictor, color = Period, shape = Period)) +
+  annotate(
+    "rect", xmin = 1, xmax = Inf, ymin = -Inf, ymax = Inf,
+    fill = "#ECF7F1", alpha = 0.70
+  ) +
+  geom_vline(xintercept = 1, linetype = "dashed", color = "#4A5568", linewidth = 0.75) +
+  geom_linerange(
+    aes(xmin = conf.low, xmax = conf.high),
+    position = pd_fig4, linewidth = 0.95
+  ) +
+  geom_point(position = pd_fig4, size = 3.1) +
+  annotate(
+    "text", x = 0.92, y = 5.58, label = "← Farther",
+    hjust = 1, vjust = 0, fontface = "bold", size = 3.6, color = "#9B2C2C"
+  ) +
+  annotate(
+    "text", x = 1.09, y = 5.58, label = "Closer →",
+    hjust = 0, vjust = 0, fontface = "bold", size = 3.6, color = "#1B6B4A"
+  ) +
+  scale_x_log10(
+    breaks = c(0.5, 1.0, 2.0, 3.0, 4.0),
+    labels = c("0.5", "1.0", "2.0", "3.0", "4.0")
+  ) +
+  scale_color_manual(
+    values = pal_fig4,
+    breaks = period_levels,
+    name   = NULL
+  ) +
+  scale_shape_manual(
+    values = shape_fig4,
+    breaks = period_levels,
+    name   = NULL
+  ) +
+  coord_cartesian(
+    xlim = c(min(0.40, min(fig4_df$conf.low, na.rm = TRUE) * 0.90),
+             max(3.4,  max(fig4_df$conf.high, na.rm = TRUE) * 1.12)),
+    ylim = c(0.5, 5.45),
+    clip = "off"
+  ) +
+  labs(
+    x = "Relative Selection Strength (RSS, log scale; 95% CI)",
+    y = NULL
+  ) +
+  theme_peerj(base_size = 11.5) +
+  theme(
+    panel.grid.major.y = element_blank(),
+    panel.grid.minor   = element_blank(),
+    axis.text.y        = element_text(face = "bold", color = "#1A202C", size = 11),
+    axis.title.x       = element_text(face = "bold", margin = margin(t = 8)),
+    legend.position    = "bottom",
+    legend.direction   = "vertical",
+    legend.background  = element_rect(fill = "white", color = "#CBD5E0", linewidth = 0.5),
+    legend.margin      = margin(5, 10, 5, 10),
+    plot.margin        = margin(24, 14, 10, 10)
+  )
+
+print(fig4)
+
+ggsave(
+  filename = file.path(fig_dir, "Figure_5.png"),
+  plot = fig4,
+  width = 7.5, height = 5.4, units = "in", dpi = 300, bg = "white"
+)
+
+cat("Saved Figure_2.png (MCP), Figure_3.png (Tweedie), and Figure_5.png (RSF) to:", fig_dir, "\n")
+```
+
+```{=latex}
+\FloatBarrier
+```
+
+```{r peerj-figure-3-tweedie-tables}
+#| echo: false
+#| results: asis
+render_s1_tbl(
+  fig2_tweedie_params, wide = TRUE,
+  caption = sprintf(
+    "Manuscript Figure 3 bivariate Tweedie (log-link, mean-1 normalized walkway_buf20 area weights) parameter estimates: unique dogs per strip-equivalent km per survey day vs. distance to nearest food source (Food-Mapping Window, %d survey dates; n = %d quadrats with walkway_area_ha > 0.05 ha; sightings and exposure restricted to walkway_buf20)",
+    n_std_dates_survey, fig2_all_res$n_quads
+  )
+)
+render_s1_tbl(
+  fig2_tweedie_diags, wide = TRUE,
+  caption = "Manuscript Figure 3 bivariate Tweedie model diagnostics: convergence (pdHess), Tweedie power (p) and dispersion (phi), and DHARMa uniformity, dispersion, and Moran's I spatial autocorrelation tests (n = 1,000 simulations)"
+)
+```
+
+```{r}
+#| label: peerj-figure-4-building-feeders
+#| echo: !expr knitr::is_html_output()
+#| fig-width: 11.5
+#| fig-height: 7.4
+#| fig-cap: !expr 'fmt_fig_cap("Manuscript Figure 4: Building-level effort-standardized dog sighting rates (unique dogs / km / survey day; <5 m) and 10,000-replicate matched-sample bootstrap distributions comparing jointly area- and strip-exposure-matched buildings with versus without nearby food sources (Food-Mapping Window).")'
+# Export standalone 300-DPI manuscript Figure 4 (Building scale; Food-Mapping Window, Oct 2024-Jan 2026)
+# using jointly area- and corridor-exposure-matched buildings (walkway_area_ha / 4.0 inside bldg_buf20).
+if (exists("res_bldg_survey") && !is.null(res_bldg_survey)) {
+  if (!exists("fig_dir")) {
+    fig_dir <- "figures"
+  }
+  dir.create(fig_dir, showWarnings = FALSE, recursive = TRUE)
+
+  panel_specs_ms <- list(
+    list(grp = "All",    tag = "(A) All dogs",    col_with = "#0072B2"),
+    list(grp = "Female", tag = "(B) Female dogs", col_with = "#D55E00"),
+    list(grp = "Male",   tag = "(C) Male dogs",   col_with = "#009E73")
+  )
+
+  top_panels <- lapply(panel_specs_ms, function(sp) {
+    df_p <- res_bldg_survey$bldg_long  |> filter(Group == sp$grp)
+    bt   <- res_bldg_survey$boot_tbl   |> filter(Group == sp$grp)
+    wt   <- res_bldg_survey$wilcox_tbl |> filter(Group == sp$grp)
+    p_lbl <- ifelse(wt$p_wilcox < 0.001, "p < 0.001", sprintf("p = %.3f", wt$p_wilcox))
+    pct_lbl <- sprintf("+%.1f%% mean sighting rate (U = %.1f, %s)", bt$Pct_Increase_Mean_Rate, wt$W, p_lbl)
+
+    n_lbl <- df_p |>
+      group_by(feeder_group) |>
+      summarise(n = n(), .groups = "drop") |>
+      mutate(x_lbl = sprintf(
+        "%s\n(n = %d)",
+        ifelse(feeder_group == "With food source", "With\nfood", "Without\nfood"),
+        n
+      ))
+    df_p <- df_p |> left_join(n_lbl, by = "feeder_group")
+    df_p$x_lbl <- factor(df_p$x_lbl, levels = n_lbl$x_lbl[order(n_lbl$feeder_group)])
+
+    ggplot(df_p, aes(x = x_lbl, y = y_rate, fill = feeder_group)) +
+      geom_violin(alpha = 0.35, color = "grey30", trim = TRUE, scale = "width", width = 0.75) +
+      geom_boxplot(width = 0.22, outlier.shape = NA, alpha = 0.85, color = "grey15") +
+      geom_jitter(width = 0.12, height = 0.0, size = 1.6, alpha = 0.65, color = "grey20") +
+      stat_summary(fun = mean, geom = "point", shape = 23, size = 3.0, fill = "white", color = "black", stroke = 0.9) +
+      scale_fill_manual(values = c("Without food source" = "#BDBDBD", "With food source" = sp$col_with)) +
+      labs(
+        title = sp$tag,
+        subtitle = pct_lbl,
+        x = NULL,
+        y = if (sp$grp == "All") "Unique dogs / km / survey day (< 5 m)" else NULL
+      ) +
+      theme_bw(base_size = 11) +
+      theme(
+        legend.position = "none",
+        plot.title = element_text(face = "bold", size = 11.5),
+        plot.subtitle = element_text(size = 8.8, color = "grey25"),
+        panel.grid.minor = element_blank()
+      )
+  })
+
+  bot_panels <- lapply(panel_specs_ms, function(sp) {
+    dd    <- res_bldg_survey$boot_draws |> filter(Group == sp$grp)
+    bt    <- res_bldg_survey$boot_tbl   |> filter(Group == sp$grp)
+    obs_v <- dd$obs_mean_rate[1]
+    ci_lo <- dd$ci_rate_lo[1]
+    ci_hi <- dd$ci_rate_hi[1]
+    p_b   <- ifelse(bt$p_Rate_TwoSided < 0.001, "p < 0.001", sprintf("p = %s", bt$p_Rate_TwoSided))
+
+    ggplot(dd, aes(x = boot_mean_rate)) +
+      annotate("rect", xmin = ci_lo, xmax = ci_hi, ymin = -Inf, ymax = Inf, fill = "#DEEBF7", alpha = 0.75) +
+      geom_histogram(bins = 30, fill = "grey65", color = "white", alpha = 0.9) +
+      geom_vline(xintercept = obs_v, color = sp$col_with, linewidth = 1.1, linetype = "dashed") +
+      labs(
+        subtitle = sprintf(
+          "Mean = %.3f vs. 95%% CI %s (%s)\nPooled unique = %d vs. 95%% CI %s",
+          obs_v, bt$Boot_Rate_CI95, p_b, bt$Obs_Pooled_Unique_With, bt$Boot_Pooled_CI95
+        ),
+        x = sprintf("Mean sighting rate: dogs / km / survey day (%d resampled bldgs)", bt$n_buildings_sampled),
+        y = if (sp$grp == "All") "Bootstrap replicates (B = 10,000)" else NULL
+      ) +
+      theme_bw(base_size = 10.5) +
+      theme(
+        plot.subtitle = element_text(size = 8.4, color = "grey25"),
+        panel.grid.minor = element_blank()
+      )
+  })
+
+  fig_ms_bldg_3 <- (top_panels[[1]] | top_panels[[2]] | top_panels[[3]]) /
+                   (bot_panels[[1]] | bot_panels[[2]] | bot_panels[[3]]) +
+    plot_layout(heights = c(1.15, 0.95)) +
+    plot_annotation(
+      title = "Building-level comparison: unique dogs / km / survey day (< 5 m) with vs. without food (Oct 2024-Jan 2026)",
+      caption = "Jointly footprint-area- and strip-exposure-matched buildings (exposure = walkway_area_ha / 4.0 inside 20 m buffer); food combines permanent outlets and daily/weekly feeding stations.\nTop: violin + boxplots, jittered buildings, white diamonds = group means. Bottom: matched-sample bootstrap (B = 10,000; shaded 95% CI) vs. observed mean sighting rates (dashed lines).",
+      theme = theme(
+        plot.title = element_text(face = "bold", size = 11.5, hjust = 0),
+        plot.caption = element_text(size = 8.6, color = "grey30", hjust = 0),
+        plot.margin = ggplot2::margin(6, 10, 6, 10)
+      )
+    )
+
+  ms_fig4_path <- file.path(fig_dir, "Figure_4.png")
+  ggsave(ms_fig4_path, plot = fig_ms_bldg_3, width = 11.5, height = 7.4, dpi = 300, bg = "white")
+  cat("Exported manuscript building-level Figure 4 to:", ms_fig4_path, "\n")
+  print(fig_ms_bldg_3)
+}
+```
+
+```{r}
+#| label: list-exported-figures
+#| echo: !expr knitr::is_html_output()
+cat("Exported PeerJ 300-DPI PNG figures to:", fig_dir, "\n")
+print(grep("_v20\\.png$", list.files(fig_dir, pattern = "\\.png$", full.names = TRUE), invert = TRUE, value = TRUE))
+```
+
+::: {.content-visible when-format="pdf"}
+*Note: The interactive `mapview` QA map is skipped during PDF rendering (available in the HTML version of Supplemental Material S1; see static Figure 1 above).*
+:::
+
+::: {.content-visible when-format="html"}
+### Interactive Version of Figure 1 (`mapview`, HTML only)
+
+```{r}
+#| label: fig1-interactive-mapview
+#| echo: !expr knitr::is_html_output()
+#| eval: !expr knitr::is_html_output()
+mapviewOptions(
+  basemaps = c("Esri.WorldImagery", "OpenStreetMap", "OpenTopoMap"),
+  fgb = FALSE
+)
+
+study_poly_ll <- st_transform(study_poly, 4326)
+dogs_in_ll <- dogs_sf |>
+  filter(!is.na(sex)) |>
+  dplyr::select(Nome_clean, sex, date_clean, Bloco) |>
+  st_transform(4326)
+
+dogs_out_ll <- sightings_outside |>
+  filter(espécie == "Canis familiaris") |>
+  dplyr::select(Nome_clean, sex, date_clean, Bloco) |>
+  st_transform(4326)
+
+res_map_ll <- bind_rows(
+  human_sf          |> mutate(Resource = "Daily human food outlet"),
+  feeders_daily_sf  |> mutate(Resource = "Daily community feeding station"),
+  feeders_interm_sf |> mutate(Resource = "Weekly community feeding station"),
+  feeders_deact_sf  |> mutate(Resource = "Inactive station (control)")
+) |>
+  mutate(
+    Resource = factor(
+      Resource,
+      levels = c(
+        "Daily human food outlet",
+        "Daily community feeding station",
+        "Weekly community feeding station",
+        "Inactive station (control)"
+      )
+    )
+  ) |>
+  dplyr::select(Resource, predio, status_class, mean_bowls_per_survey, mean_days_per_month, provisioning_intensity) |>
+  st_transform(4326)
+
+m_win <- mapview(
+  study_poly_ll, col.regions = "grey80", alpha.regions = 0.20,
+  color = "black", lwd = 2, layer.name = sprintf("Surveyed campus window (%.2f ha)", study_area_ha)
+)
+m_dogs_in <- mapview(
+  dogs_in_ll, zcol = "sex", col.regions = c("#D55E00", "#0072B2"),
+  cex = 3.5, alpha.regions = 0.65, lwd = 0.4, layer.name = "Campus dog sightings (by sex)"
+)
+m_res <- mapview(
+  res_map_ll, zcol = "Resource", col.regions = c("#E69F00", "#009E73", "#F0E442", "#999999"),
+  cex = 6.5, alpha.regions = 0.95, color = "black", lwd = 1.2, layer.name = "Surveyed food resources"
+)
+
+fig1_interactive <- m_win
+if (has_footways) {
+  m_fw <- mapview(st_transform(footways_lines, 4326), color = "#4D4D4D", lwd = 1.5, layer.name = "Surveyed routes (footways + GPX)")
+  fig1_interactive <- fig1_interactive + m_fw
+}
+fig1_interactive <- fig1_interactive + m_dogs_in + m_res
+if (nrow(dogs_out_ll) > 0) {
+  m_dogs_out <- mapview(
+    dogs_out_ll, col.regions = "#CC79A7", color = "black",
+    cex = 4.5, alpha.regions = 0.85, lwd = 0.8, layer.name = "Excluded fenced-site sightings"
+  )
+  fig1_interactive <- fig1_interactive + m_dogs_out
+}
+fig1_interactive
+```
+:::
+
+
+::: {.content-visible when-format="pdf"}
+\clearpage
+:::
+
+## 7. Session Information
+
+This section records the R version, operating system, and exact attached package versions used during report compilation to support full computational reproducibility.
+
+```{r}
+#| label: session-info
+sessionInfo()
+```
