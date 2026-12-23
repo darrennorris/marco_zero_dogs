@@ -1,0 +1,3 @@
+Dataset,n_dogs,Null_Model,Statistic_u,Rank,p_value,Result
+Full-period dog spatial medoids,78,Homogeneous CSR on survey-route network,257143.9,1,0.005,Reject CSR (clustered along routes)
+Food-mapping window dog spatial medoids,41,Homogeneous CSR on survey-route network,1268778.6,1,0.005,Reject CSR (clustered along routes)

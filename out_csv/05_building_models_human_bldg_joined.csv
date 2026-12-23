@@ -1,0 +1,7 @@
+recurso_clean,lon_key,lat_key,longitude_x,latitude_y,predio,n_surveys,total_records,mean_bowls_per_survey,mean_days_per_month,max_days_per_month,min_days_per_month,prop_surveys_active,provisioning_intensity,status_class,building_id,dist_to_bldg_m
+Humano,-51.08367,-0.00804,-51.08366884177989,-0.008035578632756626,R.U,1,1,1,30,30,30,1,30,Human_Outlet_Daily,BLDG_023,0
+Humano,-51.08559,-0.00768,-51.085588505408865,-0.007679604176202925,B.Geografia,1,1,1,30,30,30,1,30,Human_Outlet_Daily,BLDG_035,0
+Humano,-51.08775,-0.00933,-51.0877536164763,-0.009326346616880676,B.Fisioterapia,1,1,1,30,30,30,1,30,Human_Outlet_Daily,BLDG_053,0
+Humano,-51.08404,-0.0042,-51.08403792790886,-0.004204523844678725,Juizado da Unifap,1,1,1,30,30,30,1,30,Human_Outlet_Daily,BLDG_019,0
+Humano,-51.08508,-0.00818,-51.08507624479162,-0.00818202471612765,Xerox,1,1,1,30,30,30,1,30,Human_Outlet_Daily,BLDG_047,0
+Humano,-51.08398,-0.00416,-51.08398379859591,-0.004161215447087458,DEPLA,1,1,1,30,30,30,1,30,Human_Outlet_Daily,BLDG_019,0

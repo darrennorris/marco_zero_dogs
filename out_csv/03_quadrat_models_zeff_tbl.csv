@@ -1,0 +1,19 @@
+Model,Term,IRR,CI_95,p
+"Full Surveyed-Area NB (area offset, n=57)",prov_intensity_z,0.985,"[0.788, 1.230]",0.893
+"Full Surveyed-Area NB (area offset, n=57)",dist_daily_z,0.53,"[0.376, 0.748]",3e-4
+"Full Surveyed-Area NB (area offset, n=57)",dist_buildings_z,0.979,"[0.705, 1.359]",0.9
+"NB (cum. route-km offset, n=51)",prov_intensity_z,1.004,"[0.797, 1.266]",0.97
+"NB (cum. route-km offset, n=51)",dist_daily_z,0.565,"[0.394, 0.811]",0.00194
+"NB (cum. route-km offset, n=51)",dist_buildings_z,1.05,"[0.751, 1.468]",0.777
+NB + Zone Fixed Effect (n=57),prov_intensity_z,0.922,"[0.706, 1.204]",0.549
+NB + Zone Fixed Effect (n=57),dist_daily_z,0.517,"[0.365, 0.733]",2.12e-4
+NB + Zone Fixed Effect (n=57),dist_buildings_z,0.972,"[0.698, 1.355]",0.868
+NB + Zone Fixed Effect (n=57),zone_factor2,1.346,"[0.691, 2.624]",0.382
+"NB (area x zone-hr/ha offset, n=57)",prov_intensity_z,0.99,"[0.792, 1.238]",0.93
+"NB (area x zone-hr/ha offset, n=57)",dist_daily_z,0.531,"[0.376, 0.750]",3.18e-4
+"NB (area x zone-hr/ha offset, n=57)",dist_buildings_z,0.979,"[0.706, 1.360]",0.901
+NB + Cat Covariate + Zone Fixed Effect (n=57),prov_intensity_z,0.618,"[0.461, 0.831]",0.0014
+NB + Cat Covariate + Zone Fixed Effect (n=57),dist_daily_z,0.488,"[0.369, 0.647]",5.86e-7
+NB + Cat Covariate + Zone Fixed Effect (n=57),dist_buildings_z,1.217,"[0.913, 1.622]",0.181
+NB + Cat Covariate + Zone Fixed Effect (n=57),ind_cats_z,1.701,"[1.317, 2.197]",4.76e-5
+NB + Cat Covariate + Zone Fixed Effect (n=57),zone_factor2,1.388,"[0.814, 2.366]",0.229

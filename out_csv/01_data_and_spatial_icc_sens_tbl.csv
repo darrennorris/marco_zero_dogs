@@ -1,0 +1,4 @@
+Dataset,n_dogs,n_obs,Easting_ICC,Northing_ICC
+All resighted sightings (primary),57,1072,0.61,0.637
+Subsampled >=7-day intervals,50,452,0.543,0.583
+Monthly dog centroids (>=2 months),46,326,0.584,0.608

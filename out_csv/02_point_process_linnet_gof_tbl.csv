@@ -1,0 +1,2 @@
+Model,Summary_Fun,r_interval,Simulations,Update_Refit,Statistic_u,Rank,p_value,Result
+Linear-network Daily-food only,linearKinhom (parametric lppm intensity),0–90 m,399,TRUE,10993910,3,0.007,Residual clustering beyond covariate intensity

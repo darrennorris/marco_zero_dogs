@@ -1,0 +1,4 @@
+Group,n,Mean_m2,SD_m2,Median_m2,IQR_m2,Min_m2,Max_m2
+With food source (Permanent + Daily/Weekly),18,806.7,444.9,758.1,463.9-1069.2,150.9,1671.6
+"Without food source (<= 20 m route, before area/effort filters)",65,794.3,536.9,658.4,465.3-1124.6,110.6,2796.3
+Without food source (jointly area- and effort-matched),49,811.3,379.8,672.1,519.0-1124.6,327.9,1655.4

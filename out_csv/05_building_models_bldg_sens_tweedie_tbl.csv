@@ -1,0 +1,36 @@
+Period,Model,Term,RR,CI_95,z,p
+Food-Mapping Window,Overall + log(bldg area),Any mapped food (Permanent + Daily/Weekly),2.735,"[1.688, 4.429]",4.09,4.34e-5
+Food-Mapping Window,Overall + log(bldg area),log_bldg_area_z,0.994,"[0.779, 1.269]",-0.05,0.962
+Food-Mapping Window,Additive + log(bldg area),Permanent campus outlet,1.66,"[0.838, 3.288]",1.45,0.146
+Food-Mapping Window,Additive + log(bldg area),Daily/weekly community feeding station,2.336,"[1.402, 3.891]",3.26,0.00112
+Food-Mapping Window,Additive + log(bldg area),log_bldg_area_z,0.962,"[0.750, 1.233]",-0.31,0.758
+Food-Mapping Window,Un-offset exposure (counts),Any mapped food (Permanent + Daily/Weekly),1.879,"[1.142, 3.090]",2.48,0.013
+Food-Mapping Window,Un-offset exposure (counts),log_bldg_area_z,0.628,"[0.420, 0.940]",-2.26,0.0238
+Food-Mapping Window,Un-offset exposure (counts),log_walkway_ha,30.296,"[5.254, 174.697]",3.82,1.36e-4
+Food-Mapping Window,Daily vs weekly-only + area,Permanent campus outlet,1.655,"[0.793, 3.452]",1.34,0.18
+Food-Mapping Window,Daily vs weekly-only + area,has_daily_commTRUE,2.322,"[1.147, 4.702]",2.34,0.0193
+Food-Mapping Window,Daily vs weekly-only + area,has_weekly_onlyTRUE,2.346,"[1.249, 4.410]",2.65,0.00806
+Food-Mapping Window,Daily vs weekly-only + area,log_bldg_area_z,0.961,"[0.744, 1.241]",-0.3,0.76
+Food-Mapping Window,Overall + area + MEM1-2,Any mapped food (Permanent + Daily/Weekly),2.845,"[1.730, 4.679]",4.12,3.8e-5
+Food-Mapping Window,Overall + area + MEM1-2,log_bldg_area_z,0.993,"[0.765, 1.289]",-0.05,0.957
+Food-Mapping Window,Overall + area + MEM1-2,MEM1,1.137,"[0.910, 1.421]",1.13,0.259
+Food-Mapping Window,Overall + area + MEM1-2,MEM2,0.959,"[0.748, 1.229]",-0.33,0.74
+Food-Mapping Window,Additive + area + MEM1-2,Permanent campus outlet,1.556,"[0.784, 3.087]",1.27,0.206
+Food-Mapping Window,Additive + area + MEM1-2,Daily/weekly community feeding station,2.533,"[1.457, 4.401]",3.3,9.8e-4
+Food-Mapping Window,Additive + area + MEM1-2,log_bldg_area_z,0.979,"[0.743, 1.288]",-0.15,0.878
+Food-Mapping Window,Additive + area + MEM1-2,MEM1,1.129,"[0.902, 1.413]",1.06,0.289
+Food-Mapping Window,Additive + area + MEM1-2,MEM2,0.938,"[0.722, 1.219]",-0.48,0.631
+Food-Mapping Window,Daily vs weekly-only + area + MEM1-2,Permanent campus outlet,1.633,"[0.793, 3.359]",1.33,0.183
+Food-Mapping Window,Daily vs weekly-only + area + MEM1-2,has_daily_commTRUE,2.911,"[1.231, 6.884]",2.43,0.015
+Food-Mapping Window,Daily vs weekly-only + area + MEM1-2,has_weekly_onlyTRUE,2.385,"[1.275, 4.460]",2.72,0.0065
+Food-Mapping Window,Daily vs weekly-only + area + MEM1-2,log_bldg_area_z,1.003,"[0.744, 1.353]",0.02,0.984
+Food-Mapping Window,Daily vs weekly-only + area + MEM1-2,MEM1,1.145,"[0.906, 1.446]",1.13,0.257
+Food-Mapping Window,Daily vs weekly-only + area + MEM1-2,MEM2,0.915,"[0.685, 1.222]",-0.6,0.545
+Full Period,Overall + log(bldg area),Any mapped food (Permanent + Daily/Weekly),2.649,"[1.740, 4.033]",4.54,5.56e-6
+Full Period,Overall + log(bldg area),log_bldg_area_z,0.989,"[0.801, 1.221]",-0.1,0.918
+Full Period,Additive + log(bldg area),Permanent campus outlet,2.398,"[1.354, 4.246]",3,0.00271
+Full Period,Additive + log(bldg area),Daily/weekly community feeding station,1.769,"[1.126, 2.779]",2.47,0.0134
+Full Period,Additive + log(bldg area),log_bldg_area_z,0.928,"[0.749, 1.152]",-0.68,0.499
+Food-Mapping Window,Repeated-survey feeders (>=2) + area,Permanent campus outlet,2.158,"[1.060, 4.394]",2.12,0.034
+Food-Mapping Window,Repeated-survey feeders (>=2) + area,has_rep_commTRUE,1.744,"[0.860, 3.537]",1.54,0.123
+Food-Mapping Window,Repeated-survey feeders (>=2) + area,log_bldg_area_z,0.947,"[0.726, 1.236]",-0.4,0.689

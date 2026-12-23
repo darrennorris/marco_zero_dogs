@@ -1,0 +1,7 @@
+quad_id,quad_area_ha,walkway_len_m,walkway_area_ha,ind_dog_full,Status
+18,0.065,0,0,0,Zero route & zero 20 m buffer
+19,0.492,0,0.0137,0,Zero route centerline (20 m buffer only)
+27,0.278,0,0.0189,0,Zero route centerline (20 m buffer only)
+69,0.447,0,0.0589,7,Zero route centerline (20 m buffer only)
+78,0.157,0,0.0207,0,Zero route centerline (20 m buffer only)
+81,0.059,0,0.0369,0,Zero route centerline (20 m buffer only)

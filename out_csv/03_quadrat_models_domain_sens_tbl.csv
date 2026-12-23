@@ -1,0 +1,26 @@
+Model,Term,IRR,CI_95,p,AIC
+"Primary Survey-strip NB (walkway_area_ha > 0.05 ha, n = 52)",prov_intensity_z,0.988,"[0.784, 1.245]",0.917,202.7
+"Primary Survey-strip NB (walkway_area_ha > 0.05 ha, n = 52)",dist_daily_z,0.529,"[0.370, 0.757]",4.87e-4,202.7
+"Primary Survey-strip NB (walkway_area_ha > 0.05 ha, n = 52)",dist_interm_z,0.904,"[0.601, 1.359]",0.627,202.7
+"Primary Survey-strip NB (walkway_area_ha > 0.05 ha, n = 52)",dist_deact_z,0.854,"[0.601, 1.214]",0.38,202.7
+"Primary Survey-strip NB (walkway_area_ha > 0.05 ha, n = 52)",dist_buildings_z,0.966,"[0.689, 1.354]",0.84,202.7
+"Primary Survey-strip Tweedie (walkway_area_ha > 0.05 ha, n = 52)",prov_intensity_z,0.993,"[0.726, 1.360]",0.967,116.2
+"Primary Survey-strip Tweedie (walkway_area_ha > 0.05 ha, n = 52)",dist_daily_z,0.317,"[0.198, 0.509]",1.91e-6,116.2
+"Primary Survey-strip Tweedie (walkway_area_ha > 0.05 ha, n = 52)",dist_interm_z,1.083,"[0.622, 1.888]",0.778,116.2
+"Primary Survey-strip Tweedie (walkway_area_ha > 0.05 ha, n = 52)",dist_deact_z,0.639,"[0.383, 1.068]",0.0878,116.2
+"Primary Survey-strip Tweedie (walkway_area_ha > 0.05 ha, n = 52)",dist_buildings_z,1.196,"[0.776, 1.844]",0.417,116.2
+Full Surveyed-Area NB excl. unsurveyed quad_id=18 (n = 56),prov_intensity_z,0.985,"[0.789, 1.231]",0.895,205.9
+Full Surveyed-Area NB excl. unsurveyed quad_id=18 (n = 56),dist_daily_z,0.53,"[0.376, 0.748]",2.97e-4,205.9
+Full Surveyed-Area NB excl. unsurveyed quad_id=18 (n = 56),dist_interm_z,0.878,"[0.577, 1.337]",0.545,205.9
+Full Surveyed-Area NB excl. unsurveyed quad_id=18 (n = 56),dist_deact_z,0.819,"[0.563, 1.192]",0.297,205.9
+Full Surveyed-Area NB excl. unsurveyed quad_id=18 (n = 56),dist_buildings_z,0.979,"[0.705, 1.359]",0.899,205.9
+Full Surveyed-Area Tweedie excl. unsurveyed quad_id=18 (n = 56),prov_intensity_z,1.009,"[0.746, 1.366]",0.952,121.9
+Full Surveyed-Area Tweedie excl. unsurveyed quad_id=18 (n = 56),dist_daily_z,0.328,"[0.207, 0.519]",1.91e-6,121.9
+Full Surveyed-Area Tweedie excl. unsurveyed quad_id=18 (n = 56),dist_interm_z,1.083,"[0.604, 1.944]",0.789,121.9
+Full Surveyed-Area Tweedie excl. unsurveyed quad_id=18 (n = 56),dist_deact_z,0.57,"[0.324, 1.004]",0.0515,121.9
+Full Surveyed-Area Tweedie excl. unsurveyed quad_id=18 (n = 56),dist_buildings_z,1.231,"[0.806, 1.882]",0.336,121.9
+Full-Period NB + MEM1-3 (dog-only) (n = 57),prov_intensity_z,1.086,"[0.772, 1.529]",0.634,303.9
+Full-Period NB + MEM1-3 (dog-only) (n = 57),dist_daily_z,0.776,"[0.535, 1.127]",0.183,303.9
+Full-Period NB + MEM1-3 (dog-only) (n = 57),dist_interm_z,0.863,"[0.545, 1.367]",0.531,303.9
+Full-Period NB + MEM1-3 (dog-only) (n = 57),dist_deact_z,0.721,"[0.419, 1.241]",0.238,303.9
+Full-Period NB + MEM1-3 (dog-only) (n = 57),dist_buildings_z,1.04,"[0.753, 1.437]",0.812,303.9

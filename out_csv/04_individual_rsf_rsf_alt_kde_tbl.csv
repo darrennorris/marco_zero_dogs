@@ -1,0 +1,9 @@
+Period,KDE_Specification,KDE_RSS,KDE_p,Daily_Food_RSS,Daily_Food_p,Buildings_RSS,Buildings_p
+Full Period (<=20 m),Combined provisioning intensity (KDE; baseline),"0.702 [0.551, 0.895]",0.00434,"1.593 [1.254, 2.024]",1.36e-4,"1.954 [1.276, 2.994]",0.00209
+Food-Mapping (<=20 m),Combined provisioning intensity (KDE; baseline),"0.679 [0.460, 1.003]",0.0519,"1.362 [0.975, 1.904]",0.0701,"1.369 [0.919, 2.039]",0.122
+Full Period (<=20 m),Community-station provisioning intensity (KDE only),"0.735 [0.600, 0.901]",0.003,"1.499 [1.205, 1.864]",2.8e-4,"1.955 [1.274, 3.000]",0.00215
+Food-Mapping (<=20 m),Community-station provisioning intensity (KDE only),"0.761 [0.581, 0.996]",0.0465,"1.271 [0.924, 1.748]",0.141,"1.380 [0.933, 2.042]",0.107
+Full Period (<=20 m),"Unweighted active-station density (all active, w = 1)","0.661 [0.505, 0.866]",0.00266,"1.603 [1.258, 2.043]",1.33e-4,"1.955 [1.277, 2.992]",0.00202
+Food-Mapping (<=20 m),"Unweighted active-station density (all active, w = 1)","0.628 [0.416, 0.947]",0.0265,"1.381 [0.993, 1.922]",0.0553,"1.357 [0.910, 2.026]",0.135
+Full Period (<=20 m),"Unweighted community-station density (community, w = 1)","0.693 [0.549, 0.874]",0.00194,"1.523 [1.217, 1.904]",2.3e-4,"1.955 [1.275, 2.997]",0.0021
+Food-Mapping (<=20 m),"Unweighted community-station density (community, w = 1)","0.697 [0.510, 0.951]",0.0228,"1.300 [0.943, 1.792]",0.109,"1.367 [0.921, 2.030]",0.121

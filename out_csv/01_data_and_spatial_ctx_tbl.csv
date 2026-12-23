@@ -1,0 +1,5 @@
+Layer,n_stations,median_dist_building_m,iqr_dist_building_m,median_dist_footway_m
+Combined daily food (6 permanent + 15 daily comm.),21,0,0.0-0.0,3
+"Inactive stations (control, n = 9)",9,0,0.0-5.0,6.5
+Weekly community feeding stations (n = 24),24,0,0.0-0.0,3.3
+Active water stations,34,0,0.0-0.0,3

@@ -1,0 +1,19 @@
+Stage,Model,Family,n_obs,Convergence_Code,pdHess,Status,Optimizer_Message
+01_data_and_spatial,effort_bias_Full Period (Aug 2023 - Nov 2026)_n_observers,nbinom2,119,0,TRUE,OK,relative convergence (4)
+01_data_and_spatial,effort_bias_Full Period (Aug 2023 - Nov 2026)_total_time_min,nbinom2,118,0,TRUE,OK,relative convergence (4)
+01_data_and_spatial,effort_bias_joint_Full Period (Aug 2023 - Nov 2026),nbinom2,118,0,TRUE,OK,relative convergence (4)
+01_data_and_spatial,effort_bias_Food-Mapping Window (Oct 2024 - Jan 2026)_n_observers,nbinom2,67,0,TRUE,OK,NA
+01_data_and_spatial,effort_bias_Food-Mapping Window (Oct 2024 - Jan 2026)_total_time_min,nbinom2,67,0,TRUE,OK,relative convergence (4)
+01_data_and_spatial,effort_bias_joint_Food-Mapping Window (Oct 2024 - Jan 2026),nbinom2,67,0,TRUE,OK,NA
+01_data_and_spatial,"effort_bias_Sensitivity: Full Period excl. 2 pilot peaks (2023-09-04, 2023-09-08)_n_observers",nbinom2,117,0,TRUE,OK,relative convergence (4)
+01_data_and_spatial,"effort_bias_Sensitivity: Full Period excl. 2 pilot peaks (2023-09-04, 2023-09-08)_total_time_min",nbinom2,116,0,TRUE,OK,relative convergence (4)
+01_data_and_spatial,"effort_bias_joint_Sensitivity: Full Period excl. 2 pilot peaks (2023-09-04, 2023-09-08)",nbinom2,116,0,TRUE,OK,relative convergence (4)
+01_data_and_spatial,effort_bias_Sensitivity: Full Period excl. 3 Aug-Sep 2023 pilot outliers_n_observers,nbinom2,116,0,TRUE,OK,relative convergence (4)
+01_data_and_spatial,effort_bias_Sensitivity: Full Period excl. 3 Aug-Sep 2023 pilot outliers_total_time_min,nbinom2,115,0,TRUE,OK,relative convergence (4)
+01_data_and_spatial,effort_bias_joint_Sensitivity: Full Period excl. 3 Aug-Sep 2023 pilot outliers,nbinom2,115,0,TRUE,OK,relative convergence (4)
+01_data_and_spatial,icc_easting_all,gaussian,1072,0,TRUE,OK,relative convergence (4)
+01_data_and_spatial,icc_northing_all,gaussian,1072,0,TRUE,OK,relative convergence (4)
+01_data_and_spatial,icc_easting_ge7d,gaussian,452,0,TRUE,OK,relative convergence (4)
+01_data_and_spatial,icc_northing_ge7d,gaussian,452,0,TRUE,OK,relative convergence (4)
+01_data_and_spatial,icc_easting_monthly,gaussian,326,0,TRUE,OK,relative convergence (4)
+01_data_and_spatial,icc_northing_monthly,gaussian,326,0,TRUE,OK,relative convergence (4)

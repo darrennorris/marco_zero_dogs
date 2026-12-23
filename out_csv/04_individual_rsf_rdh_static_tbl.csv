@@ -1,0 +1,11 @@
+Model,Term,Estimate,CI_95,p_value
+95% MCP OLS (Static permanent outlets; n = 24),sex_finalMale,0.117,"[-0.763, 0.997]",0.7826
+95% MCP OLS (Static permanent outlets; n = 24),peso_z,0.313,"[-0.131, 0.758]",0.156
+95% MCP OLS (Static permanent outlets; n = 24),log_nobs,0.265,"[-0.445, 0.976]",0.443
+95% MCP OLS (Static permanent outlets; n = 24),dist_perm_outlet_z,0.372,"[-0.154, 0.898]",0.1549
+95% MCP OLS (Static permanent outlets; n = 24),perm_disp_k3_z,-0.779,"[-1.309, -0.249]",0.0063
+Unique Quadrats GLM (Static permanent outlets; n = 24),sex_finalMale,1.141,"[0.858, 1.517]",0.365
+Unique Quadrats GLM (Static permanent outlets; n = 24),peso_z,1.088,"[0.952, 1.244]",0.2154
+Unique Quadrats GLM (Static permanent outlets; n = 24),log_nobs,1.646,"[1.314, 2.061]",0
+Unique Quadrats GLM (Static permanent outlets; n = 24),dist_perm_outlet_z,1.201,"[1.013, 1.424]",0.0353
+Unique Quadrats GLM (Static permanent outlets; n = 24),perm_disp_k3_z,0.726,"[0.608, 0.868]",4e-4

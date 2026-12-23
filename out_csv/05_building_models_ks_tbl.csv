@@ -1,0 +1,7 @@
+KS_Test,n_or_bins,D_statistic,p_value
+Footprint area: back-to-back histogram bin counts,9 bins,0.6667,0.02016
+Footprint area: back-to-back histogram bin proportions,9 bins,0.3333,0.6113
+Footprint area: continuous distributions (m^2; without-food vs. with-food),n = 49 vs. n = 18,0.1553,0.8497
+Survey-strip exposure: back-to-back histogram bin counts,10 bins,0.4,0.2395
+Survey-strip exposure: back-to-back histogram bin proportions,10 bins,0.4,0.3438
+Survey-strip exposure: continuous distributions (km; without-food vs. with-food),n = 49 vs. n = 18,0.3571,0.05168

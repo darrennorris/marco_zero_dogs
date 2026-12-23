@@ -1,0 +1,7 @@
+Model,Term,IRR,CI_95,p,AIC
+"Full Surveyed-Area NB (all daily, n=21)",dist_daily_z,0.53,"[0.376, 0.748]",3e-4,206
+"NB (repeated-survey daily, n=13)",dist_daily_multi_z,0.532,"[0.374, 0.755]",4.26e-4,206.4
+"NB (strictly persistent daily, n=10)",dist_daily_strict_z,0.609,"[0.445, 0.833]",0.00193,209.1
+"NB + Cat Covariate (all daily, n=21)",dist_daily_z,0.503,"[0.383, 0.660]",7.93e-7,195.7
+"NB + Cat Covariate (repeated-survey daily, n=13)",dist_daily_multi_z,0.503,"[0.387, 0.654]",2.8e-7,194.1
+"NB + Cat Covariate (strictly persistent daily, n=10)",dist_daily_strict_z,0.55,"[0.426, 0.709]",3.97e-6,197

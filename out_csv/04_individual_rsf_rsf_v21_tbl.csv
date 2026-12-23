@@ -1,0 +1,19 @@
+Check,term,RSS,CI_low,CI_high,p_value
+"Omit prov_intensity_z (Full Period, <=20 m)",prox_daily_z,1.361,1.125,1.648,0.00156
+"Omit prov_intensity_z (Full Period, <=20 m)",prox_interm_z,1.251,0.999,1.565,0.051
+"Omit prov_intensity_z (Full Period, <=20 m)",prox_deact_z,0.74,0.541,1.011,0.059
+"Omit prov_intensity_z (Full Period, <=20 m)",prox_buildings_z,1.959,1.278,3.002,0.00202
+"Omit prov_intensity_z (Food-Mapping, <=20 m)",prox_daily_z,1.174,0.88,1.567,0.275
+"Omit prov_intensity_z (Food-Mapping, <=20 m)",prox_interm_z,1.186,0.874,1.608,0.273
+"Omit prov_intensity_z (Food-Mapping, <=20 m)",prox_deact_z,0.728,0.485,1.092,0.125
+"Omit prov_intensity_z (Food-Mapping, <=20 m)",prox_buildings_z,1.428,0.984,2.074,0.061
+"Inverse-obs weighted 1/n_dog_obs (Full Period, <=20 m)",prov_intensity_z,0.726,0.623,0.846,3.81e-5
+"Inverse-obs weighted 1/n_dog_obs (Full Period, <=20 m)",prox_daily_z,1.407,1.171,1.692,2.7e-4
+"Inverse-obs weighted 1/n_dog_obs (Full Period, <=20 m)",prox_interm_z,1.519,1.227,1.882,1.28e-4
+"Inverse-obs weighted 1/n_dog_obs (Full Period, <=20 m)",prox_deact_z,0.581,0.454,0.745,1.79e-5
+"Inverse-obs weighted 1/n_dog_obs (Full Period, <=20 m)",prox_buildings_z,3.255,2.086,5.078,1.99e-7
+"Inverse-obs weighted 1/n_dog_obs (Food-Mapping, <=20 m)",prov_intensity_z,0.78,0.591,1.029,0.0786
+"Inverse-obs weighted 1/n_dog_obs (Food-Mapping, <=20 m)",prox_daily_z,1.276,0.953,1.71,0.101
+"Inverse-obs weighted 1/n_dog_obs (Food-Mapping, <=20 m)",prox_interm_z,1.29,0.946,1.76,0.108
+"Inverse-obs weighted 1/n_dog_obs (Food-Mapping, <=20 m)",prox_deact_z,0.709,0.502,1.001,0.0506
+"Inverse-obs weighted 1/n_dog_obs (Food-Mapping, <=20 m)",prox_buildings_z,1.606,1.028,2.508,0.0373

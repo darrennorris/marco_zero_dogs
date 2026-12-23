@@ -1,0 +1,5 @@
+season,time_of_day,Sightings,Pct
+Dry,Afternoon (>=13:00),764,69.9
+Dry,Morning (<13:00),290,26.5
+Rainy,Afternoon (>=13:00),32,2.9
+Rainy,Morning (<13:00),7,0.6

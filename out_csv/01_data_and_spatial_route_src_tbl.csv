@@ -1,0 +1,6 @@
+Zonas,source,n_segments,length_km
+1,footway,76,3.063
+1,route_gpx,23,0.704
+2,footway,24,1.234
+2,route_gpx,22,1.133
+NA,manual,4,0.298

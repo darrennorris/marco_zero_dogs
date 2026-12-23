@@ -1,0 +1,54 @@
+Model,Term,IRR,CI_95,p,AIC
+Survey-strip <=20 m NB [PRIMARY] (n=52),prov_intensity_z,1.298,"[0.985, 1.709]",0.0636,209.1
+Survey-strip <=20 m NB [PRIMARY] (n=52),dist_human_food_z,0.703,"[0.519, 0.953]",0.0233,209.1
+Survey-strip <=20 m NB [PRIMARY] (n=52),dist_daily_feeder_z,1.085,"[0.722, 1.632]",0.694,209.1
+Survey-strip <=20 m NB [PRIMARY] (n=52),dist_interm_z,0.786,"[0.509, 1.212]",0.276,209.1
+Survey-strip <=20 m NB [PRIMARY] (n=52),dist_deact_z,0.831,"[0.548, 1.258]",0.381,209.1
+Survey-strip <=20 m NB [PRIMARY] (n=52),dist_buildings_z,1.038,"[0.710, 1.520]",0.846,209.1
+Survey-strip <=20 m Tweedie [PRIMARY] (n=52),prov_intensity_z,1.398,"[0.963, 2.029]",0.0782,128.7
+Survey-strip <=20 m Tweedie [PRIMARY] (n=52),dist_human_food_z,0.516,"[0.336, 0.791]",0.00242,128.7
+Survey-strip <=20 m Tweedie [PRIMARY] (n=52),dist_daily_feeder_z,0.816,"[0.457, 1.455]",0.49,128.7
+Survey-strip <=20 m Tweedie [PRIMARY] (n=52),dist_interm_z,0.896,"[0.481, 1.669]",0.729,128.7
+Survey-strip <=20 m Tweedie [PRIMARY] (n=52),dist_deact_z,0.793,"[0.438, 1.438]",0.445,128.7
+Survey-strip <=20 m Tweedie [PRIMARY] (n=52),dist_buildings_z,1.191,"[0.703, 2.017]",0.516,128.7
+Full Surveyed-Area NB [Sensitivity] (n=57),prov_intensity_z,1.362,"[1.045, 1.775]",0.0222,211
+Full Surveyed-Area NB [Sensitivity] (n=57),dist_human_food_z,0.716,"[0.536, 0.958]",0.0245,211
+Full Surveyed-Area NB [Sensitivity] (n=57),dist_daily_feeder_z,1.277,"[0.829, 1.966]",0.267,211
+Full Surveyed-Area NB [Sensitivity] (n=57),dist_interm_z,0.714,"[0.457, 1.116]",0.14,211
+Full Surveyed-Area NB [Sensitivity] (n=57),dist_deact_z,0.727,"[0.464, 1.140]",0.165,211
+Full Surveyed-Area NB [Sensitivity] (n=57),dist_buildings_z,1.114,"[0.778, 1.597]",0.556,211
+Full Surveyed-Area NB [Sensitivity] (n=57),walkway_cov_prop_z,1.215,"[0.825, 1.789]",0.325,211
+Full Surveyed-Area Tweedie [Sensitivity] (n=57),prov_intensity_z,1.566,"[1.068, 2.294]",0.0215,134
+Full Surveyed-Area Tweedie [Sensitivity] (n=57),dist_human_food_z,0.537,"[0.356, 0.810]",0.00306,134
+Full Surveyed-Area Tweedie [Sensitivity] (n=57),dist_daily_feeder_z,1.088,"[0.560, 2.114]",0.803,134
+Full Surveyed-Area Tweedie [Sensitivity] (n=57),dist_interm_z,0.824,"[0.434, 1.562]",0.553,134
+Full Surveyed-Area Tweedie [Sensitivity] (n=57),dist_deact_z,0.593,"[0.291, 1.206]",0.149,134
+Full Surveyed-Area Tweedie [Sensitivity] (n=57),dist_buildings_z,1.369,"[0.820, 2.285]",0.229,134
+Full Surveyed-Area Tweedie [Sensitivity] (n=57),walkway_cov_prop_z,1.044,"[0.551, 1.979]",0.895,134
+Full Surveyed-Area NB + Cat Covariate [Sensitivity] (n=57),prov_intensity_z,0.901,"[0.665, 1.220]",0.499,202
+Full Surveyed-Area NB + Cat Covariate [Sensitivity] (n=57),dist_human_food_z,0.639,"[0.494, 0.828]",7.1e-4,202
+Full Surveyed-Area NB + Cat Covariate [Sensitivity] (n=57),dist_daily_feeder_z,1.1,"[0.775, 1.561]",0.595,202
+Full Surveyed-Area NB + Cat Covariate [Sensitivity] (n=57),dist_interm_z,0.698,"[0.477, 1.021]",0.064,202
+Full Surveyed-Area NB + Cat Covariate [Sensitivity] (n=57),dist_deact_z,0.756,"[0.519, 1.102]",0.146,202
+Full Surveyed-Area NB + Cat Covariate [Sensitivity] (n=57),dist_buildings_z,1.314,"[0.959, 1.801]",0.0897,202
+Full Surveyed-Area NB + Cat Covariate [Sensitivity] (n=57),walkway_cov_prop_z,0.987,"[0.689, 1.414]",0.944,202
+Full Surveyed-Area NB + Cat Covariate [Sensitivity] (n=57),ind_cats_z,1.684,"[1.270, 2.234]",2.93e-4,202
+Full Surveyed-Area Tweedie + Cat Covariate [Sensitivity] (n=57),prov_intensity_z,0.732,"[0.427, 1.256]",0.257,123.4
+Full Surveyed-Area Tweedie + Cat Covariate [Sensitivity] (n=57),dist_human_food_z,0.389,"[0.256, 0.593]",1.09e-5,123.4
+Full Surveyed-Area Tweedie + Cat Covariate [Sensitivity] (n=57),dist_daily_feeder_z,0.801,"[0.430, 1.493]",0.485,123.4
+Full Surveyed-Area Tweedie + Cat Covariate [Sensitivity] (n=57),dist_interm_z,0.814,"[0.459, 1.442]",0.48,123.4
+Full Surveyed-Area Tweedie + Cat Covariate [Sensitivity] (n=57),dist_deact_z,0.621,"[0.320, 1.204]",0.158,123.4
+Full Surveyed-Area Tweedie + Cat Covariate [Sensitivity] (n=57),dist_buildings_z,1.72,"[1.070, 2.765]",0.025,123.4
+Full Surveyed-Area Tweedie + Cat Covariate [Sensitivity] (n=57),walkway_cov_prop_z,0.682,"[0.370, 1.258]",0.22,123.4
+Full Surveyed-Area Tweedie + Cat Covariate [Sensitivity] (n=57),ind_cats_z,2.552,"[1.545, 4.215]",2.55e-4,123.4
+Full-Period MEM1-3 NB [Sensitivity] (n=57),prov_intensity_z,0.968,"[0.716, 1.308]",0.83,283.9
+Full-Period MEM1-3 NB [Sensitivity] (n=57),dist_human_food_z,0.749,"[0.571, 0.984]",0.0379,283.9
+Full-Period MEM1-3 NB [Sensitivity] (n=57),dist_daily_feeder_z,1.658,"[1.065, 2.581]",0.025,283.9
+Full-Period MEM1-3 NB [Sensitivity] (n=57),dist_interm_z,0.754,"[0.526, 1.079]",0.123,283.9
+Full-Period MEM1-3 NB [Sensitivity] (n=57),dist_deact_z,1.014,"[0.628, 1.639]",0.953,283.9
+Full-Period MEM1-3 NB [Sensitivity] (n=57),dist_buildings_z,1.317,"[1.012, 1.714]",0.0407,283.9
+Full-Period MEM1-3 NB [Sensitivity] (n=57),walkway_cov_prop_z,1.121,"[0.859, 1.462]",0.4,283.9
+Full-Period MEM1-3 NB [Sensitivity] (n=57),ind_cats_z,1.844,"[1.459, 2.330]",2.99e-7,283.9
+Full-Period MEM1-3 NB [Sensitivity] (n=57),MEM1,1.373,"[1.088, 1.734]",0.00768,283.9
+Full-Period MEM1-3 NB [Sensitivity] (n=57),MEM2,0.553,"[0.402, 0.761]",2.79e-4,283.9
+Full-Period MEM1-3 NB [Sensitivity] (n=57),MEM3,1.122,"[0.733, 1.719]",0.596,283.9

@@ -1,0 +1,13 @@
+Model,Term,IRR,CI_95,p,AIC
+Survey-strip <=20 m NB [PRIMARY] (n=52),prov_intensity_z,1.298,"[0.985, 1.709]",0.0636,209.1
+Survey-strip <=20 m NB [PRIMARY] (n=52),dist_human_food_z,0.703,"[0.519, 0.953]",0.0233,209.1
+Survey-strip <=20 m NB [PRIMARY] (n=52),dist_daily_feeder_z,1.085,"[0.722, 1.632]",0.694,209.1
+Survey-strip <=20 m NB [PRIMARY] (n=52),dist_interm_z,0.786,"[0.509, 1.212]",0.276,209.1
+Survey-strip <=20 m NB [PRIMARY] (n=52),dist_deact_z,0.831,"[0.548, 1.258]",0.381,209.1
+Survey-strip <=20 m NB [PRIMARY] (n=52),dist_buildings_z,1.038,"[0.710, 1.520]",0.846,209.1
+Survey-strip <=20 m Tweedie [PRIMARY] (n=52),prov_intensity_z,1.398,"[0.963, 2.029]",0.0782,128.7
+Survey-strip <=20 m Tweedie [PRIMARY] (n=52),dist_human_food_z,0.516,"[0.336, 0.791]",0.00242,128.7
+Survey-strip <=20 m Tweedie [PRIMARY] (n=52),dist_daily_feeder_z,0.816,"[0.457, 1.455]",0.49,128.7
+Survey-strip <=20 m Tweedie [PRIMARY] (n=52),dist_interm_z,0.896,"[0.481, 1.669]",0.729,128.7
+Survey-strip <=20 m Tweedie [PRIMARY] (n=52),dist_deact_z,0.793,"[0.438, 1.438]",0.445,128.7
+Survey-strip <=20 m Tweedie [PRIMARY] (n=52),dist_buildings_z,1.191,"[0.703, 2.017]",0.516,128.7

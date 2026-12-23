@@ -1,0 +1,8 @@
+recurso_clean,status_class,Unique_Stations,Single_Survey_n1,Multi_Survey_n2plus,Median_Surveys,IQR_Surveys,Range_Surveys,Always_Daily_MultiSurvey,Mean_Days_Mo
+Alimentação,Daily,15,8,7,1,1.0-6.0,1-6,4,27.4
+Alimentação,Inactive,9,9,0,1,1.0-1.0,1-1,0,0
+Alimentação,Weekly,24,21,3,1,1.0-1.0,1-2,0,4.3
+Humano,Human_Outlet_Daily,6,6,0,1,1.0-1.0,1-1,0,30
+Água,Daily,16,10,6,1,1.0-2.8,1-6,2,26.3
+Água,Inactive,12,12,0,1,1.0-1.0,1-1,0,0
+Água,Weekly,18,17,1,1,1.0-1.0,1-2,0,4.3

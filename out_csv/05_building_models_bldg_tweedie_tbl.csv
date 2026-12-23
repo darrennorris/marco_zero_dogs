@@ -1,0 +1,7 @@
+Period,Model,Term,RR,CI_95,z,p
+Food-Mapping Window,Overall food presence,Any mapped food (Permanent + Daily/Weekly),2.734,"[1.688, 4.428]",4.09,4.35e-5
+Food-Mapping Window,Additive source type,Permanent campus outlet,1.616,"[0.833, 3.133]",1.42,0.156
+Food-Mapping Window,Additive source type,Daily/weekly community feeding station,2.346,"[1.408, 3.910]",3.27,0.00106
+Full Period,Overall food presence,Any mapped food (Permanent + Daily/Weekly),2.646,"[1.739, 4.025]",4.54,5.53e-6
+Full Period,Additive source type,Permanent campus outlet,2.275,"[1.308, 3.958]",2.91,0.0036
+Full Period,Additive source type,Daily/weekly community feeding station,1.775,"[1.127, 2.796]",2.48,0.0132

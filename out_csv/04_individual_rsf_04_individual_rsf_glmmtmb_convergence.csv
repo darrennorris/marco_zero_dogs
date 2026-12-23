@@ -1,0 +1,6 @@
+Stage,Model,Family,n_obs,Convergence_Code,pdHess,Status,Optimizer_Message
+04_individual_rsf,nb_quads_n10_static,poisson,24,0,TRUE,OK,relative convergence (4)
+04_individual_rsf,nb_quads_n10,nbinom2,24,0,TRUE,OK,relative convergence (4)
+04_individual_rsf,nb_quads_n5,nbinom2,39,0,TRUE,OK,relative convergence (4)
+04_individual_rsf,nb_quads_rdh_n10,nbinom2,24,0,TRUE,OK,relative convergence (4)
+04_individual_rsf,nb_quads_rdh_n5,nbinom2,39,0,TRUE,OK,relative convergence (4)

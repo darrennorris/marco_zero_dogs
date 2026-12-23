@@ -1,0 +1,13 @@
+Model_Family,KDE_Specification,KDE_IRR,KDE_p,Anchor_Term,Anchor_IRR,Anchor_p,AIC
+Full Surveyed-Area NB (n = 57),Combined provisioning intensity (KDE; baseline),"0.985 [0.788, 1.230]",0.893,dist_daily_z,"0.530 [0.376, 0.748]",3e-4,206
+Full Surveyed-Area Tweedie (n = 57),Combined provisioning intensity (KDE; baseline),"1.008 [0.745, 1.364]",0.96,dist_daily_z,"0.327 [0.207, 0.518]",1.84e-6,122.3
+Disaggregated Full Surveyed-Area NB (Perm. Outlets),Combined provisioning intensity (KDE; baseline),"1.362 [1.045, 1.775]",0.0222,dist_human_food_z,"0.716 [0.536, 0.958]",0.0245,211
+Full Surveyed-Area NB (n = 57),Community-station provisioning intensity (KDE only),"0.988 [0.805, 1.211]",0.905,dist_daily_z,"0.532 [0.383, 0.740]",1.71e-4,206
+Full Surveyed-Area Tweedie (n = 57),Community-station provisioning intensity (KDE only),"1.020 [0.773, 1.344]",0.89,dist_daily_z,"0.329 [0.212, 0.509]",6.26e-7,122.3
+Disaggregated Full Surveyed-Area NB (Perm. Outlets),Community-station provisioning intensity (KDE only),"1.376 [1.049, 1.805]",0.0211,dist_human_food_z,"0.675 [0.502, 0.906]",0.00891,210.8
+Full Surveyed-Area NB (n = 57),"Unweighted active-station density (all active, w = 1)","0.926 [0.721, 1.189]",0.545,dist_daily_z,"0.514 [0.364, 0.725]",1.54e-4,205.7
+Full Surveyed-Area Tweedie (n = 57),"Unweighted active-station density (all active, w = 1)","0.954 [0.675, 1.348]",0.789,dist_daily_z,"0.318 [0.201, 0.502]",9.22e-7,122.2
+Disaggregated Full Surveyed-Area NB (Perm. Outlets),"Unweighted active-station density (all active, w = 1)","1.386 [1.004, 1.914]",0.0473,dist_human_food_z,"0.715 [0.532, 0.960]",0.0256,212.3
+Full Surveyed-Area NB (n = 57),"Unweighted community-station density (community, w = 1)","0.936 [0.741, 1.181]",0.576,dist_daily_z,"0.520 [0.373, 0.726]",1.19e-4,205.7
+Full Surveyed-Area Tweedie (n = 57),"Unweighted community-station density (community, w = 1)","0.971 [0.704, 1.339]",0.859,dist_daily_z,"0.322 [0.207, 0.500]",4.77e-7,122.3
+Disaggregated Full Surveyed-Area NB (Perm. Outlets),"Unweighted community-station density (community, w = 1)","1.396 [1.007, 1.936]",0.0456,dist_human_food_z,"0.686 [0.510, 0.924]",0.0131,212.2

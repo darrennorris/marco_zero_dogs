@@ -1,0 +1,10 @@
+Predictor,Mean,SD,Median,Range
+Provisioning intensity KDE (bowl-days/mo/m^2),0.002639,0.004236,0.001194,3.31e-06 to 0.0266
+Distance to combined daily food (m),89.63,43.39,91.56,3.73 to 200
+Distance to permanent campus outlets (m),109.7,50.16,101.7,22.8 to 216
+Distance to daily community feeding stations (m),176.7,96.51,156.5,3.73 to 391
+Distance to weekly community feeding stations (m),96.89,62.82,88.34,5.05 to 264
+Distance to inactive stations (m),128.4,66.59,116.3,15.5 to 273
+Distance to campus buildings (m),9.688,6.82,8.292,1.1 to 29.7
+20 m footway coverage proportion [0-1],0.684,0.2798,0.7341,0 to 1
+Sympatric cat count (unique individuals/quadrat),1.175,2.308,0,0 to 14

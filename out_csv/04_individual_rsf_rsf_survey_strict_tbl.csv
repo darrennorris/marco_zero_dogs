@@ -1,0 +1,6 @@
+Model,term,RSS,CI_low,CI_high,p_value
+"Strict 2024-2026 Survey-Only Polygons (<=20 m survey strip; n = 20 dogs, 0 fallbacks)",prov_intensity_z,0.689,0.476,0.997,0.0479
+"Strict 2024-2026 Survey-Only Polygons (<=20 m survey strip; n = 20 dogs, 0 fallbacks)",prox_daily_z,1.365,0.978,1.905,0.0676
+"Strict 2024-2026 Survey-Only Polygons (<=20 m survey strip; n = 20 dogs, 0 fallbacks)",prox_interm_z,1.327,0.951,1.852,0.0961
+"Strict 2024-2026 Survey-Only Polygons (<=20 m survey strip; n = 20 dogs, 0 fallbacks)",prox_deact_z,0.691,0.453,1.054,0.0866
+"Strict 2024-2026 Survey-Only Polygons (<=20 m survey strip; n = 20 dogs, 0 fallbacks)",prox_buildings_z,1.425,0.934,2.172,0.0999

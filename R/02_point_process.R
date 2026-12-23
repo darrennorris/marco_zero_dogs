@@ -1,0 +1,485 @@
+# ==============================================================================
+# 02_point_process.R — 2D & Linear-Network Spatial Point-Process Models and DCLF Tests
+# ==============================================================================
+
+source("R/00_helpers.R")
+load_stage_rds("01_data_and_spatial")
+
+.stage_pre_objs <- ls(all.names = FALSE)
+
+.stage_log <- capture.output({
+# --- Chunk: point-patterns ---
+sightings_by_sp <- split(sightings_campus_jit, sightings_campus_jit$espécie)
+
+# Descriptive Clark-Evans at sighting level
+ce_results <- imap_dfr(sightings_by_sp, function(sp_df, sp_name) {
+  sp_ppp <- suppressWarnings(as.ppp(st_coordinates(sp_df), W = window_owin))
+  ce <- clarkevans.test(sp_ppp, correction = "cdf")
+  tibble(
+    Species = sp_name,
+    Points_in_Window = npoints(sp_ppp),
+    Mean_NN_m = round(mean(nndist(sp_ppp)), 2),
+    Expected_CSR_m = round(0.5 / sqrt(npoints(sp_ppp) / area.owin(window_owin)), 2),
+    Clark_Evans_R = round(as.numeric(ce$statistic), 3)
+  )
+})
+knitr::kable(ce_results, caption = sprintf("Descriptive sighting-level nearest-neighbor metrics inside the %.2f ha window (non-juveniles)", study_area_ha))
+
+# Helper: spatial medoid (observed inside-window sighting minimizing total Euclidean distance to all sightings
+# of that individual; guaranteed to lie inside the non-convex study_poly so 100% of dogs are retained!)
+compute_medoid_xy <- function(x, y) {
+  if (length(x) <= 1L) return(c(x = x[1], y = y[1]))
+  dmat <- as.matrix(dist(cbind(x, y)))
+  idx <- which.min(rowSums(dmat))
+  c(x = x[idx], y = y[idx])
+}
+
+# Individual spatial-medoid Clark-Evans test (Major Comment 4: retains 100% of inside-window individuals)
+centroids_by_sp <- sightings_campus |>
+  mutate(utm_x = st_coordinates(geometry)[, 1], utm_y = st_coordinates(geometry)[, 2]) |>
+  st_drop_geometry() |>
+  group_by(espécie, Nome_clean) |>
+  summarise(
+    med_x = compute_medoid_xy(utm_x, utm_y)["x"],
+    med_y = compute_medoid_xy(utm_x, utm_y)["y"],
+    .groups = "drop"
+  ) |>
+  st_as_sf(coords = c("med_x", "med_y"), crs = target_crs) |>
+  st_filter(study_poly)
+
+ce_centroids <- imap_dfr(split(centroids_by_sp, centroids_by_sp$espécie), function(sp_df, sp_name) {
+  sp_ppp <- suppressWarnings(as.ppp(st_coordinates(sp_df), W = window_owin))
+  ce <- clarkevans.test(sp_ppp, correction = "cdf")
+  tibble(
+    Species = sp_name,
+    Centroids_In_Window = npoints(sp_ppp),
+    Mean_NN_m = round(mean(nndist(sp_ppp)), 2),
+    Clark_Evans_R = round(as.numeric(ce$statistic), 3),
+    p_value = ifelse(ce$p.value < 0.001, "< 0.001", as.character(signif(ce$p.value, 3)))
+  )
+})
+knitr::kable(ce_centroids, caption = sprintf("Individual observed-centroid Clark-Evans test (centroids falling inside the non-convex %.2f ha window)", study_area_ha))
+
+# Border/Translation-corrected Ripley's L(r) - r (0-90 m):
+r_seq <- seq(0, 90, by = 1)
+dog_ppp <- suppressWarnings(as.ppp(st_coordinates(sightings_by_sp[["Canis familiaris"]]), W = window_owin))
+dog_cent_sf <- centroids_by_sp |> filter(espécie == "Canis familiaris")
+dog_cent_ppp <- suppressWarnings(as.ppp(st_coordinates(dog_cent_sf), W = window_owin))
+
+dog_survey_cent_sf <- sightings_campus |>
+  filter(espécie == "Canis familiaris", date_clean >= food_win_start, date_clean <= food_win_end) |>
+  mutate(utm_x = st_coordinates(geometry)[, 1], utm_y = st_coordinates(geometry)[, 2]) |>
+  st_drop_geometry() |>
+  group_by(Nome_clean) |>
+  summarise(
+    med_x = compute_medoid_xy(utm_x, utm_y)["x"],
+    med_y = compute_medoid_xy(utm_x, utm_y)["y"],
+    .groups = "drop"
+  ) |>
+  st_as_sf(coords = c("med_x", "med_y"), crs = target_crs) |>
+  st_filter(study_poly)
+
+dog_survey_cent_ppp <- suppressWarnings(as.ppp(st_coordinates(dog_survey_cent_sf), W = window_owin))
+cat(sprintf("Survey-window dog centroids inside window for inhomogeneous L_inhom(r) - r: n = %d\n", npoints(dog_survey_cent_ppp)))
+
+L_env_dogs_sight <- envelope(dog_ppp, Lest, r = r_seq, nsim = 199, correction = "border", verbose = FALSE)
+L_env_dogs_cent  <- envelope(dog_cent_ppp, Lest, r = r_seq, nsim = 199, correction = "trans", verbose = FALSE)
+
+# Empirical inhomogeneous Poisson point-process models: Null, Provisioning Intensity (KDE), Daily-Food Distance, and Multivariable
+ppm_survey_null  <- spatstat.model::ppm(dog_survey_cent_ppp ~ 1)
+ppm_survey_food  <- spatstat.model::ppm(dog_survey_cent_ppp ~ food_im, covariates = list(food_im = prov_intensity_im))
+ppm_survey_daily <- spatstat.model::ppm(dog_survey_cent_ppp ~ dist_daily_im, covariates = list(dist_daily_im = dist_daily_im))
+
+ppm_survey_multi <- NULL
+if (!is.null(dist_bldg_im) && !is.null(dist_fw_im)) {
+  ppm_survey_multi <- spatstat.model::ppm(
+    dog_survey_cent_ppp ~ dist_daily_im + dist_bldg_im + dist_fw_im,
+    covariates = list(dist_daily_im = dist_daily_im, dist_bldg_im = dist_bldg_im, dist_fw_im = dist_fw_im)
+  )
+} else if (!is.null(dist_bldg_im)) {
+  ppm_survey_multi <- spatstat.model::ppm(
+    dog_survey_cent_ppp ~ dist_daily_im + dist_bldg_im,
+    covariates = list(dist_daily_im = dist_daily_im, dist_bldg_im = dist_bldg_im)
+  )
+}
+
+cat("\n--- Summary of ppm(dog_survey_cent_ppp ~ prov_intensity_im) ---\n")
+print(summary(ppm_survey_food)$coefs.SE.CI)
+cat("\n--- Summary of ppm(dog_survey_cent_ppp ~ dist_daily_im) ---\n")
+print(summary(ppm_survey_daily)$coefs.SE.CI)
+if (!is.null(ppm_survey_multi)) {
+  cat("\n--- Summary of multivariable ppm(dog_survey_cent_ppp ~ dist_daily + dist_buildings + dist_footway) ---\n")
+  print(summary(ppm_survey_multi)$coefs.SE.CI)
+}
+cat(sprintf(
+  "\nPPM AIC comparison (n = %d survey-window dog centroids): Null = %.2f | Provisioning intensity (KDE) = %.2f | Daily-food distance = %.2f | Multivariable = %s\n",
+  npoints(dog_survey_cent_ppp), AIC(ppm_survey_null), AIC(ppm_survey_food), AIC(ppm_survey_daily),
+  if (!is.null(ppm_survey_multi)) sprintf("%.2f", AIC(ppm_survey_multi)) else "NA"
+))
+
+# Select best-fitting ppm by AIC for Figure S1(C) (at nsim = 399 matching DCLF tests)
+best_ppm <- ppm_survey_daily
+best_ppm_label <- "daily-food distance ppm"
+if (!is.null(ppm_survey_multi) && AIC(ppm_survey_multi) < AIC(ppm_survey_daily)) {
+  best_ppm <- ppm_survey_multi
+  best_ppm_label <- "multivariable (daily-food + buildings + footways) ppm"
+}
+cat(sprintf("Best-fitting ppm for Figure S1(C) envelope (nsim = 399): %s (AIC = %.2f)\n", best_ppm_label, AIC(best_ppm)))
+
+L_inhom_dogs_survey <- envelope(
+  best_ppm,
+  Linhom,
+  r = r_seq,
+  nsim = 399,
+  correction = "trans",
+  verbose = FALSE
+)
+
+cat("\n--- Composite DCLF test (nsim = 399) conditioned on provisioning intensity (KDE) ppm ---\n")
+dclf_survey_food <- spatstat.explore::dclf.test(
+  ppm_survey_food, Linhom, rinterval = c(0, 90), nsim = 399,
+  correction = "trans", verbose = FALSE
+)
+print(dclf_survey_food)
+
+cat("\n--- Composite DCLF test (nsim = 399) conditioned on daily-food distance ppm ---\n")
+dclf_survey_daily <- spatstat.explore::dclf.test(
+  ppm_survey_daily, Linhom, rinterval = c(0, 90), nsim = 399,
+  correction = "trans", verbose = FALSE
+)
+print(dclf_survey_daily)
+
+if (!is.null(ppm_survey_multi)) {
+  cat("\n--- Composite DCLF test (nsim = 399) conditioned on multivariable ppm (daily food + buildings + footways) ---\n")
+  dclf_survey_multi <- spatstat.explore::dclf.test(
+    ppm_survey_multi, Linhom, rinterval = c(0, 90), nsim = 399,
+    correction = "trans", verbose = FALSE
+  )
+  print(dclf_survey_multi)
+}
+
+draw_fig_s1 <- function() {
+  op <- par(mfrow = c(1, 3), mar = c(4.2, 4.4, 2.8, 1.0), oma = c(0, 0, 0, 0), bg = "white")
+  on.exit(par(op), add = TRUE)
+  plot(L_env_dogs_sight, . - r ~ r, main = "(A) 2D Sightings: CSR", xlab = "Distance r (m)", ylab = expression(L(r) - r), legend = TRUE)
+  plot(L_env_dogs_cent, . - r ~ r, main = "(B) 2D Medoids: CSR", xlab = "Distance r (m)", ylab = expression(L(r) - r), legend = TRUE)
+  plot(L_inhom_dogs_survey, . - r ~ r, main = "(C) 2D Medoids: Inhom. Residual", xlab = "Distance r (m)", ylab = expression(L[inhom](r) - r), legend = TRUE)
+}
+
+draw_fig_s1()
+
+png(file.path(fig_dir, "Figure_S1.png"), width = 10, height = 4.2, units = "in", res = 300, bg = "white")
+draw_fig_s1()
+dev.off()
+
+# --- Chunk: point-pattern-linear-csr ---
+linnet_ready <- FALSE
+if (has_footways && !is.null(footways_lines) && nrow(footways_lines) > 0) {
+  tryCatch({
+    # Data preparation for survey-route linear network:
+    # 1) Simplify (1.0 m), snap vertices (1.0 m), and drop <1.0 m linestrings and psp segments.
+    # 2) Build linnet (which internally splits crossing/touching segments), then iteratively strip
+    #    any <1.0 m (including 0.00 m) micro-segments created during noding BEFORE entering lpp/lppm/DCLF.
+    fw_simp <- sf::st_simplify(footways_lines, dTolerance = 1.0, preserveTopology = TRUE)
+    fw_simp <- sf::st_snap(fw_simp, fw_simp, tolerance = 1.0)
+    fw_simp <- suppressWarnings(sf::st_cast(fw_simp, "LINESTRING"))
+    fw_simp <- fw_simp[as.numeric(sf::st_length(fw_simp)) >= 1.0, ]
+    fw_psp  <- spatstat.geom::as.psp(sf::st_geometry(fw_simp), window = window_owin)
+    fw_psp  <- fw_psp[spatstat.geom::lengths_psp(fw_psp) >= 1.0]
+    route_linnet <- spatstat.linnet::as.linnet(fw_psp, sparse = FALSE)
+
+    n_dropped_sub1m <- 0L
+    for (iter_clean in seq_len(5L)) {
+      ln_psp   <- spatstat.geom::as.psp(route_linnet)
+      ln_len   <- spatstat.geom::lengths_psp(ln_psp)
+      keep_seg <- !is.na(ln_len) & ln_len >= 1.0
+      if (all(keep_seg)) break
+      n_dropped_sub1m <- n_dropped_sub1m + sum(!keep_seg)
+      ln_psp <- ln_psp[keep_seg]
+      route_linnet <- spatstat.linnet::as.linnet(ln_psp, sparse = FALSE)
+    }
+
+    seg_lens_m <- spatstat.geom::lengths_psp(spatstat.geom::as.psp(route_linnet))
+    stopifnot(length(seg_lens_m) > 0L, min(seg_lens_m) >= 1.0)
+
+    # Project Full-Period and Food-Mapping Window spatial medoids onto the cleaned linear network
+    medoids_full_lpp   <- spatstat.linnet::lpp(dog_cent_ppp,        L = route_linnet)
+    medoids_survey_lpp <- spatstat.linnet::lpp(dog_survey_cent_ppp, L = route_linnet)
+    linnet_ready <- TRUE
+
+    snap_full_m   <- apply(sf::st_distance(dog_cent_sf,        fw_simp), 1, min) |> as.numeric()
+    snap_survey_m <- apply(sf::st_distance(dog_survey_cent_sf, fw_simp), 1, min) |> as.numeric()
+    cat(sprintf(
+      "Survey-route linear network (1.0 m simplified/snapped; %d post-noding <1 m segments removed): %d vertices, %d segments, total length = %.2f km, min segment = %.2f m\n",
+      n_dropped_sub1m,
+      spatstat.geom::npoints(spatstat.geom::vertices(route_linnet)),
+      spatstat.geom::nsegments(route_linnet),
+      sum(seg_lens_m) / 1000,
+      min(seg_lens_m)
+    ))
+    cat(sprintf(
+      "Projected spatial medoids — Full period: n = %d (snap median %.1f m, IQR %.1f–%.1f m, max %.1f m) | Food-mapping window: n = %d (snap median %.1f m, IQR %.1f–%.1f m, max %.1f m)\n",
+      spatstat.geom::npoints(medoids_full_lpp),
+      median(snap_full_m, na.rm = TRUE), quantile(snap_full_m, 0.25, na.rm = TRUE), quantile(snap_full_m, 0.75, na.rm = TRUE), max(snap_full_m, na.rm = TRUE),
+      spatstat.geom::npoints(medoids_survey_lpp),
+      median(snap_survey_m, na.rm = TRUE), quantile(snap_survey_m, 0.25, na.rm = TRUE), quantile(snap_survey_m, 0.75, na.rm = TRUE), max(snap_survey_m, na.rm = TRUE)
+    ))
+
+    # Explicit homogeneous CSR tests along the survey-route network (linearK DCLF, nsim = 199, r = 0-90 m)
+    env_linnet_csr_full <- spatstat.explore::envelope(
+      medoids_full_lpp,
+      fun = spatstat.linnet::linearK,
+      r = seq(0, 90, by = 2),
+      nsim = 199,
+      savefuns = TRUE,
+      verbose = FALSE
+    )
+    dclf_linnet_csr_full <- spatstat.explore::dclf.test(
+      env_linnet_csr_full,
+      rinterval = c(0, 90),
+      verbose = FALSE
+    )
+
+    env_linnet_csr_survey <- spatstat.explore::envelope(
+      medoids_survey_lpp,
+      fun = spatstat.linnet::linearK,
+      r = seq(0, 90, by = 2),
+      nsim = 199,
+      savefuns = TRUE,
+      verbose = FALSE
+    )
+    dclf_linnet_csr_survey <- spatstat.explore::dclf.test(
+      env_linnet_csr_survey,
+      rinterval = c(0, 90),
+      verbose = FALSE
+    )
+
+    get_dclf_u <- function(res) {
+      st <- res$statistic
+      if ("u" %in% names(st)) unname(as.numeric(st["u"])) else as.numeric(st)[1]
+    }
+    get_dclf_rank <- function(res) {
+      st <- res$statistic
+      if ("rank" %in% names(st)) as.integer(unname(st["rank"])) else NA_integer_
+    }
+
+    linnet_csr_tbl <- tibble(
+      Dataset     = c("Full-period dog spatial medoids", "Food-mapping window dog spatial medoids"),
+      n_dogs      = c(spatstat.geom::npoints(medoids_full_lpp), spatstat.geom::npoints(medoids_survey_lpp)),
+      Null_Model  = "Homogeneous CSR on survey-route network",
+      Statistic_u = round(c(get_dclf_u(dclf_linnet_csr_full), get_dclf_u(dclf_linnet_csr_survey)), 1),
+      Rank        = c(get_dclf_rank(dclf_linnet_csr_full), get_dclf_rank(dclf_linnet_csr_survey)),
+      p_value     = sprintf("%.3f", c(dclf_linnet_csr_full$p.value, dclf_linnet_csr_survey$p.value)),
+      Result      = ifelse(
+        c(dclf_linnet_csr_full$p.value, dclf_linnet_csr_survey$p.value) < 0.05,
+        "Reject CSR (clustered along routes)",
+        "Consistent with CSR on routes"
+      )
+    )
+    knitr::kable(
+      linnet_csr_tbl,
+      col.names = c("Dataset", "n (dogs)", "Null Hypothesis", "DCLF u", "Rank", "p-value", "Interpretation"),
+      caption = "Explicit linear-network Complete Spatial Randomness (CSR) DCLF tests (linearK, nsim = 199, r = 0–90 m)"
+    ) |> print()
+
+    op <- par(mfrow = c(1, 2), mar = c(4.2, 4.5, 2.5, 1.0), bg = "white")
+    on.exit(par(op), add = TRUE)
+    plot(env_linnet_csr_full, . - r ~ r, main = "Full-Period Medoids (CSR on Routes)",
+         xlab = "Network distance r (m)", ylab = expression(K[L](r) - r), legend = TRUE)
+    plot(env_linnet_csr_survey, . - r ~ r, main = "Food-Mapping Medoids (CSR on Routes)",
+         xlab = "Network distance r (m)", ylab = expression(K[L](r) - r), legend = TRUE)
+    png(file.path(fig_dir, "Figure_S2_linnet_CSR.png"), width = 9.5, height = 4.2, units = "in", res = 300, bg = "white")
+    op_csr <- par(mfrow = c(1, 2), mar = c(4.2, 4.5, 2.8, 1.0), bg = "white")
+    plot(env_linnet_csr_full, . - r ~ r,
+         main = sprintf("(A) Full-Period Medoids: Route CSR (p = %.3f)", dclf_linnet_csr_full$p.value),
+         xlab = "Network distance r (m)", ylab = expression(K[L](r) - r), legend = TRUE)
+    plot(env_linnet_csr_survey, . - r ~ r,
+         main = sprintf("(B) Food-Mapping Medoids: Route CSR (p = %.3f)", dclf_linnet_csr_survey$p.value),
+         xlab = "Network distance r (m)", ylab = expression(K[L](r) - r), legend = TRUE)
+    par(op_csr)
+    dev.off()
+  }, error = function(e) {
+    cat("Linear-network CSR analysis encountered an error:", conditionMessage(e), "\n")
+  })
+}
+
+# --- Chunk: point-pattern-linear-lppm ---
+best_lppm <- NULL
+best_lppm_name <- NULL
+if (linnet_ready) {
+  tryCatch({
+    # Fit balanced 5-model linear-network point-process candidate set
+    lppm_null  <- spatstat.linnet::lppm(medoids_survey_lpp ~ 1)
+    lppm_food  <- spatstat.linnet::lppm(medoids_survey_lpp ~ food_im,
+                                        covariates = list(food_im = prov_intensity_im))
+    lppm_daily <- spatstat.linnet::lppm(medoids_survey_lpp ~ dist_daily_im,
+                                        covariates = list(dist_daily_im = dist_daily_im))
+    lppm_bldg_only <- NULL
+    lppm_multi     <- NULL
+    if (exists("dist_bldg_im") && !is.null(dist_bldg_im)) {
+      lppm_bldg_only <- spatstat.linnet::lppm(medoids_survey_lpp ~ dist_bldg_im,
+                                              covariates = list(dist_bldg_im = dist_bldg_im))
+      lppm_multi     <- spatstat.linnet::lppm(medoids_survey_lpp ~ dist_daily_im + dist_bldg_im,
+                                              covariates = list(dist_daily_im = dist_daily_im, dist_bldg_im = dist_bldg_im))
+    }
+
+    lppm_models <- list(
+      "Linear-network Null (CSR on routes)"   = lppm_null,
+      "Linear-network Provisioning intensity" = lppm_food,
+      "Linear-network Buildings only"         = lppm_bldg_only,
+      "Linear-network Daily-food only"        = lppm_daily,
+      "Linear-network Daily food + Buildings" = lppm_multi
+    )
+    lppm_models <- lppm_models[!vapply(lppm_models, is.null, logical(1))]
+
+    # 1. Model comparison table (AIC and Delta AIC)
+    lppm_aic_tbl <- tibble(
+      Model = names(lppm_models),
+      k     = vapply(lppm_models, function(m) length(stats::coef(m)), integer(1)),
+      AIC   = round(vapply(lppm_models, AIC, numeric(1)), 2)
+    ) |>
+      mutate(Delta_AIC = round(AIC - min(AIC), 2)) |>
+      arrange(Delta_AIC)
+    knitr::kable(
+      lppm_aic_tbl,
+      col.names = c("Model", "Parameters (k)", "AIC", "Delta AIC"),
+      caption = "Linear-network point-process (lppm) AIC comparison for food-mapping dog spatial medoids on the survey-route network"
+    ) |> print()
+
+    # 2. Compact parameter table via coef() / vcov() (avoids printing full lppm call and raster covariate structures)
+    extract_lppm_coefs <- function(mod, model_name) {
+      b  <- stats::coef(mod)
+      se <- sqrt(diag(stats::vcov(mod)))
+      z  <- b / se
+      p  <- 2 * stats::pnorm(abs(z), lower.tail = FALSE)
+      tibble(
+        Model    = model_name,
+        Term     = names(b),
+        Estimate = round(as.numeric(b), 4),
+        SE       = round(as.numeric(se), 4),
+        CI95_lo  = round(as.numeric(b - 1.96 * se), 4),
+        CI95_hi  = round(as.numeric(b + 1.96 * se), 4),
+        Exp_Est  = round(exp(as.numeric(b)), 4),
+        Z        = round(as.numeric(z), 2),
+        p_value  = ifelse(p < 0.001, "<0.001", sprintf("%.3f", p))
+      )
+    }
+
+    cov_models <- lppm_models[names(lppm_models) != "Linear-network Null (CSR on routes)"]
+    lppm_coef_tbl <- dplyr::bind_rows(
+      Map(extract_lppm_coefs, cov_models, names(cov_models))
+    )
+    knitr::kable(
+      lppm_coef_tbl,
+      col.names = c("Model", "Term", "Estimate (log)", "SE", "95% CI Low", "95% CI High", "exp(Estimate)", "Z", "p-value"),
+      caption = "Fitted log-intensity coefficients and multiplicative intensity ratios from linear-network point-process (lppm) models"
+    ) |> print()
+
+    best_idx       <- which.min(vapply(lppm_models, AIC, numeric(1)))
+    best_lppm      <- lppm_models[[best_idx]]
+    best_lppm_name <- names(lppm_models)[best_idx]
+  }, error = function(e) {
+    cat("Linear-network lppm model fitting encountered an error:", conditionMessage(e), "\n")
+  })
+}
+
+# --- Chunk: point-pattern-linear-gof ---
+if (linnet_ready && !is.null(best_lppm)) {
+  tryCatch({
+    # Explicit logging of whether composite refitted test (update = TRUE) executed cleanly (nsim = 399)
+    linnet_update_used <- TRUE
+    env_linnet_inhom <- tryCatch(
+      spatstat.explore::envelope(
+        best_lppm,
+        fun = spatstat.linnet::linearKinhom,
+        funargs = list(lambda = best_lppm, update = TRUE),
+        r = seq(0, 90, by = 2),
+        nsim = 399,
+        savefuns = TRUE,
+        verbose = FALSE
+      ),
+      error = function(e) {
+        linnet_update_used <<- FALSE
+        cat("NOTE: linearKinhom update = TRUE failed (", conditionMessage(e), "); fell back to update = FALSE.\n")
+        spatstat.explore::envelope(
+          best_lppm,
+          fun = spatstat.linnet::linearKinhom,
+          funargs = list(lambda = best_lppm, update = FALSE),
+          r = seq(0, 90, by = 2),
+          nsim = 399,
+          savefuns = TRUE,
+          verbose = FALSE
+        )
+      }
+    )
+    cat(sprintf("linearKinhom DCLF execution log: update = %s | nsim = 399\n", linnet_update_used))
+
+    dclf_linnet <- spatstat.explore::dclf.test(
+      env_linnet_inhom,
+      rinterval = c(0, 90),
+      verbose = FALSE
+    )
+
+    dclf_st   <- dclf_linnet$statistic
+    gof_u     <- if ("u" %in% names(dclf_st)) unname(as.numeric(dclf_st["u"])) else as.numeric(dclf_st)[1]
+    gof_rank  <- if ("rank" %in% names(dclf_st)) as.integer(unname(dclf_st["rank"])) else NA_integer_
+
+    linnet_gof_tbl <- tibble(
+      Model       = best_lppm_name,
+      Summary_Fun = "linearKinhom (parametric lppm intensity)",
+      r_interval  = "0–90 m",
+      Simulations = 399L,
+      Update_Refit = linnet_update_used,
+      Statistic_u = round(gof_u, 1),
+      Rank        = gof_rank,
+      p_value     = sprintf("%.3f", dclf_linnet$p.value),
+      Result      = ifelse(
+        dclf_linnet$p.value < 0.05,
+        "Residual clustering beyond covariate intensity",
+        "No significant residual clustering (adequate fit)"
+      )
+    )
+    knitr::kable(
+      linnet_gof_tbl,
+      col.names = c("Lowest-AIC Model", "Summary Function", "r Interval", "nsim", "update=TRUE", "DCLF u", "Rank", "p-value", "Interpretation"),
+      caption = "Composite linear-network inhomogeneous K-function DCLF goodness-of-fit test on the lowest-AIC lppm model"
+    ) |> print()
+
+    draw_fig_s2_linnet <- function() {
+      op2 <- par(mfrow = c(1, 3), mar = c(4.2, 4.5, 2.8, 1.0), oma = c(0, 0, 0, 0), bg = "white")
+      on.exit(par(op2), add = TRUE)
+      if (exists("env_linnet_csr_full")) {
+        plot(env_linnet_csr_full, . - r ~ r,
+             main = sprintf("(A) Full Medoids: Route CSR (p = %.3f)", dclf_linnet_csr_full$p.value),
+             cex.main = 0.95, xlab = "Network distance r (m)", ylab = expression(K[L](r) - r), legend = TRUE)
+      }
+      if (exists("env_linnet_csr_survey")) {
+        plot(env_linnet_csr_survey, . - r ~ r,
+             main = sprintf("(B) Food-Map Medoids: Route CSR (p = %.3f)", dclf_linnet_csr_survey$p.value),
+             cex.main = 0.95, xlab = "Network distance r (m)", ylab = expression(K[L](r) - r), legend = TRUE)
+      }
+      short_lppm_lbl <- sub("^Linear-network\\s+", "", best_lppm_name)
+      plot(
+        env_linnet_inhom, . - r ~ r,
+        main = sprintf("(C) Residual: %s (p = %.3f)", short_lppm_lbl, dclf_linnet$p.value),
+        cex.main = 0.95,
+        xlab = "Network distance r (m)",
+        ylab = expression(K[L*","*inhom](r) - r),
+        legend = TRUE
+      )
+    }
+    draw_fig_s2_linnet()
+    png(file.path(fig_dir, "Figure_S2_linnet_envelopes.png"), width = 11.5, height = 4.2, units = "in", res = 300, bg = "white")
+    draw_fig_s2_linnet()
+    dev.off()
+  }, error = function(e) {
+    cat("Linear-network composite DCLF check encountered an error:", conditionMessage(e), "\n")
+  })
+}
+}, split = TRUE)
+
+assign("02_point_process_console_log", .stage_log)
+
+
+.stage_new_objs <- setdiff(ls(all.names = FALSE), c(.stage_pre_objs, ".stage_pre_objs", ".stage_log"))
+save_stage_outputs("02_point_process", .stage_new_objs)

@@ -1,0 +1,7 @@
+Group,feeder_group,n_buildings,mean_rate,sd_rate,median_rate,iqr_rate,mean_dogs,median_dogs,sum_bldg_dogs
+All,Without food source,49,0.236,0.328,0,0.000-0.355,1.53,0,75
+All,With food source,18,0.701,0.545,0.593,0.285-1.115,4.83,5,87
+Female,Without food source,49,0.112,0.164,0,0.000-0.195,0.73,0,36
+Female,With food source,18,0.31,0.246,0.305,0.121-0.439,2.17,2.5,39
+Male,Without food source,49,0.124,0.188,0,0.000-0.172,0.8,0,39
+Male,With food source,18,0.373,0.3,0.292,0.140-0.637,2.56,2,46

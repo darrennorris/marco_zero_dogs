@@ -1,0 +1,16 @@
+Period,term,RSS,CI_low,CI_high,p_value
+"Full Period (39 dogs, 1009 obs)",prov_intensity_z,0.702,0.551,0.895,0.00434
+"Full Period (39 dogs, 1009 obs)",prox_daily_z,1.593,1.254,2.024,1.36e-4
+"Full Period (39 dogs, 1009 obs)",prox_interm_z,1.471,1.19,1.819,3.64e-4
+"Full Period (39 dogs, 1009 obs)",prox_deact_z,0.665,0.485,0.912,0.0113
+"Full Period (39 dogs, 1009 obs)",prox_buildings_z,1.954,1.276,2.994,0.00209
+"Survey Window (21 dogs, 565 obs)",prov_intensity_z,0.679,0.46,1.003,0.0519
+"Survey Window (21 dogs, 565 obs)",prox_daily_z,1.362,0.975,1.904,0.0701
+"Survey Window (21 dogs, 565 obs)",prox_interm_z,1.324,0.974,1.799,0.0728
+"Survey Window (21 dogs, 565 obs)",prox_deact_z,0.701,0.473,1.037,0.0753
+"Survey Window (21 dogs, 565 obs)",prox_buildings_z,1.369,0.919,2.039,0.122
+"Survey >=3 Sensitivity (20 dogs, 565 obs)",prov_intensity_z,0.696,0.485,0.998,0.0485
+"Survey >=3 Sensitivity (20 dogs, 565 obs)",prox_daily_z,1.342,0.964,1.869,0.0816
+"Survey >=3 Sensitivity (20 dogs, 565 obs)",prox_interm_z,1.351,0.984,1.855,0.0628
+"Survey >=3 Sensitivity (20 dogs, 565 obs)",prox_deact_z,0.687,0.456,1.034,0.072
+"Survey >=3 Sensitivity (20 dogs, 565 obs)",prox_buildings_z,1.42,0.946,2.129,0.0903

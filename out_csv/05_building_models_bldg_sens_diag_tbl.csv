@@ -1,0 +1,11 @@
+Period,Model,n_bldgs,Tweedie_p,Phi,pdHess,AIC,DHARMa_KS_p,DHARMa_Disp_p,Morans_I,Morans_I_p
+Food-Mapping Window,Overall + log(bldg area),67,1.168,0.461,TRUE,114.7,0.152,0.858,0.0111,0.228
+Food-Mapping Window,Additive + log(bldg area),67,1.167,0.46,TRUE,116.8,0.089,0.966,0.0352,0.02
+Food-Mapping Window,Un-offset exposure (counts),67,1.168,2.011,TRUE,266.5,0.312,0.974,0.0238,0.073
+Food-Mapping Window,Daily vs weekly-only + area,67,1.167,0.46,TRUE,118.8,0.166,0.976,0.034,0.024
+Food-Mapping Window,Overall + area + MEM1-2,67,1.165,0.453,TRUE,117.4,0.142,0.824,0.0015,0.442
+Food-Mapping Window,Additive + area + MEM1-2,67,1.164,0.452,TRUE,119.5,0.178,0.96,0.0076,0.295
+Food-Mapping Window,Daily vs weekly-only + area + MEM1-2,67,1.164,0.451,TRUE,121.4,0.098,0.894,0.0055,0.341
+Full Period,Overall + log(bldg area),67,1.197,0.404,TRUE,106.2,0.671,0.528,0.0028,0.41
+Full Period,Additive + log(bldg area),67,1.199,0.407,TRUE,108.5,0.723,0.6,-0.0042,0.613
+Food-Mapping Window,Repeated-survey feeders (>=2) + area,67,1.201,0.541,TRUE,124,0.145,0.904,0.0095,0.257

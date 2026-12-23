@@ -1,0 +1,6 @@
+Model,term,RSS,CI_low,CI_high,p_value
+Static-Only Full Period (<=20 m survey strip; n = 39),prox_human_food_z,1.295,1.066,1.572,0.00927
+Static-Only Full Period (<=20 m survey strip; n = 39),prox_buildings_z,2.023,1.287,3.179,0.00226
+Static-Only Full Period (Full domain + route; n = 39),prox_human_food_z,1.148,0.963,1.368,0.124
+Static-Only Full Period (Full domain + route; n = 39),prox_buildings_z,1.847,1.149,2.969,0.0113
+Static-Only Full Period (Full domain + route; n = 39),prox_footway_z,10.305,6.534,16.254,1.0899999999999999e-23

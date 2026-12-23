@@ -1,0 +1,7 @@
+Layer,n_stations,n_at_0m,n_gt_0m,n_gt_5m,median_m,max_m
+Permanent campus outlets (n=6),6,6,0,0,0,0
+Daily community feeding stations (n=15),15,5,10,0,1.29,4.7
+All daily food combined (n=21),21,11,10,0,0,4.7
+Weekly community feeding stations (n=24),24,13,11,0,0,3.43
+Inactive stations (n=9),9,6,3,2,0,5.78
+Active water stations (n=34),34,17,17,1,0.04,5.08

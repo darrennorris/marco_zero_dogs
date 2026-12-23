@@ -1,0 +1,5 @@
+Period,Model,n_bldgs,Tweedie_p,Phi,pdHess,AIC,DHARMa_KS_p,DHARMa_Disp_p,Morans_I,Morans_I_p
+Food-Mapping Window,Overall food presence,67,1.168,0.461,TRUE,112.7,0.182,0.878,0.0221,0.086
+Food-Mapping Window,Additive source type,67,1.169,0.463,TRUE,114.9,0.138,0.944,0.0244,0.068
+Full Period,Overall food presence,67,1.197,0.404,TRUE,104.2,0.66,0.514,0.0027,0.411
+Full Period,Additive source type,67,1.201,0.411,TRUE,107,0.704,0.54,0.0016,0.441

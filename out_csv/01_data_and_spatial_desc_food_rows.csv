@@ -1,0 +1,9 @@
+ano,mes,data,hora..hh.mm.,recurso,tipo,numero,frequencia,latitude_y,longitude_x,predio,obs,date_clean,frequencia_clean,recurso_clean,predio_clean,lon_key,lat_key,days_per_month,freq_level
+2024,11,2024-11-05T00:00:00Z,1899-12-31T16:26:00Z,Alimentação,NA,NA,Desconhecido,-0.004415,-51.083305,B.Educação Fisíca,NA,2024-11-05,Desconhecido,Alimentação,B.Educação Fisíca,-51.08331,-0.00441,NA,Desconhecido
+2024,11,2024-11-05T00:00:00Z,1899-12-31T16:40:00Z,Alimentação,NA,NA,Desconhecido,-0.005747,-51.084547,B.Fisíca,NA,2024-11-05,Desconhecido,Alimentação,B.Fisíca,-51.08455,-0.00575,NA,Desconhecido
+2024,11,2024-11-05T00:00:00Z,1899-12-31T16:45:00Z,Alimentação,NA,NA,Desconhecido,-0.002990,-51.084606,B.Engenharia Elétrica,NA,2024-11-05,Desconhecido,Alimentação,B.Engenharia Elétrica,-51.08461,-0.00299,NA,Desconhecido
+2024,11,2024-11-05T00:00:00Z,1899-12-31T16:46:00Z,Alimentação,NA,NA,Desconhecido,-0.006458,-51.085583,B. Ciências Biológicas,NA,2024-11-05,Desconhecido,Alimentação,B. Ciências Biológicas,-51.08558,-0.00646,NA,Desconhecido
+2024,11,2024-11-05T00:00:00Z,1899-12-31T16:57:00Z,Alimentação,NA,NA,Desconhecido,-0.009347,-51.088522,UBS,NA,2024-11-05,Desconhecido,Alimentação,UBS,-51.08852,-0.00935,NA,Desconhecido
+2024,11,2024-11-05T00:00:00Z,1899-12-31T17:13:00Z,Alimentação,NA,NA,Desconhecido,-0.004208,-51.084480,B.Educação Fisíca,NA,2024-11-05,Desconhecido,Alimentação,B.Educação Fisíca,-51.08448,-0.00421,NA,Desconhecido
+2024,11,2024-11-05T00:00:00Z,1899-12-31T17:30:00Z,Alimentação,NA,NA,Desconhecido,-0.007285,-51.083744,PROGEP,NA,2024-11-05,Desconhecido,Alimentação,PROGEP,-51.08374,-0.00728,NA,Desconhecido
+2024,11,2024-11-05T00:00:00Z,1899-12-31T17:31:00Z,Alimentação,NA,NA,Desconhecido,-0.007463,-51.083885,PROGEP,NA,2024-11-05,Desconhecido,Alimentação,PROGEP,-51.08389,-0.00746,NA,Desconhecido

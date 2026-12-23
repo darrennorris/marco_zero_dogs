@@ -1,0 +1,11 @@
+recurso_clean,lon_key,lat_key,longitude_x,latitude_y,predio,n_surveys,total_records,mean_bowls_per_survey,mean_days_per_month,max_days_per_month,min_days_per_month,prop_surveys_active,provisioning_intensity,status_class
+Alimentação,-51.0884,-0.0093,-51.0884,-0.0093,UBS,2,2,1,4.3,4.3,4.3,1,4.3,Weekly
+Alimentação,-51.0845,-0.0056,-51.0845,-0.0056,B.Fisíca,2,2,1,4.3,4.3,4.3,1,4.3,Weekly
+Alimentação,-51.08445,-0.00551,-51.0844462,-0.005513,B.Medicina,5,9,1.8,24.86,30,4.3,1,44.748,Daily
+Alimentação,-51.08444,-0.00551,-51.084440944444445,-0.005513,B.Fisíca,6,22,3.6666666666666665,12.866666666666667,30,4.3,1,47.17777777777778,Daily
+Alimentação,-51.08442,-0.00552,-51.084423,-0.005518,B.Fisíca,6,6,1,12.866666666666667,30,4.3,1,12.866666666666667,Daily
+Alimentação,-51.08429,-0.00522,-51.084286,-0.00522,B.Ciências Ambientais,6,6,1,30,30,30,1,30,Daily
+Alimentação,-51.08428,-0.00528,-51.084278,-0.005278,B.Ciências Ambientais,6,6,1,30,30,30,1,30,Daily
+Alimentação,-51.08428,-0.00523,-51.084278,-0.005232,B.Ciências Ambientais,6,6,1,30,30,30,1,30,Daily
+Alimentação,-51.08428,-0.00518,-51.084278,-0.005183,B.Ciências Ambientais,6,6,1,30,30,30,1,30,Daily
+Alimentação,-51.08399,-0.00417,-51.083992,-0.004169,DEPLA,2,2,1,4.3,4.3,4.3,1,4.3,Weekly

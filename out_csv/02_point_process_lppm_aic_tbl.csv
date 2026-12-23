@@ -1,0 +1,6 @@
+Model,k,AIC,Delta_AIC
+Linear-network Daily-food only,2,462.19,0
+Linear-network Daily food + Buildings,3,464.18,1.99
+Linear-network Provisioning intensity,2,478.59,16.4
+Linear-network Buildings only,2,492.49,30.3
+Linear-network Null (CSR on routes),1,493.82,31.63

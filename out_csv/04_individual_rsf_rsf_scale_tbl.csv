@@ -1,0 +1,11 @@
+Domain,Predictor,Mean,SD
+Survey strip <=20 m (Full Period),Distance to campus buildings (m),7.085,8.575
+Survey strip <=20 m (Full Period),Distance to daily food sources (m),66.07,38.63
+Survey strip <=20 m (Full Period),Distance to weekly community feeding stations (m),63.47,45.4
+Survey strip <=20 m (Full Period),Distance to inactive stations (m),87.29,52.25
+Survey strip <=20 m (Full Period),Provisioning intensity KDE (bowl-days/mo/m^2),0.004702,0.005548
+Survey strip <=20 m (Food-Mapping),Distance to campus buildings (m),6.949,8.325
+Survey strip <=20 m (Food-Mapping),Distance to daily food sources (m),57.18,32.72
+Survey strip <=20 m (Food-Mapping),Distance to weekly community feeding stations (m),54.49,38.28
+Survey strip <=20 m (Food-Mapping),Distance to inactive stations (m),77.66,47.76
+Survey strip <=20 m (Food-Mapping),Provisioning intensity KDE (bowl-days/mo/m^2),0.005306,0.005357

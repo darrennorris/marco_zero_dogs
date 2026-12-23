@@ -1,0 +1,12 @@
+Metric,Canis familiaris,Felis catus
+Cataloged_NonJuvenile,79,48
+Sightings_Total,1145,856
+Indiv_Total,79,48
+Sightings_Outside,52,0
+Indiv_Outside_Only,1,0
+Sightings_In_Window,1093,856
+Indiv_In_Window,78,48
+Sexed_Sightings_In_Win,1085,795
+Female_Sightings_In_Win,584,535
+Male_Sightings_In_Win,501,260
+Centroids_In_NonConvex_Win,72,46

@@ -1,0 +1,9 @@
+Period,n_dates,Predictor,Estimate,IRR_95CI,p_value
+Full Period (Aug 2023 - Nov 2026),118,Number of observers (z),-0.129,"0.879 [0.818, 0.944]",4.22e-4
+Full Period (Aug 2023 - Nov 2026),118,Time taken (z),0.14,"1.150 [1.079, 1.227]",1.86e-5
+Food-Mapping Window (Oct 2024 - Jan 2026),67,Number of observers (z),-0.014,"0.986 [0.906, 1.074]",0.746
+Food-Mapping Window (Oct 2024 - Jan 2026),67,Time taken (z),0.067,"1.069 [0.984, 1.162]",0.114
+"Sensitivity: Full Period excl. 2 pilot peaks (2023-09-04, 2023-09-08)",116,Number of observers (z),-0.081,"0.922 [0.853, 0.996]",0.0387
+"Sensitivity: Full Period excl. 2 pilot peaks (2023-09-04, 2023-09-08)",116,Time taken (z),0.056,"1.057 [0.980, 1.140]",0.149
+Sensitivity: Full Period excl. 3 Aug-Sep 2023 pilot outliers,115,Number of observers (z),-0.067,"0.935 [0.866, 1.009]",0.0821
+Sensitivity: Full Period excl. 3 Aug-Sep 2023 pilot outliers,115,Time taken (z),0.019,"1.019 [0.946, 1.098]",0.618

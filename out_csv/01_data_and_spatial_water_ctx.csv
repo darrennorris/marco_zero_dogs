@@ -1,0 +1,35 @@
+recurso_clean,lon_key,lat_key,longitude_x,latitude_y,predio,n_surveys,total_records,mean_bowls_per_survey,mean_days_per_month,max_days_per_month,min_days_per_month,prop_surveys_active,provisioning_intensity,status_class,Layer,dist_building_m,dist_footway_m
+Água,-51.08846,-0.00939,-51.088455,-0.009387,UBS,1,1,1,30,30,30,1,30,Daily,Active water stations,5,8.68497766917702
+Água,-51.0884,-0.0093,-51.0884,-0.0093,UBS,1,1,1,4.3,4.3,4.3,1,4.3,Weekly,Active water stations,0,1.0301306107735042
+Água,-51.08709,-0.01,-51.087086,-0.010003,B.Farmácia,1,1,1,4.3,4.3,4.3,1,4.3,Weekly,Active water stations,5,3.4039275867128698
+Água,-51.087,-0.01008,-51.086997,-0.010075,B.Farmácia,1,1,1,30,30,30,1,30,Daily,Active water stations,0,7.715448338009325
+Água,-51.08695,-0.00951,-51.086951761623645,-0.009505349328057142,B.Farmácia,1,1,1,4.3,4.3,4.3,1,4.3,Weekly,Active water stations,5,2.0648274435128635
+Água,-51.0866,-0.00996,-51.0866,-0.009961,B.Medicina,1,1,1,4.3,4.3,4.3,1,4.3,Weekly,Active water stations,0,6.303748470864369
+Água,-51.08644,-0.01005,-51.086445,-0.010046,B.Medicina,1,1,1,30,30,30,1,30,Daily,Active water stations,0,1.6062542046476387
+Água,-51.08644,-0.01004,-51.086444,-0.010045,B.Medicina,1,1,1,30,30,30,1,30,Daily,Active water stations,0,1.7431882514778827
+Água,-51.08642,-0.00997,-51.08641604788582,-0.009973627368629093,B.Medicina,2,2,1,17.15,30,4.3,1,17.15,Daily,Active water stations,0,3.488085009602381
+Água,-51.08641,-0.00997,-51.086412927176724,-0.00997360166150327,B.Medicina,1,1,1,4.3,4.3,4.3,1,4.3,Weekly,Active water stations,0,3.3356052411474324
+Água,-51.0864,-0.01002,-51.08640196196386,-0.010022946504063856,B.Medicina,1,1,1,30,30,30,1,30,Daily,Active water stations,0,2.407119947606165
+Água,-51.08639,-0.01002,-51.086386,-0.010025,B.Medicina,2,2,1,17.15,30,4.3,1,17.15,Daily,Active water stations,0,2.5466909827103095
+Água,-51.08538,-0.00729,-51.085378,-0.007289,B.Geografia,1,1,1,4.3,4.3,4.3,1,4.3,Weekly,Active water stations,0,3.3434425838274335
+Água,-51.08515,-0.00889,-51.085153,-0.008889,PROEAC,1,1,1,4.3,4.3,4.3,1,4.3,Weekly,Active water stations,0,14.323927468161394
+Água,-51.0845,-0.0056,-51.0845,-0.0056,B.Ciências Ambientais,2,3,1.5,4.3,4.3,4.3,1,6.449999999999999,Weekly,Active water stations,0,1.8791096466067896
+Água,-51.08449,-0.00556,-51.084489,-0.005558,B.Fisíca,1,1,1,4.3,4.3,4.3,1,4.3,Weekly,Active water stations,0,3.083079779766166
+Água,-51.08448,-0.00553,-51.084483,-0.005528,B.Fisíca,1,1,1,4.3,4.3,4.3,1,4.3,Weekly,Active water stations,0,3.7364066476735234
+Água,-51.08445,-0.00551,-51.08444865,-0.005513,B.Medicina,5,17,3.4,30,30,30,1,102,Daily,Active water stations,0,3.0347411892402363
+Água,-51.08444,-0.00552,-51.084438,-0.005522,B.Fisíca,6,6,1,12.866666666666667,30,4.3,1,12.866666666666667,Daily,Active water stations,0,4.044347309667184
+Água,-51.08444,-0.00551,-51.08444027777778,-0.005513,B.Fisíca,6,16,2.6666666666666665,12.866666666666667,30,4.3,1,34.31111111111111,Daily,Active water stations,0,3.0464649639310655
+Água,-51.08442,-0.00557,-51.084422000000004,-0.005567,B.Fisíca,1,1,1,30,30,30,1,30,Daily,Active water stations,5,9.040216053674499
+Água,-51.08442,-0.00551,-51.084417,-0.005511,B.Fisíca,1,1,1,30,30,30,1,30,Daily,Active water stations,0,2.8580184302320495
+Água,-51.08442,-0.00549,-51.084415,-0.005487,B.Fisíca,1,1,1,4.3,4.3,4.3,1,4.3,Weekly,Active water stations,0,0.20830511802951918
+Água,-51.08437,-0.00554,-51.084369,-0.005542,B.Fisíca,1,1,1,30,30,30,1,30,Daily,Active water stations,0,6.351397548482398
+Água,-51.08437,-0.00548,-51.084366,-0.005482,B.Fisíca,1,1,1,4.3,4.3,4.3,1,4.3,Weekly,Active water stations,0,0.27568635988997015
+Água,-51.08431,-0.00549,-51.084314,-0.005492,B.Fisíca,1,1,1,4.3,4.3,4.3,1,4.3,Weekly,Active water stations,0,0.9023443323132664
+Água,-51.08428,-0.00531,-51.084278,-0.005307,B.Ciências Ambientais,1,1,1,30,30,30,1,30,Daily,Active water stations,0,1.3250213068809995
+Água,-51.08427,-0.00526,-51.08427,-0.005262,B.Ciências Ambientais,6,6,1,30,30,30,1,30,Daily,Active water stations,0,0.9608219646448812
+Água,-51.08426,-0.0053,-51.084264,-0.0053,B.Ciências Ambientais,1,1,1,4.3,4.3,4.3,1,4.3,Weekly,Active water stations,0,0.2467027665568353
+Água,-51.08424,-0.00524,-51.084244,-0.005237,B.Ciências Ambientais,1,1,1,30,30,30,1,30,Daily,Active water stations,0,1.9088176203082199
+Água,-51.08422,-0.00853,-51.084221,-0.008529,B. Pós Graduação,1,1,1,4.3,4.3,4.3,1,4.3,Weekly,Active water stations,0,25.079781926613943
+Água,-51.08399,-0.00462,-51.083988,-0.004625,Garagem,1,1,1,4.3,4.3,4.3,1,4.3,Weekly,Active water stations,0,8.404505300706598
+Água,-51.08399,-0.00446,-51.083989,-0.004461,Garagem,1,1,1,4.3,4.3,4.3,1,4.3,Weekly,Active water stations,0,7.320280010933804
+Água,-51.08399,-0.00417,-51.083992,-0.004169,DEPLA,1,1,1,4.3,4.3,4.3,1,4.3,Weekly,Active water stations,0,2.0039508457829944

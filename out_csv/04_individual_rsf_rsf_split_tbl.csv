@@ -1,0 +1,27 @@
+term,RSS,CI_low,CI_high,p_value,Model
+prov_intensity_z,0.811,0.654,1.008,0.0585,Full Surveyed-Area Space-Use: Full Period
+prox_human_food_z,1.479,1.206,1.813,1.7e-4,Full Surveyed-Area Space-Use: Full Period
+prox_daily_feeder_z,1.375,1.142,1.656,7.73e-4,Full Surveyed-Area Space-Use: Full Period
+prox_interm_z,1.466,1.141,1.884,0.0028,Full Surveyed-Area Space-Use: Full Period
+prox_deact_z,0.538,0.382,0.756,3.6e-4,Full Surveyed-Area Space-Use: Full Period
+prox_buildings_z,1.908,1.218,2.987,0.00476,Full Surveyed-Area Space-Use: Full Period
+prox_footway_z,10.459,6.701,16.324,4.89e-25,Full Surveyed-Area Space-Use: Full Period
+prov_intensity_z,0.758,0.499,1.152,0.195,Full Surveyed-Area Space-Use: Survey Window
+prox_human_food_z,1.102,0.796,1.527,0.559,Full Surveyed-Area Space-Use: Survey Window
+prox_daily_feeder_z,1.198,0.785,1.828,0.402,Full Surveyed-Area Space-Use: Survey Window
+prox_interm_z,1.386,0.991,1.937,0.0562,Full Surveyed-Area Space-Use: Survey Window
+prox_deact_z,0.629,0.396,0.999,0.0495,Full Surveyed-Area Space-Use: Survey Window
+prox_buildings_z,1.365,0.881,2.114,0.163,Full Surveyed-Area Space-Use: Survey Window
+prox_footway_z,14.094,6.718,29.569,2.59e-12,Full Surveyed-Area Space-Use: Survey Window
+prov_intensity_z,0.815,0.644,1.032,0.0893,Survey-strip <=20m Space-Use: Full Period
+prox_human_food_z,1.591,1.273,1.988,4.48e-5,Survey-strip <=20m Space-Use: Full Period
+prox_daily_feeder_z,1.338,1.08,1.657,0.00763,Survey-strip <=20m Space-Use: Full Period
+prox_interm_z,1.55,1.206,1.991,6.17e-4,Survey-strip <=20m Space-Use: Full Period
+prox_deact_z,0.568,0.399,0.809,0.00169,Survey-strip <=20m Space-Use: Full Period
+prox_buildings_z,2.001,1.317,3.042,0.00116,Survey-strip <=20m Space-Use: Full Period
+prov_intensity_z,0.73,0.453,1.175,0.195,Survey-strip <=20m Space-Use: Survey Window
+prox_human_food_z,1.148,0.823,1.601,0.417,Survey-strip <=20m Space-Use: Survey Window
+prox_daily_feeder_z,1.179,0.779,1.784,0.435,Survey-strip <=20m Space-Use: Survey Window
+prox_interm_z,1.372,0.993,1.894,0.0551,Survey-strip <=20m Space-Use: Survey Window
+prox_deact_z,0.682,0.435,1.071,0.0963,Survey-strip <=20m Space-Use: Survey Window
+prox_buildings_z,1.436,0.969,2.13,0.0717,Survey-strip <=20m Space-Use: Survey Window

@@ -1,0 +1,324 @@
+# ==============================================================================
+# 00_helpers.R — Packages, Global Options, and RDS/CSV Persistence Helpers
+# UNIFAP Campus Marco Zero Free-Roaming Dogs Reproducible Pipeline (v21)
+# ==============================================================================
+
+set.seed(123)
+
+is_html <- knitr::is_html_output()
+is_pdf  <- knitr::is_latex_output()
+
+required_pkgs <- c(
+  "tidyverse", "readxl", "sf", "terra", "spatstat", "spatstat.geom",
+  "spatstat.explore", "glmmTMB", "survival", "DHARMa", "performance",
+  "broom", "broom.mixed", "modelsummary", "scales", "patchwork",
+  "rnaturalearth", "rnaturalearthdata", "ggspatial"
+)
+
+invisible(lapply(required_pkgs, library, character.only = TRUE))
+if (is_html) library(mapview)
+has_geobr <- requireNamespace("geobr", quietly = TRUE)
+
+# Smooth, margin-safe defaults for ~120-page PDF rendering (keeps standalone ggsave() PNGs at 300 DPI)
+if (is_pdf) {
+  knitr::opts_chunk$set(
+    dev       = "png",
+    dpi       = 200,
+    out.width = "100%",
+    fig.align = "center"
+  )
+  options(
+    width                                = 82,
+    knitr.kable.NA                       = "",
+    modelsummary_format_numeric_latex    = "plain",
+    tinytable_latex_resize_width         = 1.0,
+    tinytable_latex_resize_direction     = "down"
+  )
+}
+
+file_monit  <- "Monitoramento_23a26_20261214.xlsx"
+file_indiv  <- "individuos_20261214.xlsx"
+fmz         <- "marco_zero_2026_31982.gpkg"
+file_routes <- "marco_zero_dedup_routes_by_zone_31982.gpkg"
+target_crs  <- 31982 # SIRGAS 2000 / UTM zone 22S
+
+fig_dir <- "figures"
+dir.create(fig_dir, showWarnings = FALSE, recursive = TRUE)
+
+theme_peerj <- function(base_size = 12) {
+  theme_bw(base_size = base_size) +
+    theme(
+      panel.background  = element_rect(fill = "white", color = NA),
+      plot.background   = element_rect(fill = "white", color = NA),
+      panel.grid.minor  = element_blank(),
+      panel.grid.major  = element_line(color = "grey90", linewidth = 0.35),
+      panel.border      = element_rect(color = "grey30", fill = NA, linewidth = 0.6),
+      axis.title        = element_text(face = "bold", color = "black", size = base_size),
+      axis.text         = element_text(color = "black", size = base_size - 1),
+      legend.title      = element_text(face = "bold", color = "black", size = base_size - 0.5),
+      legend.text       = element_text(color = "black", size = base_size - 1),
+      legend.background = element_rect(fill = "white", color = NA),
+      legend.key        = element_rect(fill = "white", color = NA),
+      plot.margin       = margin(6, 8, 6, 6)
+    )
+}
+
+pal_sex <- c("Female" = "#D55E00", "Male" = "#0072B2")
+
+# Ensure modular output directories exist
+dir.create("out_rds", showWarnings = FALSE, recursive = TRUE)
+dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
+dir.create("figures", showWarnings = FALSE, recursive = TRUE)
+
+# Stage-local collector for temporary/loop glmmTMB models (reset each time a stage sources 00_helpers.R)
+.stage_conv_env <- new.env(parent = emptyenv())
+.stage_conv_env$rows <- list()
+
+extract_glmmtmb_conv_row <- function(mod, model_name, stage_prefix = NA_character_) {
+  if (is.null(mod) || !inherits(mod, "glmmTMB")) return(NULL)
+  fam_str <- tryCatch(stats::family(mod)$family, error = function(e) NA_character_)
+  n_obs_val <- tryCatch(as.integer(stats::nobs(mod)), error = function(e) NA_integer_)
+  conv_code <- if (!is.null(mod$fit$convergence)) as.integer(mod$fit$convergence) else NA_integer_
+  pd_hess   <- isTRUE(mod$sdr$pdHess)
+  opt_msg   <- if (!is.null(mod$fit$message) && length(mod$fit$message) > 0) {
+    as.character(mod$fit$message)[1]
+  } else {
+    NA_character_
+  }
+  status_str <- if (!pd_hess) {
+    "Non-PD Hessian"
+  } else if (!is.na(conv_code) && conv_code != 0L) {
+    "False convergence / warning"
+  } else {
+    "OK"
+  }
+  tibble::tibble(
+    Stage             = as.character(stage_prefix),
+    Model             = as.character(model_name),
+    Family            = as.character(fam_str),
+    n_obs             = n_obs_val,
+    Convergence_Code  = conv_code,
+    pdHess            = pd_hess,
+    Status            = status_str,
+    Optimizer_Message = opt_msg
+  )
+}
+
+
+# Safe glmmTMB fitter with automatic BFGS fallback when default nlminb triggers
+# false convergence (8) or non-positive-definite Hessian
+fit_glmmtmb_safe <- function(formula, data, family, control = glmmTMB::glmmTMBControl(), ...) {
+  m1_warns <- character()
+  m1 <- withCallingHandlers(
+    tryCatch(
+      glmmTMB::glmmTMB(formula = formula, data = data, family = family, control = control, ...),
+      error = function(e) NULL
+    ),
+    warning = function(w) {
+      m1_warns <<- c(m1_warns, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    }
+  )
+  needs_retry <- is.null(m1) ||
+    !isTRUE(m1$sdr$pdHess) ||
+    (!is.null(m1$fit$convergence) && !is.na(m1$fit$convergence) && m1$fit$convergence != 0L)
+  if (needs_retry) {
+    m2 <- tryCatch(
+      glmmTMB::glmmTMB(
+        formula = formula, data = data, family = family,
+        control = glmmTMB::glmmTMBControl(
+          optimizer = stats::optim,
+          optArgs   = list(method = "BFGS")
+        ),
+        ...
+      ),
+      error = function(e) NULL
+    )
+    if (!is.null(m2) && isTRUE(m2$sdr$pdHess) &&
+        (is.null(m2$fit$convergence) || is.na(m2$fit$convergence) || m2$fit$convergence == 0L)) {
+      return(m2)
+    }
+  }
+  for (w in m1_warns) warning(w, call. = FALSE)
+  m1
+}
+
+record_glmmtmb_conv <- function(mod, label, stage_prefix = NA_character_) {
+  row <- extract_glmmtmb_conv_row(mod, model_name = label, stage_prefix = stage_prefix)
+  if (!is.null(row)) {
+    .stage_conv_env$rows[[length(.stage_conv_env$rows) + 1L]] <- row
+  }
+  invisible(row)
+}
+
+
+# Save all newly created/updated objects in a stage to .rds and export all
+# tabular objects (data.frame / tibble / sf) to .csv.
+# IMPORTANT: Drops functions, ggplot/plot objects, DHARMa simulations, and heavy
+# spatstat/glmmTMB model closures that otherwise duplicate the entire R environment
+# on saveRDS() and inflate RAM / load time.
+save_stage_outputs <- function(stage_prefix, obj_names, envir = parent.frame(),
+                               rds_dir = "out_rds", csv_dir = "out_csv") {
+  dir.create(rds_dir, showWarnings = FALSE, recursive = TRUE)
+  dir.create(csv_dir, showWarnings = FALSE, recursive = TRUE)
+
+  obj_names <- unique(obj_names[vapply(obj_names, exists, logical(1), envir = envir, inherits = FALSE)])
+
+  # Classes that carry giant hidden environments or simulation matrices and are
+  # never needed by downstream stages or the thin Quarto report:
+  drop_classes <- c(
+    "ggplot", "gg", "patchwork", "gtable", "grob", "recordedplot",
+    "mapview", "leaflet", "htmlwidget",
+    "DHARMa", "glmmTMB", "lppm", "ppm", "envelope", "fv", "quadscheme"
+  )
+
+  # Automatically capture convergence status of every glmmTMB model before dropping closures
+  conv_rows <- list()
+  if (exists(".stage_conv_env", inherits = TRUE) && length(.stage_conv_env$rows) > 0L) {
+    for (r in .stage_conv_env$rows) {
+      if (is.na(r$Stage)) r$Stage <- stage_prefix
+      conv_rows[[length(conv_rows) + 1L]] <- r
+    }
+  }
+  for (nm in obj_names) {
+    obj <- get(nm, envir = envir, inherits = FALSE)
+    if (inherits(obj, "glmmTMB")) {
+      conv_rows[[length(conv_rows) + 1L]] <- extract_glmmtmb_conv_row(obj, nm, stage_prefix)
+    }
+  }
+
+  keep_list <- list()
+  if (length(conv_rows) > 0L) {
+    conv_tbl <- dplyr::bind_rows(conv_rows) |>
+      dplyr::distinct(Stage, Model, .keep_all = TRUE)
+    conv_obj_name <- paste0(stage_prefix, "_glmmtmb_convergence")
+    keep_list[[conv_obj_name]] <- conv_tbl
+    n_flagged <- sum(conv_tbl$Status != "OK", na.rm = TRUE)
+    message(sprintf("[%s] Logged glmmTMB convergence status for %d models (%d OK, %d flagged)",
+                    stage_prefix, nrow(conv_tbl), nrow(conv_tbl) - n_flagged, n_flagged))
+  }
+
+  for (nm in obj_names) {
+    obj <- get(nm, envir = envir, inherits = FALSE)
+    if (is.function(obj) || is.environment(obj)) next
+    if (inherits(obj, drop_classes)) next
+
+    # Strip hidden enclosing environments from lm/glm/coxph objects (e.g., rsf_clogit_*)
+    if (inherits(obj, c("coxph", "lm", "glm"))) {
+      if (!is.null(obj$terms))   attr(obj$terms, ".Environment") <- baseenv()
+      if (!is.null(obj$formula)) environment(obj$formula) <- baseenv()
+      obj$model <- NULL
+      obj$y     <- NULL
+      obj$x     <- NULL
+    }
+
+    # Wrap top-level terra SpatRaster / SpatVector for safe RDS serialization
+    # Skip empty/valueless template SpatRasters (terra::hasValues() == FALSE)
+    if (inherits(obj, "SpatRaster")) {
+      if (!terra::hasValues(obj)) next
+      obj <- terra::wrap(obj)
+    } else if (inherits(obj, "SpatVector")) {
+      obj <- terra::wrap(obj)
+    }
+
+    keep_list[[nm]] <- obj
+  }
+
+  rds_path <- file.path(rds_dir, paste0(stage_prefix, ".rds"))
+  saveRDS(keep_list, rds_path, compress = "gzip")
+  rds_mb <- file.info(rds_path)$size / (1024^2)
+  message(sprintf("[%s] Saved %d lean R objects to %s (%.2f MB)",
+                  stage_prefix, length(keep_list), rds_path, rds_mb))
+
+  # Export all tabular objects (data.frame / tibble / sf) to .csv
+  n_csv <- 0L
+  for (nm in names(keep_list)) {
+    obj <- keep_list[[nm]]
+    if (inherits(obj, "sf")) {
+      df_out <- sf::st_drop_geometry(obj)
+      list_cols <- vapply(df_out, is.list, logical(1))
+      if (any(list_cols)) df_out <- df_out[, !list_cols, drop = FALSE]
+      csv_path <- file.path(csv_dir, paste0(stage_prefix, "_", nm, ".csv"))
+      tryCatch({
+        readr::write_csv(df_out, csv_path)
+        n_csv <- n_csv + 1L
+      }, error = function(e) NULL)
+    } else if (is.data.frame(obj)) {
+      df_out <- as.data.frame(obj)
+      list_cols <- vapply(df_out, is.list, logical(1))
+      if (any(list_cols)) df_out <- df_out[, !list_cols, drop = FALSE]
+      csv_path <- file.path(csv_dir, paste0(stage_prefix, "_", nm, ".csv"))
+      tryCatch({
+        readr::write_csv(df_out, csv_path)
+        n_csv <- n_csv + 1L
+      }, error = function(e) NULL)
+    }
+  }
+  message(sprintf("[%s] Exported %d tabular .csv files to %s/", stage_prefix, n_csv, csv_dir))
+  invisible(rds_path)
+}
+
+# Load all objects from a stage .rds into the target environment (fast, no deep recursion)
+load_stage_rds <- function(stage_prefix, envir = parent.frame(), rds_dir = "out_rds") {
+  rds_path <- file.path(rds_dir, paste0(stage_prefix, ".rds"))
+  if (!file.exists(rds_path)) {
+    stop(sprintf(
+      "Required stage file '%s' not found. Run source('R/run_all.R') first.",
+      rds_path
+    ))
+  }
+  stage_list <- readRDS(rds_path)
+  for (nm in names(stage_list)) {
+    obj <- stage_list[[nm]]
+    if (inherits(obj, c("PackedSpatRaster", "PackedSpatVector"))) {
+      obj <- terra::unwrap(obj)
+    }
+    assign(nm, obj, envir = envir)
+  }
+  invisible(names(stage_list))
+}
+
+# Export nested data.frames inside a named result list (e.g., res_bldg_survey) to .csv
+export_nested_list_csvs <- function(res_list, prefix, csv_dir = "out_csv") {
+  if (is.null(res_list) || !is.list(res_list)) return(invisible(0L))
+  dir.create(csv_dir, showWarnings = FALSE, recursive = TRUE)
+  n_csv <- 0L
+  for (nm in names(res_list)) {
+    obj <- res_list[[nm]]
+    if (is.data.frame(obj)) {
+      df_out <- if (inherits(obj, "sf")) sf::st_drop_geometry(obj) else as.data.frame(obj)
+      list_cols <- vapply(df_out, is.list, logical(1))
+      if (any(list_cols)) df_out <- df_out[, !list_cols, drop = FALSE]
+      csv_path <- file.path(csv_dir, paste0(prefix, "_", nm, ".csv"))
+      tryCatch({
+        readr::write_csv(df_out, csv_path)
+        n_csv <- n_csv + 1L
+      }, error = function(e) NULL)
+    }
+  }
+  invisible(n_csv)
+}
+
+# ==============================================================================
+# Shared Cross-Stage Spatial Utility Functions
+# (Defined here so Stages 02-05 never depend on serialized function closures)
+# ==============================================================================
+
+to_utm_sf <- function(df) {
+  df |>
+    st_as_sf(coords = c("longitude_x", "latitude_y"), crs = 4326, remove = FALSE) |>
+    st_transform(crs = target_crs)
+}
+
+extract_im_vals <- function(im_obj, pts_sf) {
+  xy <- st_coordinates(pts_sf)
+  vals <- spatstat.geom::interp.im(im_obj, xy[, 1], xy[, 2])
+  ifelse(is.na(vals), 0, vals)
+}
+
+compute_medoid_xy <- function(x, y) {
+  if (length(x) <= 1L) return(c(x = x[1], y = y[1]))
+  dmat <- as.matrix(dist(cbind(x, y)))
+  idx <- which.min(rowSums(dmat))
+  c(x = x[idx], y = y[idx])
+}
