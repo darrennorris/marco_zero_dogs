@@ -1,48 +1,40 @@
-# Reproducible Modular Analysis Pipeline (v21)
-**UNIFAP Campus Marco Zero Free-Roaming Dogs (PeerJ)**
+# Scale-Dependent Space Use of Free-Roaming Dogs on an Amazonian University Campus
 
-## Folder Layout
-Place this folder's contents in the same RStudio Project directory as your five raw input files (`Monitoramento_23a26_20261214.xlsx`, `individuos_20261214.xlsx`, `zonas_bruno.gpkg`, `marco_zero_2026_31982.gpkg`, `marco_zero_dedup_routes_by_zone_31982.gpkg`):
+**Reproducible Multi-Scale Spatial & Statistical Analysis Pipeline — UNIFAP Campus Marco Zero (Macapá, Amapá, Brazil)**
 
-- `R/00_helpers.R` — Packages, global options, and lean `.rds` / `.csv` persistence helpers (with automatic `terra::wrap()` / `terra::unwrap()` for `SpatRaster` layers).
-- `R/01_data_and_spatial.R` — Data loading, juvenile/ad-hoc filtering, effort-bias checks, and spatial surfaces → `out_rds/01_data_and_spatial.rds` + `out_csv/01_*.csv`.
-- `R/02_point_process.R` — 2D and linear-network (`linnet`/`lppm`) point-process models & DCLF tests → `out_rds/02_point_process.rds` + `out_csv/02_*.csv`.
-- `R/03_quadrat_models.R` — Primary cat-free survey strip (`n = 52`) & full-domain (`n = 56–57`) quadrat models and sensitivity checks → `out_rds/03_quadrat_models.rds` + `out_csv/03_*.csv`.
-- `R/04_individual_rsf.R` — Individual 95%/50% MCP space use, unique quadrats used, and survey-strip conditional logistic space-use models → `out_rds/04_individual_rsf.rds` + `out_csv/04_*.csv`.
-- `R/05_building_models.R` — Route- and area-matched building comparisons, 10,000-rep bootstraps, community-feeder-only stratification, and NB GLM / offset sensitivity → `out_rds/05_building_models.rds` + `out_csv/05_*.csv`.
-- `R/run_all.R` — Master driver script to reproduce all 5 stages (or any chosen subset of stages) cleanly from raw inputs.
-- `peerj_supplemental_analysis_v21.qmd` — Thin, fast-rendering Quarto report that loads `out_rds/*.rds` to compile Supplemental Material S1 and export 300-DPI figures (`figures/`).
+**Live Interactive Supplemental Material S1 (HTML):**  
+https://darrennorris.github.io/marco_zero_dogs/
 
-## Quick Start
+*(Automatically rebuilt and published via GitHub Actions whenever the Quarto report or analysis outputs on `main` are updated.)*
 
-### 1. Full Cold Reproduction (All 5 Stages)
-In a fresh R session inside the RStudio Project, either source `R/run_all.R` directly:
-```r
-source("R/run_all.R")
-```
-or load `run_pipeline()` without auto-running and call all 5 stages explicitly:
-```r
-options(run_all_auto = FALSE)
-source("R/run_all.R")
-run_pipeline(1:5)
-```
+---
 
-### 2. Re-Running Selected Stages Only
-To skip unchanged slow stages (for example, skipping Stage 2 point-process simulations while re-running Stages 1, 3, 4, and 5):
-```r
-options(run_all_auto = FALSE)
-source("R/run_all.R")
-run_pipeline(stages = c(1, 3, 4, 5))
-```
-*(Note: `options(run_all_auto = FALSE)` persists for the rest of the current R session; call `run_pipeline(1:5)` directly to run all stages, or reset with `options(run_all_auto = TRUE)` before sourcing `R/run_all.R` again.)*
+## Overview
 
-You can also run a single standalone stage directly:
-```r
-source("R/05_building_models.R")
-```
+This repository provides the modular R analysis scripts, analysis-ready datasets (`out_rds/` and `out_csv/`), Quarto reporting workflow, and publication figures supporting our manuscript on scale-dependent associations between anthropogenic food provisioning, built structures, and free-roaming dog (*Canis familiaris*) space use at Campus Marco Zero, Universidade Federal do Amapá (UNIFAP).
 
-### 3. Rendering Supplemental Material S1
-Once `out_rds/01`–`05.rds` are generated, render the HTML report and 300-DPI figures in seconds:
-```bash
-quarto render peerj_supplemental_analysis_v21.qmd
-```
+### Data Availability Scope
+* **Included in this repository:** All processed, analysis-ready inputs and model outputs (`out_rds/01–05.rds` and `out_csv/*.csv`) required to reproduce **every statistical analysis (Stages 2–5), sensitivity check, table, and figure** in the manuscript and Supplemental Material S1.
+* **Not distributed publicly:** Raw field monitoring spreadsheets and unharmonized institutional GIS files (containing ongoing post-cutoff monitoring records and non-focal records) are archived internally and are not hosted in this repository. Script `R/01_data_and_spatial.R` is included for full methodological transparency of data filtering, effort-bias diagnostics, and spatial-surface preparation.
+
+---
+
+## Repository Structure
+
+```text
+marco_zero_dogs/
+├── R/
+│   ├── 00_helpers.R                   # Packages, options, and .rds/.csv I/O helpers (terra::wrap/unwrap)
+│   ├── 01_data_and_spatial.R          # Preprocessing script (transparency reference; requires local raw inputs)
+│   ├── 02_point_process.R             # Stage 2: 2D & linear-network (linnet/lppm) point-process models & DCLF tests
+│   ├── 03_quadrat_models.R            # Stage 3: 80 × 80 m survey-strip (n = 52) & full-domain (n = 56–57) NB/Tweedie models
+│   ├── 04_individual_rsf.R            # Stage 4: Individual 95%/50% MCP ranging, unique quadrats, & ≤20 m corridor RSFs
+│   ├── 05_building_models.R           # Stage 5: Footprint-area & strip-exposure matched building (<5 m) bootstraps & Tweedie rate models
+│   └── run_all.R                      # Master driver script (`run_pipeline()`)
+├── out_rds/                           # Analysis-ready stage bundles (01_data_and_spatial.rds – 05_building_models.rds)
+├── out_csv/                           # Machine-readable tabular model outputs and diagnostics (243 CSV files)
+├── figures/                           # Exported 300-DPI publication and supplemental PNG figures
+├── peerj_supplemental_analysis_v21.qmd# Quarto source for Supplemental Material S1 (HTML & PDF)
+├── _quarto.yml                        # Quarto HTML output configuration for GitHub Pages
+├── .github/workflows/publish.yml      # GitHub Actions workflow auto-rendering index.html to gh-pages
+└── marco_zero_dogs.Rproj              # RStudio Project file
