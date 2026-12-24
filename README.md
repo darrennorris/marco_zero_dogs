@@ -5,7 +5,7 @@
 **Live Interactive Supplemental Material S1 (HTML):**  
 https://darrennorris.github.io/marco_zero_dogs/
 
-*(Automatically rebuilt and published via GitHub Actions whenever the Quarto report or analysis outputs on `main` are updated.)*
+*("Live": Automatically rebuilt and published via GitHub Actions whenever the Quarto report or analysis outputs on `main` are updated.)*
 
 ---
 
@@ -44,14 +44,19 @@ marco_zero_dogs/
 
 # Quick Start
 Open marco_zero_dogs.Rproj in RStudio (tested under R 4.6.2 and Quarto; see Section 7 of the rendered HTML report for full sessionInfo() package versions).
-1. Render Supplemental Material S1 & Publication Figures (Fastest)
+1. Render Supplemental Material S1 & Publication Figures (Fastest)    
 Because pre-computed analysis bundles (out_rds/01–05.rds) and tabular exports (out_csv/*.csv) are included, you can compile the complete HTML report (including interactive mapview QA maps) and 300-DPI figures directly:
-Bash
+
+```Bash
 quarto render peerj_supplemental_analysis_v21.qmd --to html
+```
 To compile the PDF version locally (requires LaTeX / tinytex with xelatex):
-Bash
+
+```Bash
 quarto render peerj_supplemental_analysis_v21.qmd --to pdf
-2. Reproduce Statistical Analyses Directly From Analysis-Ready Inputs (Stages 2–5)
+```
+
+2. Reproduce Statistical Analyses Directly From Analysis-Ready Inputs (Stages 2–5)    
 Using out_rds/01_data_and_spatial.rds, you can re-fit all downstream models (point processes, quadrat models, individual ranging/RSFs, and building-perimeter rate models) without the raw input spreadsheets:
 
 ```R
