@@ -15,7 +15,6 @@ This repository provides the modular R analysis scripts, analysis-ready datasets
 
 ### Data Availability Scope
 * **Included in this repository:** All processed, analysis-ready inputs and model outputs (`out_rds/01–05.rds` and `out_csv/*.csv`) required to reproduce **every statistical analysis (Stages 2–5), sensitivity check, table, and figure** in the manuscript and Supplemental Material S1.
-* **Not distributed publicly:** Raw field monitoring spreadsheets and unharmonized institutional GIS files (containing ongoing post-cutoff monitoring records and non-focal records) are archived internally and are not hosted in this repository. Script `R/01_data_and_spatial.R` is included for full methodological transparency of data filtering, effort-bias diagnostics, and spatial-surface preparation.
 
 ---
 
@@ -25,7 +24,7 @@ This repository provides the modular R analysis scripts, analysis-ready datasets
 marco_zero_dogs/
 ├── R/
 │   ├── 00_helpers.R                   # Packages, options, and .rds/.csv I/O helpers (terra::wrap/unwrap)
-│   ├── 01_data_and_spatial.R          # Preprocessing script (transparency reference; requires local raw inputs)
+│   ├── 01_data_and_spatial.R          # Preprocessing script (transparency reference)
 │   ├── 02_point_process.R             # Stage 2: 2D & linear-network (linnet/lppm) point-process models & DCLF tests
 │   ├── 03_quadrat_models.R            # Stage 3: 80 × 80 m survey-strip (n = 52) & full-domain (n = 56–57) NB/Tweedie models
 │   ├── 04_individual_rsf.R            # Stage 4: Individual 95%/50% MCP ranging, unique quadrats, & ≤20 m corridor RSFs
