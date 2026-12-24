@@ -38,3 +38,30 @@ marco_zero_dogs/
 ├── _quarto.yml                        # Quarto HTML output configuration for GitHub Pages
 ├── .github/workflows/publish.yml      # GitHub Actions workflow auto-rendering index.html to gh-pages
 └── marco_zero_dogs.Rproj              # RStudio Project file
+```
+
+--- 
+
+# Quick Start
+Open marco_zero_dogs.Rproj in RStudio (tested under R 4.6.2 and Quarto; see Section 7 of the rendered HTML report for full sessionInfo() package versions).
+1. Render Supplemental Material S1 & Publication Figures (Fastest)
+Because pre-computed analysis bundles (out_rds/01–05.rds) and tabular exports (out_csv/*.csv) are included, you can compile the complete HTML report (including interactive mapview QA maps) and 300-DPI figures directly:
+Bash
+quarto render peerj_supplemental_analysis_v21.qmd --to html
+To compile the PDF version locally (requires LaTeX / tinytex with xelatex):
+Bash
+quarto render peerj_supplemental_analysis_v21.qmd --to pdf
+2. Reproduce Statistical Analyses Directly From Analysis-Ready Inputs (Stages 2–5)
+Using out_rds/01_data_and_spatial.rds, you can re-fit all downstream models (point processes, quadrat models, individual ranging/RSFs, and building-perimeter rate models) without the raw input spreadsheets:
+R
+options(run_all_auto = FALSE)
+source("R/run_all.R")
+run_pipeline(stages = 2:5)
+To skip slower Monte Carlo point-process simulations (Stage 2) and re-run only Stages 3–5, or run a single stage standalone:
+R
+# Selected stages only
+run_pipeline(stages = c(3, 4, 5))
+
+# Or a single standalone stage
+source("R/05_building_models.R")
+(Stage 1, R/01_data_and_spatial.R, requires the unshared raw monitoring files and is skipped during public reproduction.)
