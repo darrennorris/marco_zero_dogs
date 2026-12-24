@@ -1,5 +1,7 @@
 # Scale-Dependent Space Use of Free-Roaming Dogs on an Amazonian University Campus
 
+[![DOI](https://zenodo.org/badge/github/1509323556.svg)](https://doi.org/10.5281/zenodo.25610948)
+
 **Reproducible Multi-Scale Spatial & Statistical Analysis Pipeline — UNIFAP Campus Marco Zero (Macapá, Amapá, Brazil)**
 
 **Live Interactive Supplemental Material S1 (HTML):**  
@@ -33,7 +35,8 @@ marco_zero_dogs/
 ├── out_rds/                           # Analysis-ready stage bundles (01_data_and_spatial.rds – 05_building_models.rds)
 ├── out_csv/                           # Machine-readable tabular model outputs and diagnostics (243 CSV files)
 ├── figures/                           # Exported 300-DPI publication and supplemental PNG figures
-├── peerj_supplemental_analysis_v21.qmd# Quarto source for Supplemental Material S1 (HTML & PDF)
+├── peerj_supplemental_analysis_v22.qmd # Curated Supplemental Information S1 PDF (PeerJ submission)
+├── peerj_supplemental_analysis_git.qmd # Full Supplemental Information S2 HTML (GitHub Pages)
 ├── _quarto.yml                        # Quarto HTML output configuration for GitHub Pages
 ├── .github/workflows/publish.yml      # GitHub Actions workflow auto-rendering index.html to gh-pages
 └── marco_zero_dogs.Rproj              # RStudio Project file
@@ -44,15 +47,15 @@ marco_zero_dogs/
 # Quick Start
 Open marco_zero_dogs.Rproj in RStudio (tested under R 4.6.2 and Quarto; see Section 7 of the rendered HTML report for full sessionInfo() package versions).
 1. Render Supplemental Material S1 & Publication Figures (Fastest)    
-Because pre-computed analysis bundles (out_rds/01–05.rds) and tabular exports (out_csv/*.csv) are included, you can compile the complete HTML report (including interactive mapview QA maps) and 300-DPI figures directly:
+Because pre-computed analysis bundles (out_rds/01–05.rds) and tabular exports (out_csv/*.csv) are included, you can compile the complete HTML report (including interactive mapview QA maps) and 300-DPI figures directly with the following terminal bash:
 
 ```Bash
-quarto render peerj_supplemental_analysis_v21.qmd --to html
+quarto render peerj_supplemental_analysis_git.qmd --to html
 ```
 To compile the PDF version locally (requires LaTeX / tinytex with xelatex):
 
 ```Bash
-quarto render peerj_supplemental_analysis_v21.qmd --to pdf
+quarto render peerj_supplemental_analysis_v22.qmd --to pdf
 ```
 
 2. Reproduce Statistical Analyses Directly From Analysis-Ready Inputs (Stages 2–5)    
