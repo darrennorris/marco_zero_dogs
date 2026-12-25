@@ -1,0 +1,11 @@
+Period,Min_Food,Trait,n_Perm,Med_Perm,n_Comm,Med_Comm,Diff_Mean,Diff_CI95,MW_W,MW_p
+Food-Mapping Window,>=2,95% MCP area (ha),8,5.04,9,1.47,-0.8,"[-4.92, 3.11]",39,0.810
+Food-Mapping Window,>=2,Median consecutive relocation (m),10,53,12,131.14,-11.72,"[-74.01, 53.48]",51,0.575
+Food-Mapping Window,>=2,Body mass (kg),10,10,12,10.5,-0.61,"[-3.53, 2.40]",58,0.920
+Food-Mapping Window,>=2,Primary-building fidelity,10,0.5,12,0.5,-0,"[-0.14, 0.14]",56,0.811
+Food-Mapping Window,>=2,"Sex ratio (Male:Female, Fisher exact)",10,NA,12,NA,NA,Perm 7M:3F vs Comm 7M:5F,NA,0.675
+Full Period,>=2,95% MCP area (ha),12,5.52,22,1.73,0.86,"[-1.57, 3.24]",159,0.340
+Full Period,>=2,Median consecutive relocation (m),17,111.11,28,42.38,33.29,"[-9.28, 75.73]",314,0.077
+Full Period,>=2,Body mass (kg),16,9.5,28,10,-0.93,"[-2.89, 1.23]",173,0.213
+Full Period,>=2,Primary-building fidelity,17,0.45,28,0.42,-0.01,"[-0.13, 0.10]",245,0.879
+Full Period,>=2,"Sex ratio (Male:Female, Fisher exact)",17,NA,28,NA,NA,Perm 10M:7F vs Comm 16M:12F,NA,1.000

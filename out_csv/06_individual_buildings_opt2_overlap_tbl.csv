@@ -1,0 +1,5 @@
+Period,Min_Obs,n_dogs,n_1_bldg,pct_1_bldg,n_2_bldgs,pct_2_bldgs,n_3plus_bldgs,pct_3plus_bldgs,pct_both_food_no,med_fidelity,iqr_fidelity,med_eff_n_bldg,med_unique_bldgs,pct_primary_food
+Food-Mapping Window,>=5,15,0,0,0,0,15,100,93.3,0.4,0.245-0.517,5,6,46.7
+Food-Mapping Window,>=2,24,0,0,8,33.3,16,66.7,62.5,0.5,0.333-0.508,3.07,5,62.5
+Full Period,>=5,37,0,0,3,8.1,34,91.9,91.9,0.4,0.308-0.545,4.46,5,51.4
+Full Period,>=2,54,3,5.6,13,24.1,38,70.4,77.8,0.5,0.327-0.608,3.31,4,61.1

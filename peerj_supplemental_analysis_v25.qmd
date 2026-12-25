@@ -69,7 +69,7 @@ execute:
 #| label: load-pipeline-outputs
 #| include: false
 
-# Set RUN_PIPELINE <- TRUE to execute all R/01-05 scripts automatically before rendering.
+# Set RUN_PIPELINE <- TRUE to execute all R/01-06 scripts automatically before rendering.
 # Leave FALSE (default) for fast HTML & PDF rendering directly from pre-computed out_rds/*.rds.
 RUN_PIPELINE   <- FALSE
 EXPORT_FIGURES <- TRUE
@@ -92,6 +92,7 @@ load_stage_rds("02_point_process")
 load_stage_rds("03_quadrat_models")
 load_stage_rds("04_individual_rsf")
 load_stage_rds("05_building_models")
+load_stage_rds("06_individual_buildings")
 
 # Sanitize legacy cat-covariate labels in pre-computed RDS tables on the fly
 clean_s1_labels <- function(df) {
@@ -120,6 +121,8 @@ clean_s1_labels <- function(df) {
     v <- gsub("<=20 m corridor", "<=20 m survey strip", v)
     v <- gsub("\\(Corridor <=20 m\\)", "(Survey strip <=20 m)", v)
     v <- gsub("Full-Domain", "Full Surveyed-Area", v)
+    v <- gsub("Full Domain", "Full Surveyed-Area", v)
+    v <- gsub("Full domain", "Full surveyed-area", v)
     v <- gsub("Corridor exposure:", "Survey-strip exposure:", v)
     v <- gsub("Unconstrained exposure \\(counts\\)", "Un-offset exposure (counts)", v)
     v <- gsub("Daily/weekly community feeder", "Daily/weekly community feeding station", v)
@@ -129,6 +132,8 @@ clean_s1_labels <- function(df) {
     v <- gsub("weekly community feeders", "weekly community feeding stations", v)
     v <- gsub("Community-feeder", "Community-station", v)
     v <- gsub("community-feeder", "community-station", v)
+    v <- gsub("Repeated-survey feeders", "Repeated-survey community stations", v)
+    v <- gsub("repeated-survey feeders", "repeated-survey community stations", v)
     v <- gsub("RSF:", "Space-use model:", v)
     v <- gsub("non-puppy", "non-juvenile", v)
     # Translate Portuguese labels and fix building-name typos
@@ -141,6 +146,9 @@ clean_s1_labels <- function(df) {
     v <- gsub("\\bAdolescente\\b", "Subadult", v)
     v <- gsub("\\bAdulto\\b", "Adult", v)
     v <- gsub("\\bIdoso\\b", "Senior", v)
+    v <- gsub("^Alimentação$", "Community food", v)
+    v <- gsub("^Humano$", "Permanent outlet", v)
+    v <- gsub("^Água$", "Water", v)
     v <- gsub("B\\.Fis[ií]ca", "Physics Building", v)
     v <- gsub("B\\.Medicina", "Medicine Building", v)
     v <- gsub("B\\.Fisioterapia", "Physiotherapy Building", v)
@@ -151,6 +159,18 @@ clean_s1_labels <- function(df) {
     v <- gsub("\\blog_nobs\\b", "Log sighting count", v)
     v <- gsub("\\bcent_prov_intensity_z\\b", "Medoid provisioning intensity (z)", v)
     v <- gsub("\\bfood_disp_k3_z\\b", "Local k = 3 food dispersion (z)", v)
+    v <- gsub("\\bhas_daily_commTRUE\\b", "Daily community feeding station", v)
+    v <- gsub("\\bhas_weekly_onlyTRUE\\b", "Weekly-only community feeding station", v)
+    v <- gsub("\\bhas_rep_commTRUE\\b", "Repeated-survey community feeding station", v)
+    v <- gsub("\\blog_bldg_area_z\\b", "Log building footprint area (z)", v)
+    v <- gsub("\\blog_walkway_ha\\b", "Log survey-strip exposure (ha)", v)
+    v <- gsub("\\bprov_intensity_z\\b", "Provisioning intensity (z)", v)
+    v <- gsub("\\bprox_daily_z\\b", "Proximity to daily food (z)", v)
+    v <- gsub("\\bprox_interm_z\\b", "Proximity to weekly food (z)", v)
+    v <- gsub("\\bprox_deact_z\\b", "Proximity to inactive stations (z)", v)
+    v <- gsub("\\bprox_buildings_z\\b", "Proximity to campus buildings (z)", v)
+    v <- gsub("\\bprox_footway_z\\b", "Proximity to survey route (z)", v)
+    v <- gsub("\\bprox_human_food_z\\b", "Proximity to permanent outlets (z)", v)
     df[[nm]] <- v
   }
   # Clean Portuguese / legacy column names
@@ -160,6 +180,13 @@ clean_s1_labels <- function(df) {
   cn <- gsub("^predio$", "Building", cn)
   cn <- gsub("^Centroids_In_Window$", "Medoids_In_Window", cn)
   cn <- gsub("^Centroids In Window$", "Medoids In Window", cn)
+  cn <- gsub("^Desativada$", "Inactive", cn)
+  cn <- gsub("^Mensalmente$", "Monthly", cn)
+  cn <- gsub("^Semanalmente$", "Weekly", cn)
+  cn <- gsub("^Diariamente$", "Daily", cn)
+  cn <- gsub("^Desconhecido$", "Unknown", cn)
+  cn <- gsub("^feeder_group$", "Station_group", cn)
+  cn <- gsub("^feeder group$", "Station group", cn)
   names(df) <- cn
   df
 }
@@ -306,7 +333,7 @@ print_clean_log <- function(log_vec, strip_table_patterns = character(0)) {
 
 ## Overview
 
-This curated **Supplemental Information S1** PDF provides all non-redundant supplemental statistical tables, diagnostic summaries, and supplemental figures (**Figs. S1–S8**) supporting our *PeerJ* manuscript. To keep this submission document concise, raw R console logs, `sessionInfo()`, interactive `mapview` QA maps, and standalone 300-DPI main-text figure scripts are hosted in the companion open repository (<https://github.com/darrennorris/marco_zero_dogs>) and rendered live as **Supplemental Information S2 (HTML)** at <https://darrennorris.github.io/marco_zero_dogs/> via `peerj_supplemental_analysis_git.qmd`.
+This curated **Supplemental Information S1** provides all non-redundant supplemental statistical tables, diagnostic summaries, and supplemental figures (**Figs. S1–S9**) supporting our *PeerJ* manuscript. To keep this submission document concise, raw R console logs, `sessionInfo()`, interactive `mapview` QA maps, and standalone 300-DPI main-text figure scripts are hosted in the companion open repository (<https://github.com/darrennorris/marco_zero_dogs>) and rendered live as **Supplemental Information S2 (HTML)** at <https://darrennorris.github.io/marco_zero_dogs/> via `peerj_supplemental_analysis_git.qmd`.
 
 ### Model Convergence Audit (`glmmTMB` Across All Stages)
 
@@ -366,13 +393,13 @@ This section documents the source monitoring records, food and water station cla
 #| results: asis
 
 for (spec in list(
-  list("res_crosstab",    "Raw pontos_alimentacao records by resource type and provisioning frequency", FALSE),
+  list("res_crosstab",    "Raw provisioning-survey records by resource type and provisioning frequency", FALSE),
   list("station_summary", "Aggregated unique resource stations with bowl multiplicity and provisioning intensity (bowl-days/month)", TRUE),
-  list("zone_effort",     "Survey effort breakdown by campus zone (esforco_amostral)", FALSE),
+  list("zone_effort",     "Survey effort breakdown by campus zone", FALSE),
   list("accounting_long", "Harmonized sample accounting across monitoring periods (non-juvenile standardized surveys)", FALSE),
   list("ctx_tbl",         "Spatial context check: distance to campus buildings and survey routes across resource categories (5 m raster distance surface)", TRUE),
   list("daily_comm_inv",        "Station-level inventory of all 15 daily community feeding stations", TRUE),
-  list("monthly_feeder_nn_tbl", "Nearest-neighbor distances (m) from the excluded monthly singleton feeder to retained active food groups", TRUE),
+  list("monthly_feeder_nn_tbl", "Nearest-neighbor distances (m) from the excluded monthly singleton community feeding station to retained active food groups", TRUE),
   list("feeder_nn_within_tbl",  "Within-group inter-station nearest-neighbor distances (m), host buildings, and spatial clusters (10 m and 20 m)", TRUE),
   list("feeder_nn_cross_tbl",   "Cross-group nearest-neighbor distances (m) among food-availability frequency categories", TRUE),
   list("season_tod_tbl",        "Seasonal (Dry vs. Rainy) and diurnal (Morning vs. Afternoon) breakdown of inside-window sightings", FALSE)
@@ -708,7 +735,7 @@ if (exists("eda_survey") && nrow(eda_survey) > 0) {
 #| echo: !expr knitr::is_html_output()
 #| fig-width: 9.5
 #| fig-height: 6.2
-#| fig-cap: !expr 'fmt_fig_cap("Spatial diagnostic map of 80 x 80 m quadrat route coverage, highlighting the extreme short-route outlier sliver (quad_id = 1; 0.15 m route) and other boundary slivers (< 20 m; note quad_id = 18 has 0 m route and 0 ha corridor buffer).")'
+#| fig-cap: !expr 'fmt_fig_cap("Spatial diagnostic map of 80 x 80 m quadrat route coverage, highlighting the extreme short-route outlier sliver (quad_id = 1; 0.15 m route) and other boundary slivers (< 20 m; note quad_id = 18 has 0 m route and 0 ha survey-strip buffer).")'
 if (has_footways) {
   quad_eda_sf <- quadrats |>
     left_join(
@@ -940,9 +967,9 @@ if (length(lm_expl_mods) > 0) {
   render_s1_tbl(lm_expl_s1_tbl, caption = "Exploratory window-clipped 50% core MCP and non-juvenile age-class OLS regression parameter estimates", digits = 3, wide = TRUE)
 }
 fd_rsf_mods <- list(
-  "Full Domain — Full Period (n = 39)"          = if (exists("rsf_clogit_full"))       rsf_clogit_full       else NULL,
-  "Full Domain — Food-Mapping Window (n = 21)"  = if (exists("rsf_clogit_survey"))     rsf_clogit_survey     else NULL,
-  "Full Domain — Survey >=3 Sightings (n = 21)" = if (exists("rsf_clogit_survey_ge3")) rsf_clogit_survey_ge3 else NULL
+  "Full Surveyed-Area — Full Period (n = 39)"          = if (exists("rsf_clogit_full"))       rsf_clogit_full       else NULL,
+  "Full Surveyed-Area — Food-Mapping Window (n = 21)"  = if (exists("rsf_clogit_survey"))     rsf_clogit_survey     else NULL,
+  "Full Surveyed-Area — Survey >=3 Sightings (n = 21)" = if (exists("rsf_clogit_survey_ge3")) rsf_clogit_survey_ge3 else NULL
 )
 fd_rsf_mods <- Filter(Negate(is.null), fd_rsf_mods)
 if (length(fd_rsf_mods) > 0) {
@@ -989,7 +1016,7 @@ if (exists("rsf_survey_strict_tbl")) {
 
 ## 5. Building-Perimeter Scale (<5 m): Joint Area & Strip-Exposure Matching, Effort-Standardized Bootstrap, & Tweedie Rate Models
 
-This section evaluates building-perimeter dog aggregation (<5 m from campus building footprints; Manuscript Table 3C and Figure 4) in the same effort-standardized units as Figure 3 (**unique dogs / km / survey day**). To avoid confounding food presence with building size or survey effort, campus buildings without mapped food are restricted to the ≤20 m surveyed corridor and jointly matched to the overlapping ranges of with-food buildings on **both** footprint area (`m^2`) and local corridor-equivalent exposure inside each building's 20 m buffer (`walkway_area_ha / 4.0`, mirroring the 40 m corridor conversion in Figure 3; verified by back-to-back histograms and two-sample Kolmogorov–Smirnov tests in Section 5.1). Section 5.2 reports matched-sample rate summaries, 10,000-replicate matched-sample bootstraps, and lean Tweedie log-link rate-ratio models weighted by mean-1 normalized corridor area (`w_norm`); Section 5.3 prints the full building-level diagnostic log.
+This section evaluates building-perimeter dog aggregation (<5 m from campus building footprints; Manuscript Table 3C and Figure 4) in the same effort-standardized units as Figure 3 (**unique dogs / km / survey day**). To avoid confounding food presence with building size or survey effort, campus buildings without mapped food are restricted to the ≤20 m survey strip and jointly matched to the overlapping ranges of with-food buildings on **both** footprint area (`m^2`) and local strip-equivalent exposure inside each building's 20 m buffer (`walkway_area_ha / 4.0`, mirroring the 40 m survey-strip conversion in Figure 3; verified by back-to-back histograms and two-sample Kolmogorov–Smirnov tests in Section 5.1). Section 5.2 reports matched-sample rate summaries, 10,000-replicate matched-sample bootstraps, and lean Tweedie log-link rate-ratio models weighted by mean-1 normalized survey-strip area (`w_norm`); Section 5.3 reports individual-level building use, fidelity, and food-source generalism (Stage 6).
 
 ### 5.1 Building Footprint Area & Strip-Exposure Matching (`Hmisc::histbackback`)
 
@@ -998,7 +1025,7 @@ This section evaluates building-perimeter dog aggregation (<5 m from campus buil
 #| echo: !expr knitr::is_html_output()
 #| fig-width: 8.5
 #| fig-height: 5.8
-#| fig-cap: !expr 'fmt_fig_cap("Density-scaled back-to-back histogram (Hmisc::histbackback, probability = TRUE) comparing building footprint area distributions between buildings with and without nearby mapped food sources after joint area- and corridor-exposure matching.")'
+#| fig-cap: !expr 'fmt_fig_cap("Density-scaled back-to-back histogram (Hmisc::histbackback, probability = TRUE) comparing building footprint area distributions between buildings with and without nearby mapped food sources after joint area- and strip-exposure matching.")'
 
 has_hmisc <- requireNamespace("Hmisc", quietly = TRUE)
 
@@ -1112,7 +1139,7 @@ if (exists("bldg_tweedie_diag_tbl")) {
   render_s1_tbl(bldg_tweedie_diag_tbl, caption = "Building-level Tweedie model fit and DHARMa residual diagnostics (uniformity, dispersion, and Moran's I spatial autocorrelation)", digits = 3, wide = TRUE)
 }
 if (exists("bldg_sens_tweedie_tbl")) {
-  render_s1_tbl(bldg_sens_tweedie_tbl, caption = "Expanded building-level Tweedie sensitivity models (footprint area, unconstrained corridor exposure, spatial MEMs, daily vs. weekly-only, and repeated-survey feeders)", digits = 3, wide = TRUE)
+  render_s1_tbl(bldg_sens_tweedie_tbl, caption = "Expanded building-level Tweedie sensitivity models (footprint area, un-offset survey-strip exposure, spatial MEMs, daily vs. weekly-only, and repeated-survey community stations)", digits = 3, wide = TRUE)
 }
 if (exists("bldg_sens_diag_tbl")) {
   render_s1_tbl(bldg_sens_diag_tbl, caption = "DHARMa residual diagnostics (uniformity, dispersion, and Moran's I spatial autocorrelation) for all expanded building-level Tweedie sensitivity models", digits = 3, wide = TRUE)
@@ -1125,6 +1152,95 @@ if (exists("res_bldg_full") && is.list(res_bldg_full)) {
     cn <- if (ncol(res_bldg_full$boot_tbl) == length(boot_cols)) boot_cols else NULL
     render_s1_tbl(res_bldg_full$boot_tbl, caption = "Matched-sample bootstrap (10,000 replicates; mean rate in dogs / km / survey day) across the Full Period (2023-2026)", digits = 4, wide = TRUE, col_names = cn)
   }
+}
+```
+
+
+### 5.3 Individual-Level Building Use, Fidelity, and Food-Source Generalism (Stage 6)
+
+```{r}
+#| label: stage06-tables
+#| echo: !expr knitr::is_html_output()
+#| results: asis
+if (exists("p1a_overall_tbl")) {
+  p1a_s1_sub <- p1a_overall_tbl |>
+    dplyr::filter(Min_Obs %in% c(">=5", ">=2")) |>
+    dplyr::select(Period, Min_Obs, Benchmark, Group, n_dogs, Obs_Mean, Excess_Mean, Excess_CI95, Manly_w_Mean, Pct_Above_Pi, Wilcox_p)
+  render_s1_tbl(
+    p1a_s1_sub,
+    caption = "Individual-level non-parametric food-building selection (P1a; <5 m of 67 jointly matched buildings): observed mean proportion, excess over matched availability, 10,000-replicate bootstrap 95% CI, Manly selection ratio w, percentage of dogs above availability, and one-sample Wilcoxon signed-rank p-value (all dogs, females, and males)",
+    digits = 3,
+    wide = TRUE
+  )
+}
+if (exists("p1a_sex_comp_tbl")) {
+  p1a_sex_s1 <- p1a_sex_comp_tbl |>
+    dplyr::filter(Min_Obs %in% c(">=5", ">=2")) |>
+    dplyr::select(Period, Min_Obs, Benchmark, n_Male, n_Female, Male_Excess, Female_Excess, Diff_Mean_M_F, Diff_Mean_CI95, MW_W, MW_p)
+  render_s1_tbl(
+    p1a_sex_s1,
+    caption = "Between-sex comparison (Male vs. Female) of individual excess food-building use (P1a): two-sample Mann-Whitney U tests and 10,000-replicate stratified bootstrap 95% CIs on Male minus Female excess proportion",
+    digits = 3,
+    wide = TRUE
+  )
+}
+if (exists("p1b_parsimonious_tbl")) {
+  render_s1_tbl(
+    p1b_parsimonious_tbl,
+    caption = "Parsimonious two-predictor individual space-use extent models (P1b): log(95% MCP) regressed on proportion of food-building sightings or unique matched buildings visited, controlling for log(n_obs), alongside non-parametric Spearman rank correlations",
+    digits = 3,
+    wide = TRUE
+  )
+}
+if (exists("opt2_overlap_tbl")) {
+  render_s1_tbl(
+    opt2_overlap_tbl,
+    caption = "Individual primary-building fidelity, Shannon effective number of buildings exp(H'), and cross-building overlap across 67 jointly matched buildings",
+    digits = 3,
+    wide = TRUE
+  )
+}
+if (exists("opt2_comp_tbl")) {
+  render_s1_tbl(
+    opt2_comp_tbl,
+    caption = "Non-parametric Mann-Whitney U and 10,000-replicate bootstrap comparisons of primary-building fidelity and building diversity between food-primary vs. non-food-primary dogs and between males vs. females",
+    digits = 3,
+    wide = TRUE
+  )
+}
+if (exists("opt3_summary_tbl")) {
+  render_s1_tbl(
+    opt3_summary_tbl,
+    caption = "Food-source specialization summary among dogs with >=2 food-building sightings: permanent-outlet-focused vs. community-station-focused individuals",
+    digits = 3,
+    wide = TRUE
+  )
+}
+if (exists("opt3_pure_tbl")) {
+  render_s1_tbl(
+    opt3_pure_tbl,
+    caption = "Breakdown of food-building users into pure community-only, pure permanent-only, and mixed generalist individuals",
+    digits = 1
+  )
+}
+if (exists("opt3_comp_tbl")) {
+  render_s1_tbl(
+    opt3_comp_tbl,
+    caption = "Non-parametric trait comparisons between permanent-outlet-focused and community-station-focused dogs (95% MCP area, consecutive relocation distance, body mass, primary-building fidelity, and sex ratio)",
+    digits = 2,
+    wide = TRUE
+  )
+}
+```
+
+```{r}
+#| label: stage06-aligned-fig-s9
+#| echo: !expr knitr::is_html_output()
+#| fig-cap: !expr 'fmt_fig_cap("Aligned food-mapping window (October 2024 to January 2026) companion to Manuscript Figure 2: (A) individual food-building sighting proportions by sex (>=5 building sightings, n = 15) versus campus-wide matched availability (26.9%, 18/67 buildings); (B) effort-adjusted log 95% MCP area versus visually estimated body mass by sex (n = 24).")'
+#| out-width: "100%"
+fig_s9_path <- file.path(fig_dir, "Figure_S9_P1a_aligned_window.png")
+if (file.exists(fig_s9_path)) {
+  knitr::include_graphics(fig_s9_path)
 }
 ```
 
@@ -1419,20 +1535,4 @@ if (exists("fig2_tweedie_diags")) render_s1_tbl(
 )
 ```
 
-::: {.content-visible when-format="pdf"}
-*Note: The interactive `mapview` QA map is skipped during PDF rendering (available in the HTML version of Supplemental Material S1; see static Figure 1 above).*
-:::
-
-::: {.content-visible when-format="html"}
-
-:::
-
-
-::: {.content-visible when-format="pdf"}
-\clearpage
-:::
-
-## 7. Session Information
-
-This section records the R version, operating system, and exact attached package versions used during report compilation to support full computational reproducibility.
 

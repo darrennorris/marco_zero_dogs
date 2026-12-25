@@ -1,0 +1,3 @@
+Period,n_total_obs,n_lt5_obs,pct_lt5_obs,n_unique_dogs,n_matched_bldgs,pi_campus_any,pi_campus_comm,pi_campus_perm
+Food-Mapping Window (Oct 2024-Jan 2026),600,390,65,35,67,0.2687,0.2388,0.0746
+Full Period (Aug 2023-Nov 2026),1093,792,72.5,71,67,0.2687,0.2388,0.0746

@@ -1,0 +1,9 @@
+Subset,Model,n_dogs,Term,Beta,CI_95,p_OLS,Adj_R2,Spearman_rho,Spearman_p
+Primary >=10 sightings (Full-period bldg use),log(95% MCP) ~ prop_food_bldg + log(n_obs),24,o_any,-2.054,"[-4.113, 0.005]",0.051,0.094,-0.344,0.100
+Primary >=10 sightings (Full-period bldg use),log(95% MCP) ~ n_bldg_total + log(n_obs),24,n_bldg_total,0.141,"[0.077, 0.205]",< 0.001,0.457,0.73,< 0.001
+Primary >=10 sightings (Food-mapping bldg use),log(95% MCP) ~ prop_food_bldg + log(n_obs),15,o_any,-2.678,"[-4.663, -0.693]",0.012,0.33,-0.608,0.016
+Primary >=10 sightings (Food-mapping bldg use),log(95% MCP) ~ n_bldg_total + log(n_obs),15,n_bldg_total,0.129,"[0.043, 0.216]",0.007,0.392,0.777,< 0.001
+Sensitivity >=5 sightings (Full-period bldg use),log(95% MCP) ~ prop_food_bldg + log(n_obs),39,o_any,-0.312,"[-2.464, 1.840]",0.770,0.097,-0.179,0.277
+Sensitivity >=5 sightings (Full-period bldg use),log(95% MCP) ~ n_bldg_total + log(n_obs),39,n_bldg_total,0.141,"[0.030, 0.251]",0.014,0.236,0.335,0.037
+Sensitivity >=5 sightings (Food-mapping bldg use),log(95% MCP) ~ prop_food_bldg + log(n_obs),18,o_any,-1.878,"[-3.496, -0.259]",0.026,0.233,-0.55,0.018
+Sensitivity >=5 sightings (Food-mapping bldg use),log(95% MCP) ~ n_bldg_total + log(n_obs),18,n_bldg_total,0.126,"[0.050, 0.201]",0.003,0.411,0.735,< 0.001

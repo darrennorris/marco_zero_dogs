@@ -1,6 +1,6 @@
 ---
 title: "Supplemental Information S2: Reproducible Multi-Scale Spatial and Statistical Analysis of Free-Roaming Dogs on an Amazonian University Campus"
-subtitle: "Supplemental Information S2 — Pipeline Version v23"
+subtitle: "Supplemental Information S2 — Pipeline Version v24"
 author: "Bruno Eduardo Prata Souza, Fernanda Michalski, Darren Norris"
 date: today
 format:
@@ -70,7 +70,7 @@ execute:
 #| label: load-pipeline-outputs
 #| include: false
 
-# Set RUN_PIPELINE <- TRUE to execute all R/01-05 scripts automatically before rendering.
+# Set RUN_PIPELINE <- TRUE to execute all R/01-06 scripts automatically before rendering.
 # Leave FALSE (default) for fast HTML & PDF rendering directly from pre-computed out_rds/*.rds.
 RUN_PIPELINE   <- FALSE
 EXPORT_FIGURES <- TRUE
@@ -93,6 +93,7 @@ load_stage_rds("02_point_process")
 load_stage_rds("03_quadrat_models")
 load_stage_rds("04_individual_rsf")
 load_stage_rds("05_building_models")
+load_stage_rds("06_individual_buildings")
 
 # Sanitize legacy cat-covariate labels in pre-computed RDS tables on the fly
 clean_s1_labels <- function(df) {
@@ -307,7 +308,7 @@ print_clean_log <- function(log_vec, strip_table_patterns = character(0)) {
 
 ## Overview
 
-This reproducible Quarto report (**Supplemental Information S2 (v23)**) accompanies our *PeerJ* manuscript and the curated submission PDF (**Supplemental Information S1**, compiled from `peerj_supplemental_analysis_v23.qmd`). Hosted live at <https://darrennorris.github.io/marco_zero_dogs/> from the open repository <https://github.com/darrennorris/marco_zero_dogs>, it renders directly from the pre-computed analysis bundles (`out_rds/01`–`05.rds`) and tabular exports (`out_csv/*.csv`) produced by `R/run_all.R`, including interactive `mapview` QA maps, complete diagnostic logs, `sessionInfo()`, and standalone 300-DPI publication figure scripts.
+This reproducible Quarto report (**Supplemental Information S2 (v24)**) accompanies our *PeerJ* manuscript and the curated submission PDF (**Supplemental Information S1**, compiled from `peerj_supplemental_analysis_v24.qmd`). Hosted live at <https://darrennorris.github.io/marco_zero_dogs/> from the open repository <https://github.com/darrennorris/marco_zero_dogs>, it renders directly from the pre-computed analysis bundles (`out_rds/01`–`05.rds`) and tabular exports (`out_csv/*.csv`) produced by `R/run_all.R`, including interactive `mapview` QA maps, complete diagnostic logs, `sessionInfo()`, and standalone 300-DPI publication figure scripts.
 
 ```{r}
 #| label: list-exported-files
@@ -1227,6 +1228,46 @@ print_clean_log(`05_building_models_console_log`, strip_table_patterns = c("Tabl
 ```
 
 
+### 5.4 Individual-Level Building Use, Fidelity, and Food-Source Generalism (Stage 6)
+
+```{r}
+#| label: stage06-tables
+#| echo: !expr knitr::is_html_output()
+#| results: asis
+if (exists("p1a_overall_tbl")) {
+  render_s1_tbl(p1a_overall_tbl, caption = "Individual-level non-parametric food-building selection (P1a; <5 m of 67 jointly matched buildings) across all sighting thresholds, benchmarks, and sexes", digits = 3, wide = TRUE)
+}
+if (exists("p1a_sex_comp_tbl")) {
+  render_s1_tbl(p1a_sex_comp_tbl, caption = "Between-sex comparison (Male vs. Female) of individual excess food-building use (P1a): Mann-Whitney U tests and 10,000-replicate stratified bootstrap 95% CIs", digits = 3, wide = TRUE)
+}
+if (exists("p1b_parsimonious_tbl")) {
+  render_s1_tbl(p1b_parsimonious_tbl, caption = "Parsimonious two-predictor individual space-use extent models (P1b) and Spearman rank correlations", digits = 3, wide = TRUE)
+}
+if (exists("opt2_overlap_tbl")) {
+  render_s1_tbl(opt2_overlap_tbl, caption = "Individual primary-building fidelity, Shannon effective number of buildings exp(H'), and cross-building overlap", digits = 3, wide = TRUE)
+}
+if (exists("opt2_comp_tbl")) {
+  render_s1_tbl(opt2_comp_tbl, caption = "Non-parametric comparisons of primary-building fidelity and building diversity (food vs. no-food primary building; Male vs. Female)", digits = 3, wide = TRUE)
+}
+if (exists("opt3_summary_tbl")) {
+  render_s1_tbl(opt3_summary_tbl, caption = "Permanent-outlet-focused vs. community-station-focused dog summary (>=2 food-building sightings)", digits = 3, wide = TRUE)
+}
+if (exists("opt3_pure_tbl")) {
+  render_s1_tbl(opt3_pure_tbl, caption = "Breakdown of food-building users into pure specialists vs. mixed generalists", digits = 1)
+}
+if (exists("opt3_comp_tbl")) {
+  render_s1_tbl(opt3_comp_tbl, caption = "Non-parametric trait comparisons between permanent-outlet-focused and community-station-focused dogs", digits = 2, wide = TRUE)
+}
+```
+
+```{r}
+#| label: report-stage-06
+#| echo: !expr knitr::is_html_output()
+if (exists("stage06_log")) {
+  cat(paste(stage06_log, collapse = "\n"), "\n")
+}
+```
+
 ::: {.content-visible when-format="pdf"}
 \clearpage
 :::
@@ -2067,41 +2108,107 @@ ggsave(
 ```{r}
 #| label: peerj-figure-2-mcp
 #| echo: !expr knitr::is_html_output()
-#| fig-width: 10
-#| fig-height: 6.5
-#| fig-cap: !expr 'fmt_fig_cap("Manuscript Figure 2: Effort-adjusted log 95% MCP diurnal ranging area versus visually estimated body mass by sex (dogs with >= 10 sightings).")'
+#| fig-width: 11.5
+#| fig-height: 5.4
+#| fig-cap: !expr 'fmt_fig_cap("Manuscript Figure 2: Individual-level food-building selection and diurnal space-use extent by sex. (A) Percentage of <5 m matched-building sightings at food-associated buildings for full-period dogs with >=5 building sightings (n = 37: 19 females, 18 males), with group means and 10,000-replicate bootstrap 95% CIs versus campus-wide matched availability (26.9%, 18/67 buildings). (B) Effort-adjusted log 95% MCP diurnal space-use area versus visually estimated body mass by sex (>=10 sightings, n = 24).")'
 # ==============================================================================
-# FIGURE 2 (Individual scale): Effort-Adjusted (log_nobs-controlled) Log 95% MCP Area vs. Body Mass by Sex (>=10 sightings)
-#
+# FIGURE 2 (Individual scale, 2-panel A|B):
+#   Panel A (P1a): Individual food-building sighting proportion by sex (n = 37)
+#   Panel B (P1b): Effort-adjusted log 95% MCP area vs. body mass by sex (n = 24)
 # ==============================================================================
-lm_fig3 <- lm(log_mcp95 ~ sex_final + peso_kg + log_nobs, data = hr_n10)
-mean_log_nobs_fig3 <- mean(hr_n10$log_nobs, na.rm = TRUE)
+set.seed(20261225)
+df_2a <- per_dog_bldg_full |>
+  dplyr::filter(n_bldg_obs >= 5L, !is.na(sex_final))
+
+sum_2a <- df_2a |>
+  dplyr::group_by(sex_final) |>
+  dplyr::group_modify(~ {
+    x <- .x$o_any[is.finite(.x$o_any)]
+    n <- length(x)
+    idx <- matrix(sample.int(n, size = n * 10000L, replace = TRUE), nrow = n, ncol = 10000L)
+    b_m <- colMeans(matrix(x[idx], nrow = n, ncol = 10000L))
+    tibble::tibble(
+      n      = n,
+      mean_o = mean(x),
+      ci_lo  = unname(stats::quantile(b_m, 0.025)),
+      ci_hi  = unname(stats::quantile(b_m, 0.975))
+    )
+  }) |>
+  dplyr::ungroup() |>
+  dplyr::mutate(x_lbl = sprintf("%s\n(n = %d)", as.character(sex_final), n))
+
+x_map_2a <- stats::setNames(sum_2a$x_lbl, as.character(sum_2a$sex_final))
+df_2a    <- df_2a  |> dplyr::mutate(x_lbl = factor(x_map_2a[as.character(sex_final)], levels = sum_2a$x_lbl))
+sum_2a   <- sum_2a |> dplyr::mutate(x_lbl = factor(x_lbl, levels = sum_2a$x_lbl))
+
+mw_2a <- suppressWarnings(stats::wilcox.test(
+  df_2a$o_any[df_2a$sex_final == "Male"],
+  df_2a$o_any[df_2a$sex_final == "Female"],
+  exact = FALSE
+))
+
+p_fig2a <- ggplot(df_2a, aes(x = x_lbl, y = o_any, color = sex_final, shape = sex_final)) +
+  geom_jitter(width = 0.14, height = 0, size = 2.6, alpha = 0.72, show.legend = FALSE) +
+  geom_hline(yintercept = pi_campus_any, linetype = "dashed", color = "grey30", linewidth = 0.75) +
+  geom_pointrange(
+    data = sum_2a,
+    aes(x = x_lbl, y = mean_o, ymin = ci_lo, ymax = ci_hi, color = sex_final),
+    inherit.aes = FALSE,
+    position = position_nudge(x = 0.24),
+    linewidth = 0.9, size = 0.75, show.legend = FALSE
+  ) +
+  annotate(
+    "text",
+    x = Inf, y = pi_campus_any + 0.035,
+    hjust = 1.03,
+    label = sprintf("Matched availability: %.1f%% (18/67 buildings)", 100 * pi_campus_any),
+    size = 3.1, color = "grey25", fontface = "italic"
+  ) +
+  scale_x_discrete() +
+  scale_y_continuous(labels = scales::percent_format(accuracy = 1), limits = c(0, 1.05), breaks = seq(0, 1, by = 0.2)) +
+  scale_color_manual(values = pal_sex, name = "Sex") +
+  scale_shape_manual(values = c("Female" = 16, "Male" = 17), name = "Sex") +
+  labs(
+    x = "Dog sex",
+    y = "Sightings < 5 m at food-associated buildings (%)",
+    subtitle = sprintf("Full period (>=5 bldg sightings; M vs. F p = %.3f)", mw_2a$p.value)
+  ) +
+  theme_peerj(base_size = 11.5) +
+  theme(plot.subtitle = element_text(size = 9.5, color = "grey30"))
+
+lm_fig2b <- lm(log_mcp95 ~ sex_final + peso_kg + log_nobs, data = hr_n10)
+mean_log_nobs_fig2b <- mean(hr_n10$log_nobs, na.rm = TRUE)
 hr_n10_adj <- hr_n10 |>
   mutate(
-    # Partial residual adjusted to mean log(sightings): fitted at mean log_nobs + model residual
-    log_mcp95_adj = predict(lm_fig3, newdata = mutate(hr_n10, log_nobs = mean_log_nobs_fig3)) + residuals(lm_fig3)
+    log_mcp95_adj = predict(lm_fig2b, newdata = mutate(hr_n10, log_nobs = mean_log_nobs_fig2b)) + residuals(lm_fig2b)
   )
 
-fig3 <- ggplot(hr_n10_adj, aes(x = peso_kg, y = log_mcp95_adj, color = sex_final, fill = sex_final, shape = sex_final)) +
+p_fig2b <- ggplot(hr_n10_adj, aes(x = peso_kg, y = log_mcp95_adj, color = sex_final, fill = sex_final, shape = sex_final)) +
   geom_smooth(method = "lm", se = TRUE, alpha = 0.16, linetype = "dashed", linewidth = 0.9) +
-  geom_point(size = 2.8, alpha = 0.9) +
+  geom_point(size = 2.6, alpha = 0.9) +
   scale_x_continuous(breaks = scales::pretty_breaks(n = 6), expand = expansion(mult = c(0.06, 0.06))) +
   scale_color_manual(values = pal_sex, name = "Sex") +
   scale_fill_manual(values = pal_sex, name = "Sex") +
   scale_shape_manual(values = c("Female" = 16, "Male" = 17), name = "Sex") +
   labs(
     x = "Visually estimated body mass (kg)",
-    y = "Effort-adjusted log 95% MCP area\n(log ha; centered at mean log sightings)"
+    y = "Effort-adjusted log 95% MCP area\n(log ha; centered at mean log sightings)",
+    subtitle = sprintf("Space-use extent (>=10 sightings, n = %d)", nrow(hr_n10_adj))
   ) +
-  theme_peerj(base_size = 12) +
-  theme(legend.position = "right")
+  theme_peerj(base_size = 11.5) +
+  theme(plot.subtitle = element_text(size = 9.5, color = "grey30"))
 
-print(fig3)
+fig2_combined <- (p_fig2a | p_fig2b) +
+  patchwork::plot_layout(guides = "collect") +
+  patchwork::plot_annotation(tag_levels = "A") &
+  theme(legend.position = "bottom")
+
+print(fig2_combined)
 
 ggsave(
   filename = file.path(fig_dir, "Figure_2.png"),
-  plot = fig3,
-  width = 10, height = 6.5, units = "in", dpi = 300, bg = "white"
+  plot = fig2_combined,
+  width = 11.5, height = 5.4, units = "in", dpi = 300, bg = "white"
 )
 ```
 
