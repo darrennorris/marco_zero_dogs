@@ -79,4 +79,4 @@ run_pipeline(stages = c(3, 4, 5))
 source("R/05_building_models.R")
 ```
 
-(Stage 1, R/01_data_and_spatial.R, requires the unshared raw monitoring files and is skipped during public reproduction.)
+(Stage 1, R/01_data_and_spatial.R, just tidies raw monitoring files and is skipped in the repo.)

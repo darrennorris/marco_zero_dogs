@@ -33,3 +33,8 @@ run_pipeline <- function(stages = 1:5) {
 if (sys.nframe() == 0L || identical(getOption("run_all_auto", TRUE), TRUE)) {
   run_pipeline(stages = 1:5)
 }
+
+# Render curated Supplemental Information S1 PDF (PeerJ submission):
+#   quarto render peerj_supplemental_analysis_v23.qmd --to pdf
+# Render full Supplemental Information S2 HTML (GitHub Pages):
+#   quarto render peerj_supplemental_analysis_git.qmd --to html

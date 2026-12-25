@@ -1,6 +1,6 @@
 ---
 title: "Supplemental Information S2: Reproducible Multi-Scale Spatial and Statistical Analysis of Free-Roaming Dogs on an Amazonian University Campus"
-subtitle: "Supplemental Information S2 — Pipeline Version v22"
+subtitle: "Supplemental Information S2 — Pipeline Version v23"
 author: "Bruno Eduardo Prata Souza, Fernanda Michalski, Darren Norris"
 date: today
 format:
@@ -307,7 +307,7 @@ print_clean_log <- function(log_vec, strip_table_patterns = character(0)) {
 
 ## Overview
 
-This reproducible Quarto report (**Supplemental Information S2 (v22)**) accompanies our *PeerJ* manuscript and the curated submission PDF (**Supplemental Information S1**, compiled from `peerj_supplemental_analysis_v22.qmd`). Hosted live at <https://darrennorris.github.io/marco_zero_dogs/> from the open repository <https://github.com/darrennorris/marco_zero_dogs>, it renders directly from the pre-computed analysis bundles (`out_rds/01`–`05.rds`) and tabular exports (`out_csv/*.csv`) produced by `R/run_all.R`, including interactive `mapview` QA maps, complete diagnostic logs, `sessionInfo()`, and standalone 300-DPI publication figure scripts.
+This reproducible Quarto report (**Supplemental Information S2 (v23)**) accompanies our *PeerJ* manuscript and the curated submission PDF (**Supplemental Information S1**, compiled from `peerj_supplemental_analysis_v23.qmd`). Hosted live at <https://darrennorris.github.io/marco_zero_dogs/> from the open repository <https://github.com/darrennorris/marco_zero_dogs>, it renders directly from the pre-computed analysis bundles (`out_rds/01`–`05.rds`) and tabular exports (`out_csv/*.csv`) produced by `R/run_all.R`, including interactive `mapview` QA maps, complete diagnostic logs, `sessionInfo()`, and standalone 300-DPI publication figure scripts.
 
 ```{r}
 #| label: list-exported-files

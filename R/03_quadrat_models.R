@@ -386,7 +386,7 @@ nb_survey_nocat  <- glmmTMB(nb_formula_nocat, family = nbinom2, data = model_dat
 nb_survey_fwdens <- if (has_footways) glmmTMB(nb_formula_fwdens, family = nbinom2, data = model_data_survey) else NULL
 
 # Individual-weighted relative use Tweedie sensitivity checks (exact 1.0 sum per dog across all 56 quadrats)
-# Cat-free primary environmental check + cat-adjusted co-occurrence sensitivity (Major Comment 3)
+# Cat-free primary environmental check + cat-adjusted co-occurrence sensitivity
 tw_survey_res_nocat <- tryCatch(
   glmmTMB(update(nb_formula_nocat, residency_dog ~ .), family = tweedie(link = "log"), data = model_data_survey),
   error = function(e) { message("Cat-free Tweedie residency model failed: ", e$message); NULL }
@@ -396,7 +396,7 @@ tw_survey_res <- tryCatch(
   error = function(e) { message("Tweedie residency model failed: ", e$message); NULL }
 )
 if (!is.null(tw_survey_res_nocat)) {
-  cat(sprintf("\n--- Primary Survey Individual-Weighted Relative Use Tweedie (dog-only) (n = %d, Major Comment 3) ---\n", nrow(model_data_survey)))
+  cat(sprintf("\n--- Primary Survey Individual-Weighted Relative Use Tweedie (dog-only) (n = %d) ---\n", nrow(model_data_survey)))
   print(broom.mixed::tidy(tw_survey_res_nocat, effects = "fixed", exponentiate = TRUE, conf.int = TRUE) |>
     filter(term != "(Intercept)") |>
     transmute(Term = term, IRR = round(estimate, 3), CI_95 = sprintf("[%.3f, %.3f]", conf.low, conf.high), p = signif(p.value, 3)))
@@ -679,7 +679,7 @@ knitr::kable(split_quad_tbl, caption = "Disaggregated Quadrat Models (Primary Su
 
 # --- Chunk: peer-review-v15-sensitivities ---
 # ---------------------------------------------------------------------------
-# (A) Major Comment 1: Zone-Level Survey Effort Proxy (Available Data Without GPS Tracklogs)
+# (A) Zone-Level Survey Effort Proxy (Available Data Without GPS Tracklogs)
 # ---------------------------------------------------------------------------
 # Assign each quadrat to its dominant monitoring zone (Zone 1 vs. Zone 2) from zonas_bruno.gpkg,
 # compute zone-level observation hours/ha and km/ha during the food-mapping window (where 0 sessions
@@ -722,7 +722,7 @@ if (exists("zonas") && nrow(zonas) >= 2) {
       km_per_ha    = eff_km / zone_area_ha
     )
 
-  cat("--- Major Comment 1: Food-Mapping Window Zone-Level Effort Density Proxy ---\n")
+  cat("--- Food-Mapping Window Zone-Level Effort Density Proxy ---\n")
   print(zone_eff_tbl |> dplyr::select(zone_label, zone_area_ha, sessions, eff_hours, hours_per_ha, eff_km, km_per_ha))
 
   model_data_survey_zeff <- model_data_survey |>
@@ -787,11 +787,11 @@ if (exists("zonas") && nrow(zonas) >= 2) {
   run_dharma_diag(nb_surv_nocat_zone,   model_data_survey_zeff, "Sec 5.4.2 Zone Fixed Effect (dog-only)")
   run_dharma_diag(nb_surv_nocat_effoff, model_data_survey_zeff, "Sec 5.4.2 Zone Effort-Density Offset (dog-only)")
   run_dharma_diag(nb_surv_cats_zone,    model_data_survey_zeff, "Sec 5.4.2 Zone Fixed Effect (with cat-count covariate)")
-  knitr::kable(zeff_tbl, caption = "Table S3. Standardized route-effort and zone-level survey effort sensitivity checks (Food-Mapping Window; Major Comment 1)")
+  knitr::kable(zeff_tbl, caption = "Table S3. Standardized route-effort and zone-level survey effort sensitivity checks (Food-Mapping Window)")
 }
 
 # ---------------------------------------------------------------------------
-# (B) Major Comment 2: Temporal Reliability Sensitivity (Excluding Single-Survey Daily Stations)
+# (B) Temporal Reliability Sensitivity (Excluding Single-Survey Daily Stations)
 # ---------------------------------------------------------------------------
 # Compare primary all-daily hubs (n = 21: 6 permanent + 15 daily community) against:
 #   (i)  Repeated-survey daily hubs (n = 13: 6 permanent + 7 community stations with >=2 surveys)
@@ -804,7 +804,7 @@ daily_multi_sf  <- bind_rows(human_sf, to_utm_sf(feeders_daily_multi))
 daily_strict_sf <- bind_rows(human_sf, to_utm_sf(feeders_daily_strict))
 
 cat(sprintf(
-  "\n--- Major Comment 2: Daily Food Station Reliability Subsets ---\nAll daily hubs: n = %d | Repeated-survey daily (>=2 surveys + permanent): n = %d | Strictly persistent daily (all surveys daily + permanent): n = %d\n",
+  "\n--- Daily Food Station Reliability Subsets ---\nAll daily hubs: n = %d | Repeated-survey daily (>=2 surveys + permanent): n = %d | Strictly persistent daily (all surveys daily + permanent): n = %d\n",
   nrow(daily_food_sf), nrow(daily_multi_sf), nrow(daily_strict_sf)
 ))
 
@@ -864,10 +864,10 @@ run_dharma_diag(nb_rel_multi_nocat,  model_data_survey_rel, "Sec 5.4.2 Repeated-
 run_dharma_diag(nb_rel_strict_nocat, model_data_survey_rel, "Sec 5.4.2 Strictly Persistent Daily Hubs (dog-only)")
 run_dharma_diag(nb_rel_multi_cats,   model_data_survey_rel, "Sec 5.4.2 Repeated-Survey Daily Hubs (with cat-count covariate)")
 run_dharma_diag(nb_rel_strict_cats,  model_data_survey_rel, "Sec 5.4.2 Strictly Persistent Daily Hubs (with cat-count covariate)")
-knitr::kable(rel_tbl, caption = "Table S4. Temporal reliability sensitivity: excluding single-survey daily community stations (Food-Mapping Window, all quadrats; Major Comment 2)")
+knitr::kable(rel_tbl, caption = "Table S4. Temporal reliability sensitivity: excluding single-survey daily community stations (Food-Mapping Window, all quadrats)")
 
 # ---------------------------------------------------------------------------
-# (C) Major Comment 3: Building-Adjacency Diagnostic for Mapped Food Stations
+# (C) Building-Adjacency Diagnostic for Mapped Food Stations
 # ---------------------------------------------------------------------------
 if (!is.null(buildings_utm) && nrow(buildings_utm) > 0) {
   check_bldg_adj <- function(sf_obj, label) {
@@ -890,7 +890,7 @@ if (!is.null(buildings_utm) && nrow(buildings_utm) > 0) {
     check_bldg_adj(feeders_deact_sf,  "Inactive stations (n=9)"),
     if (exists("water_active_sf") && !is.null(water_active_sf) && nrow(water_active_sf) > 0) check_bldg_adj(water_active_sf, sprintf("Active water stations (n=%d)", nrow(water_active_sf))) else NULL
   )
-  knitr::kable(bldg_adj_tbl, caption = "Table S5. Exact distance of mapped food and water stations to campus building polygons (building-adjacency diagnostic; Major Comment 3)")
+  knitr::kable(bldg_adj_tbl, caption = "Table S5. Exact vector Euclidean distance (sf::st_distance()) of mapped food and water stations to campus building polygons (building-adjacency diagnostic)")
 }
 
 if (!is.null(buildings_utm) && nrow(buildings_utm) > 0) {
@@ -907,7 +907,7 @@ if (!is.null(buildings_utm) && nrow(buildings_utm) > 0) {
     print(broom.mixed::tidy(nb_offbldg, effects = "fixed", conf.int = TRUE, exponentiate = TRUE))
   } else {
     cat(sprintf(
-      "\nBuilding-adjacency diagnostic (Major Comment 3): Only %d of %d daily food stations sit >5 m from campus building polygons (%d at 0 m), confirming structural co-location that precludes a standalone off-building food-only sensitivity model without experimental manipulation.\n",
+      "\nBuilding-adjacency diagnostic: Only %d of %d daily food stations sit >5 m from campus building polygons (%d at 0 m), confirming structural co-location that precludes a standalone off-building food-only sensitivity model without experimental manipulation.\n",
       sum(d_daily_bldg > 5.0), nrow(daily_food_sf), sum(d_daily_bldg <= 0.01)
     ))
   }
@@ -982,7 +982,7 @@ knitr::kable(
 )
 
 # --- Chunk: quadrat-peer-review-v21-checks ---
-# (1) Raw Mean & SD of standardized quadrat predictors (Minor Comment 4)
+# (1) Raw Mean & SD of standardized quadrat predictors
 quad_raw_cols <- c(
   "prov_intensity_kde"  = "Provisioning intensity KDE (bowl-days/mo/m^2)",
   "dist_daily_food_m"   = "Distance to combined daily food (m)",
@@ -1071,7 +1071,7 @@ model_long <- model_data |>
   pivot_longer(cols = c(ind_dog_female, ind_dog_male), names_to = "sex", values_to = "ind_dog_sex") |>
   mutate(sex_num = ifelse(sex == "ind_dog_male", 0.5, -0.5))
 
-# Add MEM1-MEM3 spatial filtering to Full-Period Sex-Stratified GLMM (Major Comment 3)
+# Add MEM1-MEM3 spatial filtering to Full-Period Sex-Stratified GLMM
 glmm_sex_formula <- if (use_local_gis && has_footways) {
   ind_dog_sex ~ sex_num * (prov_intensity_z + dist_daily_z + dist_buildings_z) +
     dist_interm_z + dist_deact_z + ind_cats_z + walkway_cov_prop_z +

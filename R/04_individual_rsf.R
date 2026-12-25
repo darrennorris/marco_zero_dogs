@@ -51,7 +51,7 @@ build_mcp_dataset <- function(coords_df, min_obs = 5) {
     poly50 <- st_convex_hull(st_multipoint(as.matrix(d[ord[seq_len(k50)], c("utm_x", "utm_y")]))) |> st_sfc(crs = target_crs)
     cent_pt <- st_sfc(st_point(c(cx0, cy0)), crs = target_crs)
     cent_in_win <- length(st_intersects(cent_pt, study_poly)[[1]]) > 0
-    # Use inside-window spatial medoid for RDH extraction (Major Comment 4: avoids 0.0 NA artifact for wide-ranging dogs)
+    # Use inside-window spatial medoid for RDH extraction
     med_xy <- compute_medoid_xy(d$utm_x, d$utm_y)
     med_pt <- st_sfc(st_point(c(med_xy["x"], med_xy["y"])), crs = target_crs)
 
@@ -160,7 +160,7 @@ cat(sprintf(
   nrow(hr_survey_n5), sum(hr_survey_n5$sex_final == "Male", na.rm = TRUE), sum(hr_survey_n5$sex_final == "Female", na.rm = TRUE),
   signif(shapiro.test(residuals(lm_rdh_survey_n5))$p.value, 3), max(cooks.distance(lm_rdh_survey_n5))
 ))
-# Major Comment 4a: Leave-one-out check for highest Cook's D dog in lm_rdh_survey_n5 & Gamma-log GLM check for primary >=10 MCP
+# Leave-one-out check for highest Cook's D dog in lm_rdh_survey_n5 & Gamma-log GLM check for primary >=10 MCP
 cd_surv <- cooks.distance(lm_rdh_survey_n5)
 idx_max_cd <- which.max(cd_surv)
 lm_rdh_survey_n5_loo <- lm(log_mcp95 ~ sex_final + peso_z + log_nobs + cent_prov_intensity_z + food_disp_k3_z, data = hr_survey_n5[-idx_max_cd, ])
@@ -172,12 +172,22 @@ cat(sprintf(
 print(broom::tidy(lm_rdh_survey_n5_loo, conf.int = TRUE))
 glm_gamma_n10 <- tryCatch(glm(mcp95_ha ~ sex_final + peso_z + log_nobs, family = Gamma(link = "log"), data = hr_n10), error = function(e) NULL)
 glm_gamma_rdh_n10 <- tryCatch(glm(mcp95_ha ~ sex_final + peso_z + log_nobs + cent_prov_intensity_z + food_disp_k3_z, family = Gamma(link = "log"), data = hr_n10), error = function(e) NULL)
+gamma_mcp_tbl <- NULL
 if (!is.null(glm_gamma_n10) && !is.null(glm_gamma_rdh_n10)) {
+  gamma_mcp_tbl <- bind_rows(
+    broom::tidy(glm_gamma_n10, conf.int = TRUE) |> mutate(Model = "Gamma(log) Base >=10 (n = 24)"),
+    broom::tidy(glm_gamma_rdh_n10, conf.int = TRUE) |> mutate(Model = "Gamma(log) + Exploratory RDH >=10 (n = 24)")
+  ) |>
+    filter(term != "(Intercept)") |>
+    transmute(
+      Model,
+      Term = term,
+      Estimate = round(estimate, 3),
+      CI_95 = sprintf("[%.3f, %.3f]", conf.low, conf.high),
+      p = round(p.value, 3)
+    )
   cat("Gamma(log) GLM robustness check on primary >=10 MCP (addresses Shapiro-Wilk p = 0.031 in base OLS):\n")
-  print(bind_rows(
-    broom::tidy(glm_gamma_n10, conf.int = TRUE) |> mutate(Model = "Gamma(log) Base >=10"),
-    broom::tidy(glm_gamma_rdh_n10, conf.int = TRUE) |> mutate(Model = "Gamma(log) + RDH >=10")
-  ) |> filter(term != "(Intercept)") |> dplyr::select(Model, term, estimate, conf.low, conf.high, p.value))
+  print(gamma_mcp_tbl)
 }
 
 modelsummary(
@@ -437,7 +447,7 @@ cat(sprintf(
   attr(rsf_survey_df, "n_period_poly_fallback"), n_distinct(rsf_survey_df$Nome_clean)
 ))
 
-# Sensitivity check (Minor Comment 5): ALL survey-window dogs with >=3 survey sightings regardless of full-period count
+# Sensitivity check: ALL survey-window dogs with >=3 survey sightings regardless of full-period count
 survey_ge3_ids <- dogs_sf_survey |>
   st_drop_geometry() |>
   count(Nome_clean, name = "n_surv") |>
@@ -481,7 +491,7 @@ print(performance::check_collinearity(glm(as.formula(paste0("used ~ ", rsf_rhs))
 rsf_clogit_full       <- survival::clogit(rsf_formula_primary, data = rsf_full_df, method = "efron")
 rsf_clogit_survey      <- survival::clogit(rsf_formula_primary, data = rsf_survey_df, method = "efron")
 rsf_clogit_survey_ge3  <- survival::clogit(rsf_formula_primary, data = rsf_survey_ge3_df, method = "efron")
-cat("\n--- Sensitivity RSF: ALL Survey-Window Dogs with >=3 Survey Sightings (Minor Comment 5) ---\n")
+cat("\n--- Sensitivity RSF: ALL Survey-Window Dogs with >=3 Survey Sightings ---\n")
 print(broom::tidy(rsf_clogit_survey_ge3, exponentiate = TRUE, conf.int = TRUE) |>
   transmute(Term = term, RSS = round(estimate, 3), CI_95 = sprintf("[%.3f, %.3f]", conf.low, conf.high), p = signif(p.value, 3)))
 rsf_clogit_full_prov  <- survival::clogit(used ~ prov_intensity_z + strata(Nome_clean) + cluster(Nome_clean), data = rsf_full_df, method = "efron")
@@ -657,7 +667,7 @@ if (has_footways && exists("rsf_corr_full_df") && exists("rsf_corr_survey_df")) 
 
 # --- Chunk: rsf-peer-review-v21-checks ---
 if (has_footways && exists("rsf_corr_full_df") && exists("rsf_corr_survey_df")) {
-  # (1) Raw Mean & SD of standardized RSF predictors across primary corridor domains (Minor Comment 4)
+  # (1) Raw Mean & SD of standardized RSF predictors across primary corridor domains
   rsf_raw_cols <- c(
     "dist_buildings_m"   = "Distance to campus buildings (m)",
     "dist_daily_food_m"  = "Distance to daily food sources (m)",
@@ -677,12 +687,12 @@ if (has_footways && exists("rsf_corr_full_df") && exists("rsf_corr_survey_df")) 
   )
   knitr::kable(rsf_scale_tbl, caption = "Table S12C. Raw mean and SD (1-SD standardization unit) of primary survey-strip space-use predictors") |> print()
 
-  # (2) Omit prov_intensity_z check (Major Comment 2c: test whether negative KDE slope suppresses prox_daily_z / prox_interm_z)
+  # (2) Omit prov_intensity_z check
   f_no_kde <- used ~ prox_daily_z + prox_interm_z + prox_deact_z + prox_buildings_z + strata(Nome_clean) + cluster(Nome_clean)
   m_nokde_full <- survival::clogit(f_no_kde, data = rsf_corr_full_df, method = "efron")
   m_nokde_surv <- survival::clogit(f_no_kde, data = rsf_corr_survey_df, method = "efron")
 
-  # (3) Inverse-observation-weighted clogit (Major Comment 4b: equal weight per dog despite 2-61 sighting range)
+  # (3) Inverse-observation-weighted clogit
   add_inv_w <- function(df) {
     n_by_dog <- df |> filter(used == 1L) |> count(Nome_clean, name = "n_dog_obs")
     df |> left_join(n_by_dog, by = "Nome_clean") |> mutate(w_inv = 1 / n_dog_obs)
@@ -701,7 +711,7 @@ if (has_footways && exists("rsf_corr_full_df") && exists("rsf_corr_survey_df")) 
   ) |> dplyr::select(Check, everything())
   # Rendered as formatted LaTeX/HTML table in stage04-tables
 
-  # (4) Exact vector sf::st_distance() building-distance diagnostic on inside-window dog sightings (Major Comment 4b)
+  # (4) Exact vector sf::st_distance() building-distance diagnostic on inside-window dog sightings
   if (!is.null(buildings_utm) && nrow(buildings_utm) > 0 && exists("sightings_campus")) {
     dogs_in_win_vec <- sightings_campus |> filter(espécie == "Canis familiaris")
     d_vec_bldg <- as.numeric(apply(st_distance(dogs_in_win_vec, buildings_utm), 1, min))
@@ -712,7 +722,7 @@ if (has_footways && exists("rsf_corr_full_df") && exists("rsf_corr_survey_df")) 
     ))
   }
 
-  # (5) Static-only Full-Period RSF (Major Comment 1: permanent campus outlets + buildings only, verified across all 39 months)
+  # (5) Static-only Full-Period RSF
   rsf_corr_full_static_m <- survival::clogit(
     used ~ prox_human_food_z + prox_buildings_z + strata(Nome_clean) + cluster(Nome_clean),
     data = rsf_corr_full_df, method = "efron"

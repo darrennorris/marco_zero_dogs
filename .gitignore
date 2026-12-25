@@ -12,3 +12,10 @@ _site/
 .httr-oauth
 .DS_Store
 .quarto
+/.quarto/
+**/*.quarto_ipynb
+Monitoramento_23a26_20261214.xlsx
+individuos_20261214.xlsx
+marco_zero_2026_31982.gpkg
+marco_zero_dedup_routes_by_zone_31982.gpkg
+zonas_bruno.gpkg

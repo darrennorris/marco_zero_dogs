@@ -849,7 +849,7 @@ if (exists("predios_classified") && !is.null(predios_classified) && nrow(predios
     caption = "Building-level Tweedie model fit and DHARMa residual diagnostics (uniformity, dispersion, and Moran's I spatial autocorrelation)"
   ))
 
-  # --- Expanded Building-Scale Sensitivity Checks (Major Comment 2) ---
+  # --- Expanded Building-Scale Sensitivity Checks ---
   prep_bldg_sens_df <- function(bc_df) {
     bc_df |>
       mutate(

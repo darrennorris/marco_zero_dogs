@@ -1,0 +1,9 @@
+Model,Term,Estimate,CI_95,p
+Gamma(log) Base >=10 (n = 24),sex_finalMale,0.219,"[-0.416, 0.855]",0.505
+Gamma(log) Base >=10 (n = 24),peso_z,0.266,"[-0.050, 0.614]",0.124
+Gamma(log) Base >=10 (n = 24),log_nobs,0.054,"[-0.486, 0.603]",0.837
+Gamma(log) + Exploratory RDH >=10 (n = 24),sex_finalMale,0.356,"[-0.346, 1.059]",0.318
+Gamma(log) + Exploratory RDH >=10 (n = 24),peso_z,0.138,"[-0.222, 0.533]",0.512
+Gamma(log) + Exploratory RDH >=10 (n = 24),log_nobs,0.102,"[-0.489, 0.684]",0.733
+Gamma(log) + Exploratory RDH >=10 (n = 24),cent_prov_intensity_z,0.172,"[-0.206, 0.621]",0.395
+Gamma(log) + Exploratory RDH >=10 (n = 24),food_disp_k3_z,0.367,"[-0.079, 0.865]",0.103

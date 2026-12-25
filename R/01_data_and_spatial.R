@@ -391,7 +391,7 @@ station_summary <- bind_rows(feeders_stations, water_stations, human_food_statio
   )
 knitr::kable(station_summary, caption = "Aggregated unique resource stations with bowl multiplicity and provisioning intensity (bowl-days/month)")
 
-# Major Comment 2: Concise supplementary table of survey counts and frequency classifications per resource category
+# Concise supplementary table of survey counts and frequency classifications per resource category
 survey_coverage_tbl <- bind_rows(feeders_stations, water_stations, human_food_stations) |>
   group_by(recurso_clean, status_class) |>
   summarise(
@@ -407,10 +407,10 @@ survey_coverage_tbl <- bind_rows(feeders_stations, water_stations, human_food_st
   )
 knitr::kable(
   survey_coverage_tbl,
-  caption = "Table S1. Survey-frequency coverage and temporal persistence across mapped campus food and water resource categories (Major Comment 2)"
+  caption = "Table S1. Survey-frequency coverage and temporal persistence across mapped campus food and water resource categories"
 )
 
-# Transparent survey-frequency and Desconhecido-coordinate summary (Minor Comment 3)
+# Transparent survey-frequency and Desconhecido-coordinate summary
 desc_food_rows <- pontos_raw |> filter(recurso_clean %in% c("Alimentação", "Humano"), frequencia_clean == "Desconhecido")
 cat(sprintf(
   "Resource survey coverage: n_surveys per unique retained community food station (n = %d) median = %.1f (IQR = %.1f-%.1f, range = %d-%d). Excluded unknown-frequency ('Desconhecido') food records: %d rows (%d unique coordinates) plus singleton monthly ('Mensalmente') records (n = 1 food, n = 1 water). Note: status_class = 'Daily' assigns stations with max_days_per_month >= 30 across surveys (explaining Mean_Days_Mo = 27.4 < 30.0 where some daily stations were weekly on other survey dates).
@@ -443,7 +443,7 @@ if (n_date_typo_2023 > 0) {
   esforco <- esforco |>
     mutate(data_clean = if_else(data_clean == as.Date("2023-01-23"), food_win_end, data_clean))
   cat(sprintf(
-    "Effort date-typo correction (Minor Comment 2): recoded %d esforco_amostral rows from 2023-01-23 to 2026-01-23 (matching 2026-01-23 sightings; effort span now aligns with Registros starting 2023-08-28).
+    "Effort date-typo correction: recoded %d esforco_amostral rows from 2023-01-23 to 2026-01-23 (matching 2026-01-23 sightings; effort span now aligns with Registros starting 2023-08-28).
 ",
     n_date_typo_2023
   ))
@@ -481,7 +481,7 @@ cat(sprintf(
 ))
 cat("Note: esforco_amostral distances reflect single-observer tracks and do not include simultaneous multi-observer walkway coverage; standardized per-session team route effort is quantified via campus survey-route length x standardized survey dates.\n")
 
-# Major Comment 1: Zone-level survey effort summary during the food-mapping window (Oct 15, 2024 - Jan 23, 2026)
+# Zone-level survey effort summary during the food-mapping window (Oct 15, 2024 - Jan 23, 2026)
 esforco_survey_zone <- esforco |>
   filter(data_clean >= food_win_start & data_clean <= food_win_end) |>
   mutate(zona_clean = ifelse(is.na(zona) | str_trim(as.character(zona)) == "", "Missing", str_trim(as.character(zona)))) |>
@@ -497,14 +497,14 @@ esforco_survey_zone <- esforco |>
   )
 knitr::kable(
   esforco_survey_zone,
-  caption = "Table S2. Zone-level survey effort during the food-mapping window (Oct 15, 2024 - Jan 23, 2026; Major Comment 1)"
+  caption = "Table S2. Zone-level survey effort during the food-mapping window (Oct 15, 2024 - Jan 23, 2026)"
 )
 cat(sprintf(
   "Resource survey date span (pontos_raw): %s to %s (n = %d dated records out of %d total rows; %d undated Humano rows)\n",
   min(pontos_raw$date_clean, na.rm = TRUE), max(pontos_raw$date_clean, na.rm = TRUE),
   sum(!is.na(pontos_raw$date_clean)), nrow(pontos_raw), sum(is.na(pontos_raw$date_clean))
 ))
-cat("Cataloged cat age classes (Filhote kittens excluded in v8):\n")
+cat("Cataloged cat age classes (juveniles excluded):\n")
 print(table(animais_all$estagio_clean[animais_all$espécie == "Felis catus"], useNA = "ifany"))
 
 # --- Chunk: effort-bias-observers-time ---
@@ -845,7 +845,7 @@ human_sf          <- to_utm_sf(human_food_stations)
 daily_food_sf      <- bind_rows(human_sf, feeders_daily_sf)
 all_active_food_sf <- bind_rows(human_sf, feeders_active_sf)
 
-# Reproducible GIS setup (Major Comment 1): no external marco_zero_rasters/*.tif required!
+# Reproducible GIS setup: no external marco_zero_rasters/*.tif required!
 # Study polygon comes from zonas_bruno.gpkg; building distances are computed directly from the building
 # polygon layer in marco_zero_2026_31982.gpkg (coding building interiors as 0 m via sf::st_distance()).
 has_zonas <- file.exists("zonas_bruno.gpkg")
@@ -1053,17 +1053,21 @@ if (use_local_gis) {
       )
     ctx_tbl <- bind_rows(ctx_tbl, water_row)
   }
-  knitr::kable(ctx_tbl, caption = "Spatial context check: distance to campus buildings and footways across active vs. inactive food and water stations")
+  knitr::kable(ctx_tbl, caption = "Spatial context check: distance to campus buildings and footways across active vs. inactive food and water stations (5 m raster distance surface)")
 
   # Inventory of the 15 daily community feeding stations (verifying B. Física 55.8 and n = 12 single-bowl daily feeders)
   daily_comm_inv <- feeders_daily_sf |>
     st_drop_geometry() |>
     dplyr::select(any_of(c("predio", "n_surveys", "total_records", "mean_bowls_per_survey", "mean_days_per_month", "provisioning_intensity"))) |>
     arrange(desc(provisioning_intensity))
+  n_single_all <- sum(abs(daily_comm_inv$mean_bowls_per_survey - 1.0) < 1e-6, na.rm = TRUE)
+  n_single_30  <- sum(abs(daily_comm_inv$mean_bowls_per_survey - 1.0) < 1e-6 & abs(daily_comm_inv$provisioning_intensity - 30.0) < 1e-6, na.rm = TRUE)
   cat(sprintf(
-    "Daily community feeding stations (n = %d): %d single-bowl (mean_bowls_per_survey == 1.00, provisioning_intensity == 30.0); max provisioning_intensity = %.1f\n",
+    "Daily community feeding stations (n = %d): %d single-bowl stations overall (%d at provisioning_intensity == 30.0, %d with lower active days/month); max provisioning_intensity = %.1f\n",
     nrow(daily_comm_inv),
-    sum(abs(daily_comm_inv$mean_bowls_per_survey - 1.0) < 1e-6, na.rm = TRUE),
+    n_single_all,
+    n_single_30,
+    n_single_all - n_single_30,
     max(daily_comm_inv$provisioning_intensity, na.rm = TRUE)
   ))
   knitr::kable(daily_comm_inv, caption = "Table S1B. Station-level inventory of all 15 daily community feeding stations (mean bowls/visit, active days/month, and provisioning intensity)") |> print()
@@ -1312,7 +1316,7 @@ dogs_multi <- dogs_exact |>
   ungroup() |>
   mutate(utm_x_c = utm_x - mean(utm_x), utm_y_c = utm_y - mean(utm_y))
 
-# Individual-level sex breakdown of all unique inside-window non-juvenile dogs (Minor Comment 3)
+# Individual-level sex breakdown of all unique inside-window non-juvenile dogs
 unique_dog_sex_tbl <- dogs_exact |>
   group_by(Nome_clean) |>
   summarise(
@@ -1339,7 +1343,7 @@ cat("Centered Easting ICC:
 cat("Centered Northing ICC:
 "); print(performance::icc(m_icc_y))
 
-# Sensitivity ICC: >=7-day thinned sightings & monthly-first sightings (Minor Comment 5)
+# Sensitivity ICC: >=7-day thinned sightings & monthly-first sightings
 thin_ge_days <- function(df, min_gap_days = 7) {
   df <- df |> arrange(Nome_clean, date_clean)
   keep <- rep(FALSE, nrow(df))

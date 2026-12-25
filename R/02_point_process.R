@@ -34,7 +34,7 @@ compute_medoid_xy <- function(x, y) {
   c(x = x[idx], y = y[idx])
 }
 
-# Individual spatial-medoid Clark-Evans test (Major Comment 4: retains 100% of inside-window individuals)
+# Individual spatial-medoid Clark-Evans test
 centroids_by_sp <- sightings_campus |>
   mutate(utm_x = st_coordinates(geometry)[, 1], utm_y = st_coordinates(geometry)[, 2]) |>
   st_drop_geometry() |>
@@ -52,7 +52,7 @@ ce_centroids <- imap_dfr(split(centroids_by_sp, centroids_by_sp$espécie), funct
   ce <- clarkevans.test(sp_ppp, correction = "cdf")
   tibble(
     Species = sp_name,
-    Centroids_In_Window = npoints(sp_ppp),
+    Medoids_In_Window = npoints(sp_ppp),
     Mean_NN_m = round(mean(nndist(sp_ppp)), 2),
     Clark_Evans_R = round(as.numeric(ce$statistic), 3),
     p_value = ifelse(ce$p.value < 0.001, "< 0.001", as.character(signif(ce$p.value, 3)))
