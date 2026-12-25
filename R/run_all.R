@@ -1,5 +1,5 @@
 # ==============================================================================
-# R/run_all.R — Master Reproducible Pipeline Driver (v24)
+# R/run_all.R — Master Reproducible Pipeline Driver (v25)
 # ==============================================================================
 # Usage:
 #   source("R/run_all.R")                  # Run all 6 stages from scratch
@@ -36,6 +36,6 @@ if (sys.nframe() == 0L || identical(getOption("run_all_auto", TRUE), TRUE)) {
 }
 
 # Render curated Supplemental Information S1 PDF (PeerJ submission):
-#   quarto render peerj_supplemental_analysis_v24.qmd --to pdf
+#   quarto render peerj_supplemental_analysis_v25.qmd --to pdf
 # Render full Supplemental Information S2 HTML (GitHub Pages):
 #   quarto render peerj_supplemental_analysis_git.qmd --to html

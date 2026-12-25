@@ -762,15 +762,8 @@ build_fig2_two_panel <- function(per_dog_df, out_png, min_obs = 5L, period_subti
   fig_comb
 }
 
-# Primary Manuscript Figure 2 (Panel A = full-period n = 37; Panel B = full-period n = 24)
-fig2_main <- build_fig2_two_panel(
-  ind_bldg_full$per_dog,
-  file.path(fig_dir, "Figure_2.png"),
-  min_obs = 5L,
-  period_subtitle = "Full period (2023-2026)"
-)
-
 # Supplemental S1 companion: Aligned food-mapping window (n = 15)
+# (Main-text Figure_2.png is exported centrally in Section 6 of the Quarto reports.)
 fig_s9_aligned <- build_fig2_two_panel(
   ind_bldg_survey$per_dog,
   file.path(fig_dir, "Figure_S9_P1a_aligned_window.png"),
@@ -799,7 +792,7 @@ stage6_meta <- tibble::tibble(
 
 stage06_log <- capture.output({
   cat("==============================================================================\n")
-  cat("STAGE 06: INDIVIDUAL-LEVEL BUILDING USE, FIDELITY & SPECIALIZATION (v24)\n")
+  cat("STAGE 06: INDIVIDUAL-LEVEL BUILDING USE, FIDELITY & SPECIALIZATION (v25)\n")
   cat("==============================================================================\n")
   cat(sprintf("Matched building pool: n = %d (%d any food [%.1f%%], %d community [%.1f%%], %d permanent [%.1f%%])\n",
               n_matched_bldgs,
@@ -812,7 +805,7 @@ stage06_log <- capture.output({
   cat(sprintf("Full period   < 5 m matched sightings: %d / %d (%.1f%%) across %d unique dogs\n",
               ind_bldg_full$n_lt5_obs, ind_bldg_full$n_total_obs, ind_bldg_full$pct_lt5_obs,
               nrow(per_dog_bldg_full)))
-  cat("\nSaved figures/Figure_2.png and figures/Figure_S9_P1a_aligned_window.png\n")
+  cat("\nSaved figures/Figure_S9_P1a_aligned_window.png (main-text Figure_2.png exported in Section 6)\n")
 })
 cat(paste(stage06_log, collapse = "\n"), "\n")
 

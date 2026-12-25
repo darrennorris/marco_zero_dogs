@@ -36,7 +36,7 @@ marco_zero_dogs/
 ├── out_rds/                           # Analysis-ready stage bundles (01_data_and_spatial.rds – 06_individual_buildings.rds)
 ├── out_csv/                           # Machine-readable tabular model outputs and diagnostics (243 CSV files)
 ├── figures/                           # Exported 300-DPI publication and supplemental PNG figures
-├── peerj_supplemental_analysis_v24.qmd # Curated Supplemental Information S1 PDF (PeerJ submission)
+├── peerj_supplemental_analysis_v25.qmd # Curated Supplemental Information S1 PDF (PeerJ submission)
 ├── peerj_supplemental_analysis_git.qmd # Full Supplemental Information S2 HTML (GitHub Pages)
 ├── _quarto.yml                        # Quarto HTML output configuration for GitHub Pages
 ├── .github/workflows/publish.yml      # GitHub Actions workflow auto-rendering index.html to gh-pages
@@ -56,7 +56,7 @@ quarto render peerj_supplemental_analysis_git.qmd --to html
 To compile the PDF version locally (requires LaTeX / tinytex with xelatex):
 
 ```Bash
-quarto render peerj_supplemental_analysis_v24.qmd --to pdf
+quarto render peerj_supplemental_analysis_v25.qmd --to pdf
 ```
 
 2. Reproduce Statistical Analyses Directly From Analysis-Ready Inputs (Stages 2–6)    
