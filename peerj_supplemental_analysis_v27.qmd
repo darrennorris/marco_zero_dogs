@@ -83,7 +83,7 @@ if (is_html && requireNamespace("mapview", quietly = TRUE)) library(mapview)
 if (isTRUE(RUN_PIPELINE)) {
   options(run_all_auto = FALSE)
   source("R/run_all.R")
-  run_pipeline(stages = 1:5)
+  run_pipeline(stages = 1:6)
 }
 
 # Load pre-computed lean stage outputs (.rds) into report environment
@@ -93,6 +93,9 @@ load_stage_rds("03_quadrat_models")
 load_stage_rds("04_individual_rsf")
 load_stage_rds("05_building_models")
 load_stage_rds("06_individual_buildings")
+
+# Build canonical inline-prose metrics object M and export out_rds/manuscript_metrics.json
+M <- export_manuscript_metrics(path = "out_rds/manuscript_metrics.json")
 
 # Sanitize legacy cat-covariate labels in pre-computed RDS tables on the fly
 clean_s1_labels <- function(df) {
@@ -335,6 +338,54 @@ print_clean_log <- function(log_vec, strip_table_patterns = character(0)) {
 
 This curated **Supplemental Information S1** provides all non-redundant supplemental statistical tables, diagnostic summaries, and supplemental figures (**Figs. S1–S9**) supporting our *PeerJ* manuscript. To keep this submission document concise, raw R console logs, `sessionInfo()`, interactive `mapview` QA maps, are hosted in the companion open repository (<https://github.com/darrennorris/marco_zero_dogs>) and rendered live as **Supplemental Information S2 (HTML)** at <https://darrennorris.github.io/marco_zero_dogs/> via `peerj_supplemental_analysis_git.qmd`.
 
+### Computational Runtime and Memory Summary
+
+```{r}
+#| label: pipeline-runtime-memory
+#| echo: false
+#| results: asis
+
+bench_csv <- file.path("out_csv", "pipeline_benchmark.csv")
+bench_rds <- file.path("out_rds", "pipeline_benchmark.rds")
+bench_df  <- if (file.exists(bench_rds)) {
+  readRDS(bench_rds)
+} else if (file.exists(bench_csv)) {
+  utils::read.csv(bench_csv, stringsAsFactors = FALSE)
+} else {
+  NULL
+}
+
+if (!is.null(bench_df) && is.data.frame(bench_df) && nrow(bench_df) > 0L) {
+  tot_row <- bench_df[bench_df$Stage == "Total / Peak", , drop = FALSE]
+  if (nrow(tot_row) == 1L) {
+    cat(sprintf(
+      "Full pipeline execution across the six modular R scripts required **%.1f s (%.2f min)**, with a peak R heap allocation of **%.1f MB** (measured via `gc(reset = TRUE)` per stage) and **%.2f MB** of serialized `.rds` stage outputs.\n\n",
+      tot_row$Elapsed_s[1], tot_row$Elapsed_min[1], tot_row$Peak_RAM_MB[1], tot_row$RDS_MB[1]
+    ))
+  }
+  bench_disp <- bench_df[, c("Stage", "Elapsed_s", "Elapsed_min", "Peak_RAM_MB", "Post_RAM_MB", "RDS_MB"), drop = FALSE]
+  col_lbls   <- c("Pipeline Stage", "Elapsed (s)", "Elapsed (min)", "Peak RAM (MB)", "Post-GC RAM (MB)", "RDS Size (MB)")
+  if (is_pdf) {
+    cat(knitr::kable(
+      bench_disp, format = "latex", booktabs = TRUE, caption = NULL,
+      row.names = FALSE, col.names = col_lbls,
+      align = c("l", "r", "r", "r", "r", "r")
+    ))
+    cat("\n\n")
+  } else {
+    cat(as.character(knitr::kable(
+      bench_disp, format = "html", caption = NULL,
+      table.attr = 'class="table table-sm table-striped"',
+      row.names = FALSE, col.names = col_lbls,
+      align = c("l", "r", "r", "r", "r", "r")
+    )))
+    cat("\n\n")
+  }
+} else {
+  cat("*Run `source('R/run_all.R')` to populate per-stage runtime, peak R heap memory, and `.rds` output size in `out_csv/pipeline_benchmark.csv`.*\n\n")
+}
+```
+
 ### Model Convergence Audit (`glmmTMB` Across All Stages)
 
 ```{r}
@@ -374,7 +425,7 @@ if (length(conv_list) > 0L) {
   )
   cat("\n\n")
 } else {
-  cat("*Re-run `run_pipeline(stages = 1:5)` (or `stages = c(1, 3)`) to populate the `glmmTMB` convergence audit table in `out_rds/*.rds`.*\n\n")
+  cat("*Re-run `run_pipeline(stages = 1:6)` (or `stages = c(1, 3)`) to populate the `glmmTMB` convergence audit table in `out_rds/*.rds`.*\n\n")
 }
 ```
 
@@ -385,7 +436,7 @@ if (length(conv_list) > 0L) {
 
 ## 1. Data Loading, Resource Surveys, Effort Bias Diagnostics, and Spatial Context
 
-This section documents the source monitoring records, food and water station classifications, survey-effort diagnostics, and spatial context underlying all downstream analyses (Manuscript Methods and Table 1). The tables below summarize raw and aggregated food and water stations by provisioning frequency after excluding single-survey monthly and unknown-frequency records, quantify within- and cross-group nearest-neighbor spacing (mapped by group in Section 1.1), and verify survey effort across campus zones, seasons, and times of day.
+This section documents the source monitoring records, food and water station classifications, survey-effort diagnostics, and spatial context underlying all downstream analyses (Manuscript Methods and Table 1). The tables below summarize raw and aggregated food and water stations by provisioning frequency after excluding single-survey monthly and unknown-frequency records, quantify within- and cross-group nearest-neighbor spacing (mapped by group in Section 1.1), and verify standardized survey effort across monitoring periods, seasons, and times of day.
 
 ```{r}
 #| label: stage01-tables
@@ -395,7 +446,7 @@ This section documents the source monitoring records, food and water station cla
 for (spec in list(
   list("res_crosstab",    "Raw provisioning-survey records by resource type and provisioning frequency", FALSE),
   list("station_summary", "Aggregated unique resource stations with bowl multiplicity and provisioning intensity (bowl-days/month)", TRUE),
-  list("zone_effort",     "Survey effort breakdown by campus zone", FALSE),
+  list("std_effort_tbl",  "Standardized cumulative team route effort across monitoring periods (6.43 km/session)", FALSE),
   list("accounting_long", "Harmonized sample accounting across monitoring periods (non-juvenile standardized surveys)", FALSE),
   list("ctx_tbl",         "Spatial context check: distance to campus buildings and survey routes across resource categories (5 m raster distance surface)", TRUE),
   list("daily_comm_inv",        "Station-level inventory of all 15 daily community feeding stations", TRUE),
@@ -612,7 +663,7 @@ if (exists("fig_effort_bias") && inherits(fig_effort_bias, "ggplot")) {
 
 ## 2. Individual & Surveyed-Area Scale: 2D and Linear-Network Point-Pattern Analysis (`linnet` / `lppm`)
 
-This section evaluates site fidelity and central-location clustering at the surveyed-area scale by testing whether individual dogs' central sighting locations (spatial medoids) are clustered beyond complete spatial randomness (CSR) and beyond mapped food, building, and survey-route covariates (Manuscript Table 2). Analyses are conducted both in 2D Euclidean space (`ppm`, full period *n* = 78 and food-mapping window *n* = 41) and directly along the 1 m simplified survey-route linear network (`lppm`) so route geometry is handled natively without a distance-to-route nuisance covariate. Envelope plots (Section 2.1) and composite Diggle–Cressie–Loosmore–Ford (DCLF) tests show whether residual clustering persists after accounting for the best-fitting resource intensity surface.
+This section evaluates site fidelity and central-location clustering at the surveyed-area scale by testing whether individual dogs' central sighting locations (spatial medoids) are clustered beyond complete spatial randomness (CSR) and beyond mapped food, building, and survey-route covariates (Manuscript Table 2). Analyses are conducted both in 2D Euclidean space (`ppm`, full period *n* = `r M$n_medoids_full` and food-mapping window *n* = `r M$n_medoids_survey`) and directly along the 1 m simplified survey-route linear network (`lppm`) so route geometry is handled natively without a distance-to-route nuisance covariate. Envelope plots (Section 2.1) and composite Diggle–Cressie–Loosmore–Ford (DCLF) tests show whether residual clustering persists after accounting for the best-fitting resource intensity surface.
 
 ```{r}
 #| label: stage02-tables
@@ -675,9 +726,9 @@ if (length(png_lin) > 0) {
 \clearpage
 :::
 
-## 3. Local Quadrat Scale (80 × 80 m): Survey-Strip Models (`n = 52`) and Sensitivity Checks
+## 3. Local Quadrat Scale (80 × 80 m): Survey-Strip Models (*n* = `r M$n_survey_quadrats`) and Sensitivity Checks
 
-This section evaluates local dog aggregation at the 80 × 80 m quadrat scale during the temporally aligned food-mapping window (October 2024–January 2026; Manuscript Tables 3A–3B and Figure 3). Primary inference uses the *n* = 52 survey-strip quadrats (>0.05 ha of ≤20 m survey strip) for both unique dog counts (negative binomial GLMM with survey-strip-area offset) and individual-weighted relative use (Tweedie log-link GLM), alongside disaggregated models separating permanent campus outlets (*n* = 6) from daily community feeding stations (*n* = 15). Section 3.1 presents exploratory distribution and survey-strip sliver diagnostics; Section 3.2 provides predictor standardization scales, domain-harmonization and disaggregated quadrat models, route-effort and zone checks, temporal-reliability subsets, building-proximity summaries, and sex-stratified GLMMs.
+This section evaluates local dog aggregation at the 80 × 80 m quadrat scale during the temporally aligned food-mapping window (October 2024–January 2026; Manuscript Tables 3A–3B and Figure 3). Primary inference uses the *n* = `r M$n_survey_quadrats` survey-strip quadrats (>0.05 ha of ≤20 m survey strip) for both unique dog counts (negative binomial GLMM with survey-strip-area offset) and individual-weighted relative use (Tweedie log-link GLM), alongside disaggregated models separating permanent campus outlets (*n* = `r M$n_perm_outlets`) from daily community feeding stations (*n* = `r M$n_daily_comm_stations`). Section 3.1 presents exploratory distribution and survey-strip sliver diagnostics; Section 3.2 provides predictor standardization scales, domain-harmonization and disaggregated quadrat models, route-effort checks, temporal-reliability subsets, building-proximity summaries, and sex-stratified GLMMs.
 
 ### 3.1 Exploratory Distribution (Tweedie Justification) & Survey-Strip Sliver Diagnostics
 
@@ -825,7 +876,7 @@ if (exists("split_quad_tbl")) {
   }
 }
 for (spec in list(
-  list("zeff_tbl",            "Standardized route-effort and zone-level survey effort sensitivity checks (Food-Mapping Window)", FALSE),
+  list("zeff_tbl",            "Standardized cumulative route-effort offset sensitivity check (Food-Mapping Window)", FALSE),
   list("rel_tbl",             "Temporal reliability sensitivity: excluding single-survey daily community stations", TRUE),
   list("bldg_adj_tbl",        "Exact vector Euclidean distance (sf::st_distance()) of mapped food and water stations to campus building polygons", TRUE),
   list("glmm_irr_tbl",        "Full-Period Sex-Stratified Quadrat GLMM (with cat-count covariate)", TRUE),
@@ -867,7 +918,7 @@ if (exists("glm_sex_prop") || exists("glm_sex_prop_survey")) {
 
 This section combines the individual-scale ranging and unique-quadrats-used tests at the individual scale (Table 2; Figure 2) with the fine-scale daytime space-use models (Table 4; Figure 5). Minimum convex polygon (95% and 50% MCP) regressions and 1,000-resample case bootstraps test whether diurnal ranging area scales with local *k* = 3 food dispersion, provisioning intensity, sex, or body mass after controlling for sighting count (`log_nobs`).
 
-**Sample-size funnel for individual-level MCP and fine-scale space-use models (79 → 78 → 39 dogs):** Of the 79 cataloged non-juvenile dogs matched to standardized sightings, 1 dog was recorded exclusively outside the 26.18 ha surveyed study window, leaving 78 inside-window dogs (1,093 sightings). Because each dog's conditional-logistic space-use model samples 1:20 available points inside that individual's buffered 95% MCP (`MCP + 50 m`), inclusion requires ≥ 5 inside-window sightings, ≥ 5 distinct coordinate locations, and a non-zero 95% MCP area (`hr_n5` cohort). Thirty-nine infrequently sighted dogs did not meet this threshold (accounting for only 74 of 1,093 sightings, or 6.8%), leaving **39 dogs (1,019 sightings; 93.2% of inside-window sightings)** in the full surveyed-area space-use model. Restricting used and available locations to the ≤20 m survey strip removes 10 off-strip sightings while retaining all **39 dogs (1,009 sightings)** in the primary Full-Period Survey-Strip space-use model, and **21 dogs (565 sightings)** within the temporally aligned Food-Mapping Window (with a companion ≥ 3 survey-sighting sensitivity check retaining 20 dogs and 565 sightings). Predictor standardization scales and KDE-omission and inverse-observation-weighting sensitivity checks follow the primary space-use table.
+**Sample-size funnel for individual-level MCP and fine-scale space-use models (`r M$n_dogs_cataloged` → `r M$n_dogs_in_window` → `r M$n_dogs_rsf_full` dogs):** Of the `r M$n_dogs_cataloged` cataloged non-juvenile dogs matched to standardized sightings, `r M$n_dogs_outside_only` dog was recorded exclusively outside the `r M$study_area_ha` ha surveyed study window, leaving `r M$n_dogs_in_window` inside-window dogs (`r M$n_sightings_in_window` sightings). Because each dog's conditional-logistic space-use model samples 1:20 available points inside that individual's buffered 95% MCP (`MCP + 50 m`), inclusion requires ≥ 5 inside-window sightings, ≥ 5 distinct coordinate locations, and a non-zero 95% MCP area (`hr_n5` cohort). In total, `r M$n_dogs_excluded_rsf` infrequently sighted dogs did not meet this threshold (accounting for only `r M$n_sightings_excluded_rsf` of `r M$n_sightings_in_window` sightings, or `r M$pct_sightings_excluded`), leaving **`r M$n_dogs_rsf_full` dogs (`r M$n_sightings_rsf_full_area` sightings; `r M$pct_sightings_retained` of inside-window sightings)** in the full surveyed-area space-use model. Restricting used and available locations to the ≤20 m survey strip removes `r M$n_sightings_off_strip` off-strip sightings while retaining all **`r M$n_dogs_rsf_full_strip` dogs (`r M$n_sightings_rsf_full_strip` sightings)** in the primary Full-Period Survey-Strip space-use model, and **`r M$n_dogs_rsf_aligned` dogs (`r M$n_sightings_rsf_aligned_strip` sightings)** within the temporally aligned Food-Mapping Window (with a companion ≥ 3 survey-sighting sensitivity check retaining `r M$n_dogs_rsf_aligned_ge3` dogs and `r M$n_sightings_rsf_aligned_ge3` sightings). Predictor standardization scales and KDE-omission and inverse-observation-weighting sensitivity checks follow the primary space-use table.
 
 ```{r}
 #| label: stage04-tables
@@ -1318,7 +1369,7 @@ if (file.exists(fmz)) {
   }
 }
 
-# Quadrat polygons joined with full-period unique non-puppy dog counts (All, Male, Female)
+# Quadrat polygons joined with full-period unique non-juvenile dog counts (All, Male, Female)
 quad_fig1_wgs <- quadrats |>
   dplyr::select(quad_id) |>
   left_join(
@@ -1336,16 +1387,6 @@ quad_fig1_wgs <- quadrats |>
 
 max_q_count <- max(quad_fig1_wgs$ind_dog, na.rm = TRUE)
 
-cat(sprintf(
-  "Figure 1 prep complete: study_poly_wgs=%d, zonas_wgs=%s, buildings_wgs=%s, campus_outer_wgs=%s, footways_wgs=%s, quad_fig1_wgs=%d (max_q_count=%d)\n",
-  nrow(study_poly_wgs),
-  if (is.null(zonas_wgs)) "NULL" else nrow(zonas_wgs),
-  if (is.null(buildings_wgs)) "NULL" else nrow(buildings_wgs),
-  if (is.null(campus_outer_wgs)) "NULL" else nrow(campus_outer_wgs),
-  if (is.null(footways_wgs)) "NULL" else nrow(footways_wgs),
-  nrow(quad_fig1_wgs),
-  max_q_count
-))
 ```
 
 ```{r}
@@ -2450,7 +2491,7 @@ print(grep("_v20\\.png$", list.files(fig_dir, pattern = "\\.png$", full.names = 
 ```
 
 ::: {.content-visible when-format="pdf"}
-*Note: The interactive `mapview` QA map is skipped during PDF rendering (available in the HTML version of Supplemental Material S1; see static Figure 1 above).*
+*Note: The interactive `mapview` QA map is skipped during PDF rendering (available in the HTML version of Supplemental Information S1; see static Figure 1 above).*
 :::
 
 ::: {.content-visible when-format="html"}

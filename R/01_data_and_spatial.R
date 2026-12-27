@@ -188,6 +188,18 @@ cat(sprintf(
   nrow(registros_all_valid)
 ))
 
+# Basic data cleaning (pilot testing phase): exclude standardized survey dates with < 10
+# total unique individuals (dogs + cats) recorded (2023-08-29: 2 inds, 1-min aborted session;
+# 2024-09-13: 3 inds; all regular standardized surveys recorded 10-37 total individuals).
+std_date_totals <- registros_all_valid |>
+  group_by(date_clean) |>
+  summarise(n_tot_unique = n_distinct(Nome_clean), .groups = "drop")
+excluded_pilot_low_dates <- std_date_totals |>
+  filter(n_tot_unique < 10L) |>
+  pull(date_clean)
+registros_all_valid <- registros_all_valid |>
+  filter(!(date_clean %in% excluded_pilot_low_dates))
+
 excluded_puppy_sightings  <- registros_all_valid |> filter(espécie == "Canis familiaris", Nome_clean %in% puppy_dog_ids)
 excluded_kitten_sightings <- registros_all_valid |> filter(espécie == "Felis catus", Nome_clean %in% kitten_cat_ids)
 
@@ -421,84 +433,37 @@ cat(sprintf(
   nrow(desc_food_rows), n_distinct(paste(desc_food_rows$lon_key, desc_food_rows$lat_key))
 ))
 
-# 2.4 Survey effort (esforco_amostral)
+# 2.4 Survey effort metadata for daily observer/duration bias diagnostics (esforco_amostral)
+# Note: Raw single-observer logged distances and operational team zones are omitted;
+# standardized team route effort is quantified strictly via campus survey-route length x standardized dates.
 esforco <- readxl::read_excel(file_monit, sheet = "esforco_amostral", .name_repair = "universal", progress = FALSE) |>
   filter(!is.na(data)) |>
   mutate(
     data_clean = parse_excel_date(data),
-    tempo_gasto_min = suppressWarnings(as.numeric(tempo_gasto_min)),
-    distancia_percorrida_km = suppressWarnings(as.numeric(str_replace(as.character(distancia_percorrida_km), ",", "."))),
-    zona = case_when(
-      as.character(zona) == "1.0" ~ "1",
-      as.character(zona) == "2.0" ~ "2",
-      is.na(zona) ~ "Missing",
-      TRUE ~ as.character(zona)
-    )
+    tempo_gasto_min = suppressWarnings(as.numeric(tempo_gasto_min))
   )
 
-# Survey & fix verified year-entry typo in esforco_amostral: two sessions entered as 2023-01-23 sit sequentially
-# between 2026-01-22 and 2026-05-25 and match 15 validated sightings on 2026-01-23 (7 + 8 = 15 individuals)
+# Fix verified year-entry typo in esforco_amostral: two sessions entered as 2023-01-23 sit sequentially
+# between 2026-01-22 and 2026-05-25 and match 15 validated sightings on 2026-01-23
 n_date_typo_2023 <- sum(esforco$data_clean == as.Date("2023-01-23"), na.rm = TRUE)
 if (n_date_typo_2023 > 0) {
   esforco <- esforco |>
     mutate(data_clean = if_else(data_clean == as.Date("2023-01-23"), food_win_end, data_clean))
   cat(sprintf(
-    "Effort date-typo correction: recoded %d esforco_amostral rows from 2023-01-23 to 2026-01-23 (matching 2026-01-23 sightings; effort span now aligns with Registros starting 2023-08-28).
-",
+    "Effort date-typo correction: recoded %d esforco_amostral rows from 2023-01-23 to 2026-01-23.\n",
     n_date_typo_2023
   ))
 }
 
 n_esforco_post_nov2026 <- sum(!is.na(esforco$data_clean) & esforco$data_clean > analysis_end_date)
-esforco <- esforco |> filter(!is.na(data_clean), data_clean <= analysis_end_date)
+esforco <- esforco |>
+  filter(!is.na(data_clean), data_clean <= analysis_end_date) |>
+  filter(data_clean %in% unique(registros$date_clean))
 cat(sprintf(
-  "Survey effort cutoff (<= %s): excluded %d ongoing post-November 2026 sessions.\n",
-  analysis_end_date, n_esforco_post_nov2026
+  "Survey effort metadata harmonized to standardized survey dates (<= %s): %d logged dates matched out of %d standardized dates (excluded %d post-cutoff rows).\n",
+  analysis_end_date, n_distinct(esforco$data_clean), n_std_dates_full, n_esforco_post_nov2026
 ))
 
-zone_effort <- esforco |>
-  group_by(zona) |>
-  summarise(
-    sessions = n(),
-    unique_dates = n_distinct(data_clean),
-    hours = round(sum(tempo_gasto_min, na.rm = TRUE) / 60, 2),
-    n_hours_recorded = sum(!is.na(tempo_gasto_min)),
-    km = round(sum(distancia_percorrida_km, na.rm = TRUE), 2),
-    n_km_recorded = sum(!is.na(distancia_percorrida_km)),
-    .groups = "drop"
-  )
-knitr::kable(zone_effort, caption = "Survey effort breakdown by campus zone (esforco_amostral)")
-
-esf_spd <- esforco |> filter(!is.na(tempo_gasto_min), tempo_gasto_min > 0, !is.na(distancia_percorrida_km)) |>
-  mutate(speed_kmh = distancia_percorrida_km / (tempo_gasto_min / 60))
-cat(sprintf(
-  "Survey effort span (esforco_amostral): %s to %s | %d sessions across %d unique dates | %.2f h (n=%d) | %.2f km (n=%d) | speed = %.2f +/- %.2f km/h (median %.2f)\n",
-  min(esforco$data_clean, na.rm = TRUE), max(esforco$data_clean, na.rm = TRUE),
-  nrow(esforco), n_distinct(esforco$data_clean),
-  sum(esforco$tempo_gasto_min, na.rm = TRUE) / 60, sum(!is.na(esforco$tempo_gasto_min)),
-  sum(esforco$distancia_percorrida_km, na.rm = TRUE), sum(!is.na(esforco$distancia_percorrida_km)),
-  mean(esf_spd$speed_kmh, na.rm = TRUE), sd(esf_spd$speed_kmh, na.rm = TRUE), median(esf_spd$speed_kmh, na.rm = TRUE)
-))
-cat("Note: esforco_amostral distances reflect single-observer tracks and do not include simultaneous multi-observer walkway coverage; standardized per-session team route effort is quantified via campus survey-route length x standardized survey dates.\n")
-
-# Zone-level survey effort summary during the food-mapping window (Oct 15, 2024 - Jan 23, 2026)
-esforco_survey_zone <- esforco |>
-  filter(data_clean >= food_win_start & data_clean <= food_win_end) |>
-  mutate(zona_clean = ifelse(is.na(zona) | str_trim(as.character(zona)) == "", "Missing", str_trim(as.character(zona)))) |>
-  group_by(zona_clean) |>
-  summarise(
-    sessions = n(),
-    unique_dates = n_distinct(data_clean),
-    hours = round(sum(tempo_gasto_min, na.rm = TRUE) / 60, 2),
-    n_hours_recorded = sum(!is.na(tempo_gasto_min)),
-    km = round(sum(distancia_percorrida_km, na.rm = TRUE), 2),
-    n_km_recorded = sum(!is.na(distancia_percorrida_km)),
-    .groups = "drop"
-  )
-knitr::kable(
-  esforco_survey_zone,
-  caption = "Table S2. Zone-level survey effort during the food-mapping window (Oct 15, 2024 - Jan 23, 2026)"
-)
 cat(sprintf(
   "Resource survey date span (pontos_raw): %s to %s (n = %d dated records out of %d total rows; %d undated Humano rows)\n",
   min(pontos_raw$date_clean, na.rm = TRUE), max(pontos_raw$date_clean, na.rm = TRUE),
@@ -641,7 +606,7 @@ res_bias_window <- run_effort_bias_tests(
 
 # Leave-outliers-out sensitivity checks for early-pilot leverage dates (Aug-Sep 2023)
 pilot_peak_dates <- as.Date(c("2023-09-04", "2023-09-08"))
-pilot_all3_dates <- as.Date(c("2023-08-29", "2023-09-04", "2023-09-08"))
+pilot_all3_dates <- pilot_peak_dates
 
 res_bias_no2 <- run_effort_bias_tests(
   effort_dogs_daily |> filter(!(data_clean %in% pilot_peak_dates)),
@@ -952,15 +917,16 @@ if (has_footways) {
     "Campus survey routes loaded (%s): %.2f km inside %.2f ha window | 20 m survey-strip buffer = %.2f ha (%.1f%% of window)\n",
     file_routes, walkway_total_km, study_area_ha, walkway_buf20_ha, 100 * walkway_buf20_ha / study_area_ha
   ))
-  if (all(c("source", "Zonas") %in% names(footways_lines))) {
-    route_src_tbl <- footways_lines |>
-      mutate(len_km_win = as.numeric(st_length(st_geometry(footways_lines))) / 1000) |>
-      st_drop_geometry() |>
-      group_by(Zonas, source) |>
-      summarise(n_segments = n(), length_km = round(sum(len_km_win, na.rm = TRUE), 3), .groups = "drop")
-    cat("Inside-window route length breakdown by zone and source:\n")
-    print(route_src_tbl)
-  }
+  std_effort_tbl <- tibble(
+    Period = c(
+      "Full period (Aug 2023 - Nov 2026)",
+      "Food-mapping window (Oct 2024 - Jan 2026)"
+    ),
+    Standardized_dates = c(n_std_dates_full, n_std_dates_survey),
+    Route_km_per_session = round(c(walkway_total_km, walkway_total_km), 2),
+    Cumulative_route_km = round(c(walkway_total_km * n_std_dates_full, walkway_total_km * n_std_dates_survey), 1)
+  )
+
   cat(sprintf(
     "Campus dog sightings distance to nearest surveyed route: median = %.1f m (IQR %.1f-%.1f m; %.1f%% <= 20 m, %.1f%% <= 30 m)\n",
     median(dist_dog_fw), quantile(dist_dog_fw, 0.25), quantile(dist_dog_fw, 0.75),
@@ -1281,7 +1247,7 @@ extract_im_vals <- function(im_obj, pts_sf) {
   ifelse(is.na(vals), 0, vals)
 }
 
-# Spatial dependence diagnostics (inside-window non-puppy dogs)
+# Spatial dependence diagnostics (inside-window non-juvenile dogs)
 dogs_exact <- sightings_campus |>
   filter(espécie == "Canis familiaris") |>
   mutate(utm_x = st_coordinates(geometry)[, 1], utm_y = st_coordinates(geometry)[, 2]) |>

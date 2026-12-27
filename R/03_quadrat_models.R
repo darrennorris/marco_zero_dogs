@@ -679,116 +679,44 @@ knitr::kable(split_quad_tbl, caption = "Disaggregated Quadrat Models (Primary Su
 
 # --- Chunk: peer-review-v15-sensitivities ---
 # ---------------------------------------------------------------------------
-# (A) Zone-Level Survey Effort Proxy (Available Data Without GPS Tracklogs)
+# (A) Standardized Cumulative Route-Effort Offset Sensitivity Check
 # ---------------------------------------------------------------------------
-# Assign each quadrat to its dominant monitoring zone (Zone 1 vs. Zone 2) from zonas_bruno.gpkg,
-# compute zone-level observation hours/ha and km/ha during the food-mapping window (where 0 sessions
-# have missing zone labels; apportioning 'Ambos' sessions proportionally by zone area), and test
-# sensitivity of the primary cat-free and cat-adjusted food-mapping NB GLMs.
-
-if (exists("zonas") && nrow(zonas) >= 2) {
-  zonas_std <- zonas |>
-    mutate(zone_id = as.character(seq_len(n())))
-  zonas_std$zone_area_ha <- as.numeric(st_area(zonas_std)) / 10000
-  z_name_col <- intersect(names(zonas), c("Zona", "zona", "ZONE", "Name", "name", "id"))
-  if (length(z_name_col) > 0) {
-    zonas_std <- zonas_std |>
-      mutate(zone_label = str_extract(as.character(.data[[z_name_col[1]]]), "[12]")) |>
-      mutate(zone_label = ifelse(is.na(zone_label), zone_id, zone_label))
-  } else {
-    zonas_std <- zonas_std |> mutate(zone_label = zone_id)
-  }
-
-  q_zone_inter_sf <- suppressWarnings(st_intersection(quadrats[, "quad_id"], zonas_std[, c("zone_label", "zone_area_ha")]))
-  q_zone_inter_sf$overlap_ha <- as.numeric(st_area(q_zone_inter_sf)) / 10000
-  q_zone_inter <- q_zone_inter_sf |>
-    st_drop_geometry() |>
-    group_by(quad_id) |>
-    slice_max(overlap_ha, n = 1, with_ties = FALSE) |>
-    ungroup()
-
-  z_areas <- zonas_std |> st_drop_geometry() |> group_by(zone_label) |> summarise(zone_area_ha = sum(zone_area_ha), .groups = "drop") |>
-    mutate(area_share = zone_area_ha / sum(zone_area_ha))
-
-  ambos_h  <- sum(esforco_survey_zone$hours[esforco_survey_zone$zona_clean == "Ambos"], na.rm = TRUE)
-  ambos_km <- sum(esforco_survey_zone$km[esforco_survey_zone$zona_clean == "Ambos"], na.rm = TRUE)
-
-  zone_eff_tbl <- z_areas |>
-    left_join(esforco_survey_zone |> filter(zona_clean %in% c("1", "2")), by = c("zone_label" = "zona_clean")) |>
-    mutate(
-      eff_hours    = coalesce(hours, 0) + ambos_h * area_share,
-      eff_km       = coalesce(km, 0) + ambos_km * area_share,
-      hours_per_ha = eff_hours / zone_area_ha,
-      km_per_ha    = eff_km / zone_area_ha
+# Compare the primary food-mapping quadrat NB GLM (log quadrat-area offset) against
+# a cumulative standardized route-effort offset (walkway_len_m / 1000 * n_std_dates_survey).
+fmt_v14_mod <- function(mod, label) {
+  broom.mixed::tidy(mod, effects = "fixed", conf.int = TRUE, exponentiate = TRUE) |>
+    filter(term %in% c("dist_daily_z", "prov_intensity_z", "dist_buildings_z", "ind_cats_z")) |>
+    transmute(
+      Model = label, Term = term,
+      IRR = round(estimate, 3),
+      CI_95 = sprintf("[%.3f, %.3f]", conf.low, conf.high),
+      p = signif(p.value, 3)
     )
-
-  cat("--- Food-Mapping Window Zone-Level Effort Density Proxy ---\n")
-  print(zone_eff_tbl |> dplyr::select(zone_label, zone_area_ha, sessions, eff_hours, hours_per_ha, eff_km, km_per_ha))
-
-  model_data_survey_zeff <- model_data_survey |>
-    left_join(q_zone_inter |> dplyr::select(quad_id, zone_label), by = "quad_id") |>
-    left_join(zone_eff_tbl |> dplyr::select(zone_label, hours_per_ha, km_per_ha), by = "zone_label") |>
-    mutate(
-      zone_factor = factor(zone_label),
-      eff_exposure_ha_hr = quad_area_ha * hours_per_ha
-    )
-
-  nb_surv_nocat_zone <- glmmTMB(
-    ind_dog ~ prov_intensity_z + dist_daily_z + dist_interm_z + dist_deact_z + dist_buildings_z +
-      walkway_cov_prop_z + zone_factor + offset(log(quad_area_ha)),
-    family = nbinom2, data = model_data_survey_zeff
-  )
-  nb_surv_nocat_effoff <- glmmTMB(
-    ind_dog ~ prov_intensity_z + dist_daily_z + dist_interm_z + dist_deact_z + dist_buildings_z +
-      walkway_cov_prop_z + offset(log(eff_exposure_ha_hr)),
-    family = nbinom2, data = model_data_survey_zeff
-  )
-  nb_surv_cats_zone <- glmmTMB(
-    ind_dog ~ prov_intensity_z + dist_daily_z + dist_interm_z + dist_deact_z + dist_buildings_z +
-      ind_cats_z + walkway_cov_prop_z + zone_factor + offset(log(quad_area_ha)),
-    family = nbinom2, data = model_data_survey_zeff
-  )
-
-  fmt_v14_mod <- function(mod, label) {
-    broom.mixed::tidy(mod, effects = "fixed", conf.int = TRUE, exponentiate = TRUE) |>
-      filter(term %in% c("dist_daily_z", "prov_intensity_z", "dist_buildings_z", "ind_cats_z", "zone_factor2")) |>
-      transmute(
-        Model = label, Term = term,
-        IRR = round(estimate, 3),
-        CI_95 = sprintf("[%.3f, %.3f]", conf.low, conf.high),
-        p = signif(p.value, 3)
-      )
-  }
-
-  # Standardized cumulative route-effort offset sensitivity (per-session route km x standardized survey dates)
-  route_len_total_km <- walkway_total_km
-  cat(sprintf(
-    "Standardized cumulative team route effort (route length %.2f km/session): Full period = %.1f km (%d dates) | Food-mapping window = %.1f km (%d dates)\n",
-    route_len_total_km, route_len_total_km * n_std_dates_full, n_std_dates_full,
-    route_len_total_km * n_std_dates_survey, n_std_dates_survey
-  ))
-  model_data_survey_route_eff <- model_data_survey_zeff |>
-    filter(walkway_len_m > 0) |>
-    mutate(cum_route_km = (walkway_len_m / 1000) * n_std_dates_survey)
-  nb_surv_nocat_routeoff <- glmmTMB(
-    ind_dog ~ prov_intensity_z + dist_daily_z + dist_interm_z + dist_deact_z + dist_buildings_z +
-      offset(log(cum_route_km)),
-    family = nbinom2, data = model_data_survey_route_eff
-  )
-
-  zeff_tbl <- bind_rows(
-    fmt_v14_mod(nb_survey_nocat,        sprintf("Full Surveyed-Area NB (area offset, n=%d)", nrow(model_data_survey))),
-    fmt_v14_mod(nb_surv_nocat_routeoff, sprintf("NB (cum. route-km offset, n=%d)", nrow(model_data_survey_route_eff))),
-    fmt_v14_mod(nb_surv_nocat_zone,     sprintf("NB + Zone Fixed Effect (n=%d)", nrow(model_data_survey_zeff))),
-    fmt_v14_mod(nb_surv_nocat_effoff,   sprintf("NB (area x zone-hr/ha offset, n=%d)", nrow(model_data_survey_zeff))),
-    fmt_v14_mod(nb_surv_cats_zone,      sprintf("NB + Cat Covariate + Zone Fixed Effect (n=%d)", nrow(model_data_survey_zeff)))
-  )
-  if (exists("nb_surv_nocat_routeoff") && !is.null(nb_surv_nocat_routeoff)) run_dharma_diag(nb_surv_nocat_routeoff, model_data_survey_route_eff, "Sec 5.4.2 Cumulative Route-Effort Offset (dog-only)")
-  run_dharma_diag(nb_surv_nocat_zone,   model_data_survey_zeff, "Sec 5.4.2 Zone Fixed Effect (dog-only)")
-  run_dharma_diag(nb_surv_nocat_effoff, model_data_survey_zeff, "Sec 5.4.2 Zone Effort-Density Offset (dog-only)")
-  run_dharma_diag(nb_surv_cats_zone,    model_data_survey_zeff, "Sec 5.4.2 Zone Fixed Effect (with cat-count covariate)")
-  knitr::kable(zeff_tbl, caption = "Table S3. Standardized route-effort and zone-level survey effort sensitivity checks (Food-Mapping Window)")
 }
+
+route_len_total_km <- walkway_total_km
+cat(sprintf(
+  "Standardized cumulative team route effort (route length %.2f km/session): Full period = %.1f km (%d dates) | Food-mapping window = %.1f km (%d dates)\n",
+  route_len_total_km, route_len_total_km * n_std_dates_full, n_std_dates_full,
+  route_len_total_km * n_std_dates_survey, n_std_dates_survey
+))
+model_data_survey_route_eff <- model_data_survey |>
+  filter(walkway_len_m > 0) |>
+  mutate(cum_route_km = (walkway_len_m / 1000) * n_std_dates_survey)
+nb_surv_nocat_routeoff <- glmmTMB(
+  ind_dog ~ prov_intensity_z + dist_daily_z + dist_interm_z + dist_deact_z + dist_buildings_z +
+    offset(log(cum_route_km)),
+  family = nbinom2, data = model_data_survey_route_eff
+)
+
+zeff_tbl <- bind_rows(
+  fmt_v14_mod(nb_survey_nocat,        sprintf("Full Surveyed-Area NB (area offset, n=%d)", nrow(model_data_survey))),
+  fmt_v14_mod(nb_surv_nocat_routeoff, sprintf("NB (cum. route-km offset, n=%d)", nrow(model_data_survey_route_eff)))
+)
+if (exists("nb_surv_nocat_routeoff") && !is.null(nb_surv_nocat_routeoff)) {
+  run_dharma_diag(nb_surv_nocat_routeoff, model_data_survey_route_eff, "Sec 5.4.2 Cumulative Route-Effort Offset (dog-only)")
+}
+knitr::kable(zeff_tbl, caption = "Standardized cumulative route-effort offset sensitivity check (Food-Mapping Window)")
 
 # ---------------------------------------------------------------------------
 # (B) Temporal Reliability Sensitivity (Excluding Single-Survey Daily Stations)

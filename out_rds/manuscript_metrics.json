@@ -1,0 +1,20 @@
+{
+  "study_area_ha": "26.18",
+  "n_dogs_cataloged": 79,
+  "n_dogs_in_window": 78,
+  "n_sightings_total": "1,143",
+  "n_sightings_in_window": "1,091",
+  "n_sightings_female": "583",
+  "n_sightings_male": "500",
+  "n_dogs_resighted": 57,
+  "n_consec_pairs": "1,013",
+  "n_survey_quadrats": 52,
+  "n_perm_outlets": 6,
+  "n_daily_comm_stations": 15,
+  "n_dogs_rsf_full": 39,
+  "n_sightings_rsf_full_area": "1,017",
+  "n_sightings_rsf_full_strip": "1,007",
+  "n_dogs_rsf_aligned": 21,
+  "n_sightings_rsf_aligned_strip": "565",
+  "n_matched_buildings": 67
+}

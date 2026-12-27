@@ -204,7 +204,7 @@ if (!is.null(buildings_utm) && nrow(buildings_utm) > 0) {
     n_without
   ))
 
-  # Building footprint-area summary table (Supplemental Material)
+  # Building footprint-area summary table (Supplemental Information)
   area_summary_tbl <- bind_rows(
     tibble(
       Group = "With food source (Permanent + Daily/Weekly)",
@@ -239,7 +239,7 @@ if (!is.null(buildings_utm) && nrow(buildings_utm) > 0) {
   )
   bldg_area_summary <- area_summary_tbl
 
-  # Strip-equivalent exposure summary table (Supplemental Material)
+  # Strip-equivalent exposure summary table (Supplemental Information)
   bldg_effort_summary <- bind_rows(
     tibble(
       Group = "With food source (Permanent + Daily/Weekly)",
@@ -275,11 +275,11 @@ if (!is.null(buildings_utm) && nrow(buildings_utm) > 0) {
 
   print(knitr::kable(
     area_summary_tbl,
-    caption = "Table S9A. Building polygon footprint area (m^2) summary for with-food buildings (permanent outlets + daily/weekly community feeding stations) and without-food buildings before and after joint area- and effort-range matching (Supplemental Material)"
+    caption = "Table S9A. Building polygon footprint area (m^2) summary for with-food buildings (permanent outlets + daily/weekly community feeding stations) and without-food buildings before and after joint area- and effort-range matching (Supplemental Information)"
   ))
   print(knitr::kable(
     bldg_effort_summary,
-    caption = "Local strip-equivalent exposure inside 20 m building buffers (walkway_area_ha / 4.0, km) before and after joint area- and effort-range matching (Supplemental Material)"
+    caption = "Local strip-equivalent exposure inside 20 m building buffers (walkway_area_ha / 4.0, km) before and after joint area- and effort-range matching (Supplemental Information)"
   ))
 
   # 5. Back-to-back histograms (Hmisc::histbackback) + Kolmogorov-Smirnov distribution tests
@@ -359,7 +359,7 @@ if (!is.null(buildings_utm) && nrow(buildings_utm) > 0) {
   ks_effort_hist_props  <- suppressWarnings(ks.test(he_wo_props,  he_w_props))
   ks_effort_continuous  <- suppressWarnings(ks.test(effort_without_matched, effort_with))
 
-  # Save standalone PNGs (Supplemental Material)
+  # Save standalone PNGs (Supplemental Information)
   fig_dir <- "figures"
   dir.create(fig_dir, showWarnings = FALSE, recursive = TRUE)
 
@@ -414,7 +414,7 @@ if (!is.null(buildings_utm) && nrow(buildings_utm) > 0) {
 
   print(knitr::kable(
     ks_tbl,
-    caption = "Two-sample Kolmogorov-Smirnov (KS) tests verifying building footprint area and strip-equivalent exposure equivalence between jointly matched without-food and with-food building groups (Supplemental Material)"
+    caption = "Two-sample Kolmogorov-Smirnov (KS) tests verifying building footprint area and strip-equivalent exposure equivalence between jointly matched without-food and with-food building groups (Supplemental Information)"
   ))
 } else {
   cat("Skipping Section 5: buildings_utm (predios layer from marco_zero_2026_31982.gpkg) not loaded.\n")

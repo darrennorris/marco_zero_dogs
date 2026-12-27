@@ -322,3 +322,164 @@ compute_medoid_xy <- function(x, y) {
   idx <- which.min(rowSums(dmat))
   c(x = x[idx], y = y[idx])
 }
+
+# ==============================================================================
+# Zero-Drift Manuscript Metrics Builder & JSON Exporter (v27)
+# ==============================================================================
+# Computes canonical prose counts directly from loaded stage RDS objects so
+# S1/S2 Quarto prose uses live inline R expressions (`r M$...`) and
+# check_sync.py --metrics can cross-check the Word manuscript against pipeline
+# outputs without manual transcription.
+
+fmt_int_comma <- function(x) {
+  if (is.null(x) || length(x) == 0L || is.na(x)) return("NA")
+  formatC(as.integer(round(as.numeric(x))), format = "d", big.mark = ",")
+}
+
+build_manuscript_metrics <- function(envir = parent.frame()) {
+  get_obj <- function(nm) {
+    if (exists(nm, envir = envir, inherits = TRUE)) get(nm, envir = envir, inherits = TRUE) else NULL
+  }
+
+  M <- list()
+
+  # Study area & route geometry
+  sa_ha <- get_obj("study_area_ha")
+  M$study_area_ha <- if (!is.null(sa_ha) && is.finite(sa_ha)) sprintf("%.2f", as.numeric(sa_ha)) else "NA"
+
+  # Sample accounting (Canis familiaris)
+  acc <- get_obj("accounting_tbl")
+  if (!is.null(acc) && is.data.frame(acc) && "Species" %in% names(acc)) {
+    dog_row <- acc[acc$Species == "Canis familiaris", , drop = FALSE]
+    if (nrow(dog_row) == 1L) {
+      n_cat   <- as.integer(dog_row$Cataloged_NonJuvenile[1])
+      n_in    <- as.integer(dog_row$Indiv_In_Window[1])
+      n_out_i <- as.integer(dog_row$Indiv_Outside_Only[1])
+      n_s_tot <- as.integer(dog_row$Sightings_Total[1])
+      n_s_in  <- as.integer(dog_row$Sightings_In_Window[1])
+      n_s_f   <- as.integer(dog_row$Female_Sightings_In_Win[1])
+      n_s_m   <- as.integer(dog_row$Male_Sightings_In_Win[1])
+
+      M$n_dogs_cataloged        <- n_cat
+      M$n_dogs_in_window        <- n_in
+      M$n_dogs_outside_only     <- n_out_i
+      M$n_sightings_total       <- fmt_int_comma(n_s_tot)
+      M$n_sightings_in_window   <- fmt_int_comma(n_s_in)
+      M$n_sightings_in_window_n <- n_s_in
+      M$n_sightings_female      <- fmt_int_comma(n_s_f)
+      M$n_sightings_male        <- fmt_int_comma(n_s_m)
+    }
+  }
+
+  # Resighted dogs & consecutive pairs
+  dogs_multi <- get_obj("dogs_multi")
+  if (!is.null(dogs_multi) && is.data.frame(dogs_multi) && "Nome_clean" %in% names(dogs_multi)) {
+    M$n_dogs_resighted <- length(unique(dogs_multi$Nome_clean))
+  }
+  consec_steps <- get_obj("consec_steps")
+  if (!is.null(consec_steps) && is.data.frame(consec_steps)) {
+    M$n_consec_pairs <- fmt_int_comma(nrow(consec_steps))
+  }
+
+  # Point-process medoid counts (Stage 2)
+  m_full <- get_obj("medoids_full_lpp")
+  if (is.null(m_full)) m_full <- get_obj("dog_cent_ppp")
+  if (!is.null(m_full) && requireNamespace("spatstat.geom", quietly = TRUE)) {
+    M$n_medoids_full <- as.integer(spatstat.geom::npoints(m_full))
+  } else if (!is.null(M$n_dogs_in_window)) {
+    M$n_medoids_full <- M$n_dogs_in_window
+  }
+  m_surv <- get_obj("medoids_survey_lpp")
+  if (is.null(m_surv)) m_surv <- get_obj("dog_survey_cent_ppp")
+  if (!is.null(m_surv) && requireNamespace("spatstat.geom", quietly = TRUE)) {
+    M$n_medoids_survey <- as.integer(spatstat.geom::npoints(m_surv))
+  }
+
+  # Quadrat & food-station counts (Stage 1 / Stage 3)
+  q_corr <- get_obj("model_data_survey_corridor")
+  if (!is.null(q_corr) && is.data.frame(q_corr)) {
+    M$n_survey_quadrats <- nrow(q_corr)
+  }
+  h_sf <- get_obj("human_sf")
+  if (!is.null(h_sf)) M$n_perm_outlets <- nrow(h_sf)
+  fd_sf <- get_obj("feeders_daily_sf")
+  if (!is.null(fd_sf)) M$n_daily_comm_stations <- nrow(fd_sf)
+
+  # Individual MCP / fine-scale space-use funnel (Stage 4)
+  rsf_full <- get_obj("rsf_full_df")
+  if (!is.null(rsf_full) && is.data.frame(rsf_full)) {
+    n_dogs_full <- length(unique(rsf_full$Nome_clean))
+    n_obs_full  <- as.integer(sum(rsf_full$used == 1L, na.rm = TRUE))
+    M$n_dogs_rsf_full           <- n_dogs_full
+    M$n_sightings_rsf_full_area <- fmt_int_comma(n_obs_full)
+    if (!is.null(M$n_dogs_in_window)) {
+      M$n_dogs_excluded_rsf <- as.integer(M$n_dogs_in_window - n_dogs_full)
+    }
+    if (!is.null(M$n_sightings_in_window_n) && M$n_sightings_in_window_n > 0L) {
+      n_excl_obs <- as.integer(M$n_sightings_in_window_n - n_obs_full)
+      M$n_sightings_excluded_rsf <- fmt_int_comma(n_excl_obs)
+      M$pct_sightings_excluded   <- sprintf("%.1f%%", 100 * n_excl_obs / M$n_sightings_in_window_n)
+      M$pct_sightings_retained   <- sprintf("%.1f%%", 100 * n_obs_full / M$n_sightings_in_window_n)
+    }
+  }
+
+  rsf_corr_full <- get_obj("rsf_corr_full_df")
+  if (!is.null(rsf_corr_full) && is.data.frame(rsf_corr_full)) {
+    n_dogs_cf <- length(unique(rsf_corr_full$Nome_clean))
+    n_obs_cf  <- as.integer(sum(rsf_corr_full$used == 1L, na.rm = TRUE))
+    M$n_dogs_rsf_full_strip      <- n_dogs_cf
+    M$n_sightings_rsf_full_strip <- fmt_int_comma(n_obs_cf)
+    if (!is.null(rsf_full)) {
+      n_obs_full <- as.integer(sum(rsf_full$used == 1L, na.rm = TRUE))
+      M$n_sightings_off_strip <- as.integer(n_obs_full - n_obs_cf)
+    }
+  }
+
+  rsf_corr_surv <- get_obj("rsf_corr_survey_df")
+  if (!is.null(rsf_corr_surv) && is.data.frame(rsf_corr_surv)) {
+    M$n_dogs_rsf_aligned           <- length(unique(rsf_corr_surv$Nome_clean))
+    M$n_sightings_rsf_aligned_strip <- fmt_int_comma(sum(rsf_corr_surv$used == 1L, na.rm = TRUE))
+  }
+
+  rsf_corr_ge3 <- get_obj("rsf_corr_survey_ge3_df")
+  if (!is.null(rsf_corr_ge3) && is.data.frame(rsf_corr_ge3)) {
+    M$n_dogs_rsf_aligned_ge3      <- length(unique(rsf_corr_ge3$Nome_clean))
+    M$n_sightings_rsf_aligned_ge3 <- fmt_int_comma(sum(rsf_corr_ge3$used == 1L, na.rm = TRUE))
+  }
+
+  # Matched buildings (Stage 6)
+  n_mb <- get_obj("n_matched_bldgs")
+  if (!is.null(n_mb)) M$n_matched_buildings <- as.integer(n_mb)
+
+  M
+}
+
+export_manuscript_metrics <- function(envir = parent.frame(), path = "out_rds/manuscript_metrics.json") {
+  M <- build_manuscript_metrics(envir = envir)
+  # Keep canonical scalar keys expected to appear verbatim in the PeerJ manuscript
+  export_keys <- c(
+    "study_area_ha", "n_dogs_cataloged", "n_dogs_in_window",
+    "n_sightings_total", "n_sightings_in_window", "n_sightings_female", "n_sightings_male",
+    "n_dogs_resighted", "n_consec_pairs",
+    "n_survey_quadrats", "n_perm_outlets", "n_daily_comm_stations",
+    "n_dogs_rsf_full", "n_sightings_rsf_full_area", "n_sightings_rsf_full_strip",
+    "n_dogs_rsf_aligned", "n_sightings_rsf_aligned_strip", "n_matched_buildings"
+  )
+  out <- M[intersect(export_keys, names(M))]
+  out <- out[!vapply(out, function(x) is.null(x) || length(x) == 0L || identical(x, "NA"), logical(1))]
+  if (length(out) == 0L) return(invisible(M))
+
+  dir.create(dirname(path), showWarnings = FALSE, recursive = TRUE)
+  if (requireNamespace("jsonlite", quietly = TRUE)) {
+    jsonlite::write_json(out, path = path, auto_unbox = TRUE, pretty = TRUE)
+  } else {
+    # Base-R JSON fallback
+    kv <- vapply(names(out), function(k) {
+      v <- out[[k]]
+      val_str <- if (is.numeric(v)) as.character(v) else paste0('"', gsub('"', '\\"', as.character(v), fixed = TRUE), '"')
+      paste0('  "', k, '": ', val_str)
+    }, character(1))
+    writeLines(c("{", paste(kv, collapse = ",\n"), "}"), con = path)
+  }
+  invisible(M)
+}
