@@ -421,6 +421,14 @@ run_p1a_suite <- function(per_dog_df, period_lbl, min_obs_vec = c(2L, 5L, 10L), 
   )
 }
 
+# Sub-stage profiling split: after RDS load & spatial prep, before 10,000-rep bootstrap suites
+if (exists(".mark_stage_split", mode = "function")) {
+  .mark_stage_split(
+    "6a. RDS Load & Per-Dog Building Prep",
+    "6b. 10,000-Rep Bootstraps, Fidelity & Specialization"
+  )
+}
+
 p1a_survey <- run_p1a_suite(ind_bldg_survey$per_dog, "Food-Mapping Window", c(2L, 5L, 10L))
 p1a_full   <- run_p1a_suite(ind_bldg_full$per_dog,   "Full Period",         c(2L, 5L, 10L))
 

@@ -1,2 +1,8 @@
 Scale,Model,n_units,McFadden_R2,Nagelkerke_R2,Resp_R2
-Local sector scale (80 x 80 m),Aligned individual-weighted relative use Tweedie (permanent vs. community),57,0.234,0.494,0.305
+Local sector scale (80 x 80 m),"Aligned surveyed quadrats NB (combined daily food, n=52)",52,0.109,0.366,0.573
+Local sector scale (80 x 80 m),"Aligned surveyed quadrats Tweedie (combined daily food, n=52)",52,0.224,0.466,0.41
+Local sector scale (80 x 80 m),"Aligned surveyed quadrats NB (permanent vs. daily community, n=52)",52,0.089,0.309,0.533
+Local sector scale (80 x 80 m),"Aligned surveyed quadrats Tweedie (permanent vs. daily community, n=52)",52,0.136,0.311,0.267
+Local sector scale (80 x 80 m),"Aligned full-area individual-weighted Tweedie (permanent vs. community, n=57)",57,0.249,0.521,0.305
+Local sector scale (80 x 80 m),"Full-period quadrats NB (unfiltered, n=57)",57,0.066,0.3,0.434
+Local sector scale (80 x 80 m),"Full-period quadrats NB (+ spatial MEM1-3, n=57)",57,0.141,0.536,0.641

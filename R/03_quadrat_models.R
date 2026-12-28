@@ -1140,18 +1140,33 @@ assign("03_quadrat_models_console_log", .stage_log)
 
 .stage_new_objs <- setdiff(ls(all.names = FALSE), c(.stage_pre_objs, ".stage_pre_objs", ".stage_log"))
 
-# Variance-explained summary for primary local-sector (80 x 80 m quadrat) models (v30)
-fit_quadrat_null_r2 <- function(mod, df_m, y_col, fam_obj, has_offset = TRUE, label_txt = "") {
+# Variance-explained summary for primary local-sector (80 x 80 m quadrat) models (v34)
+# Uses fast, bounded null fits; for Tweedie null models, fixes power parameter psi at the
+# full-model MLE so dtweedie cannot wander toward p -> 1 and stall CppAD/Bessel evaluation.
+fit_quadrat_null_r2 <- function(mod, df_m, y_col, fam_obj, offset_col = NULL, label_txt = "") {
   if (is.null(mod) || !is.data.frame(df_m) || !(y_col %in% names(df_m))) return(NULL)
-  f0 <- if (has_offset && "log_walkway_ha" %in% names(df_m)) {
-    stats::as.formula(paste0(y_col, " ~ 1 + offset(log_walkway_ha)"))
-  } else if (has_offset && "log_area_ha" %in% names(df_m)) {
-    stats::as.formula(paste0(y_col, " ~ 1 + offset(log_area_ha)"))
+  f0 <- if (!is.null(offset_col) && offset_col %in% names(df_m)) {
+    stats::as.formula(paste0(y_col, " ~ 1 + offset(log(", offset_col, "))"))
   } else {
     stats::as.formula(paste0(y_col, " ~ 1"))
   }
-  m0 <- tryCatch(glmmTMB::glmmTMB(f0, family = fam_obj, data = df_m), error = function(e) NULL)
+  ctrl <- glmmTMB::glmmTMBControl(optCtrl = list(iter.max = 60L, eval.max = 100L))
+  is_tw <- is.list(fam_obj) && identical(fam_obj$family, "tweedie")
+  m0 <- tryCatch({
+    if (is_tw && !is.null(mod$fit$par) && "psi" %in% names(mod$fit$par)) {
+      psi_hat <- unname(mod$fit$par["psi"])
+      glmmTMB::glmmTMB(
+        f0, family = fam_obj, data = df_m,
+        start = list(psi = psi_hat),
+        map   = list(psi = factor(NA)),
+        control = ctrl
+      )
+    } else {
+      glmmTMB::glmmTMB(f0, family = fam_obj, data = df_m, control = ctrl)
+    }
+  }, error = function(e) NULL)
   r2 <- calc_glmmtmb_r2(mod, m0, y_obs = df_m[[y_col]])
+  rm(m0)
   tibble::tibble(
     Scale = "Local sector scale (80 x 80 m)",
     Model = label_txt,
@@ -1161,12 +1176,15 @@ fit_quadrat_null_r2 <- function(mod, df_m, y_col, fam_obj, has_offset = TRUE, la
     Resp_R2 = round(r2$resp_r2, 3)
   )
 }
+message("  [Stage 3] Computing quadrat null-model pseudo-R2 summary ...")
 quadrat_fit_tbl <- dplyr::bind_rows(
-  if (exists("nb_survey_corridor")) fit_quadrat_null_r2(nb_survey_corridor, model_data_survey_corridor, "ind_dogs", glmmTMB::nbinom2, TRUE, "Aligned surveyed quadrats NB (combined daily food, n=52)") else NULL,
-  if (exists("nb_survey_corridor_split_nocat")) fit_quadrat_null_r2(nb_survey_corridor_split_nocat, model_data_survey_corridor, "ind_dogs", glmmTMB::nbinom2, TRUE, "Aligned surveyed quadrats NB (permanent vs. daily community, n=52)") else NULL,
-  if (exists("tw_survey_split_nocat")) fit_quadrat_null_r2(tw_survey_split_nocat, model_data_survey, "residency_dog", glmmTMB::tweedie(link = "log"), FALSE, "Aligned individual-weighted relative use Tweedie (permanent vs. community)") else NULL,
-  if (exists("nb_full")) fit_quadrat_null_r2(nb_full, model_data, "ind_dogs", glmmTMB::nbinom2, TRUE, "Full-period quadrats NB (unfiltered)") else NULL,
-  if (exists("nb_full_mem")) fit_quadrat_null_r2(nb_full_mem, model_data, "ind_dogs", glmmTMB::nbinom2, TRUE, "Full-period quadrats NB (+ spatial MEM1-3)") else NULL
+  if (exists("nb_survey_corridor_nocat") && !is.null(nb_survey_corridor_nocat)) fit_quadrat_null_r2(nb_survey_corridor_nocat, model_data_survey_corridor, "ind_dog", glmmTMB::nbinom2, "walkway_area_ha", "Aligned surveyed quadrats NB (combined daily food, n=52)") else NULL,
+  if (exists("tw_survey_corridor_nocat") && !is.null(tw_survey_corridor_nocat)) fit_quadrat_null_r2(tw_survey_corridor_nocat, model_data_survey_corridor, "residency_dog", glmmTMB::tweedie(link = "log"), "walkway_area_ha", "Aligned surveyed quadrats Tweedie (combined daily food, n=52)") else NULL,
+  if (exists("nb_survey_corridor_split_nocat") && !is.null(nb_survey_corridor_split_nocat)) fit_quadrat_null_r2(nb_survey_corridor_split_nocat, model_data_survey_corridor, "ind_dog", glmmTMB::nbinom2, "walkway_area_ha", "Aligned surveyed quadrats NB (permanent vs. daily community, n=52)") else NULL,
+  if (exists("tw_survey_corridor_split_nocat") && !is.null(tw_survey_corridor_split_nocat)) fit_quadrat_null_r2(tw_survey_corridor_split_nocat, model_data_survey_corridor, "residency_dog", glmmTMB::tweedie(link = "log"), "walkway_area_ha", "Aligned surveyed quadrats Tweedie (permanent vs. daily community, n=52)") else NULL,
+  if (exists("tw_survey_split_nocat") && !is.null(tw_survey_split_nocat)) fit_quadrat_null_r2(tw_survey_split_nocat, model_data_survey, "residency_dog", glmmTMB::tweedie(link = "log"), NULL, "Aligned full-area individual-weighted Tweedie (permanent vs. community, n=57)") else NULL,
+  if (exists("nb_full") && !is.null(nb_full)) fit_quadrat_null_r2(nb_full, model_data, "ind_dog", glmmTMB::nbinom2, "quad_area_ha", "Full-period quadrats NB (unfiltered, n=57)") else NULL,
+  if (exists("nb_full_mem") && !is.null(nb_full_mem)) fit_quadrat_null_r2(nb_full_mem, model_data, "ind_dog", glmmTMB::nbinom2, "quad_area_ha", "Full-period quadrats NB (+ spatial MEM1-3, n=57)") else NULL
 )
 
 .stage_new_objs <- unique(c(.stage_new_objs, "quadrat_fit_tbl"))

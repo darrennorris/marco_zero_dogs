@@ -1,8 +1,8 @@
-"Stage","Script","Elapsed_s","Elapsed_min","Post_RAM_MB","Peak_RAM_MB","RDS_MB"
-"1. Data, Effort & Spatial Context","R/01_data_and_spatial.R",503,8.38,452.7,3578.5,1.74
-"2. Point-Process & Linear-Network CSR","R/02_point_process.R",2658.6,44.31,450.8,1916.4,38.49
-"3. Local Quadrat Models (80 x 80 m)","R/03_quadrat_models.R",129.2,2.15,460.8,1301.7,7.88
-"4. Individual MCP & Fine-Scale Space Use","R/04_individual_rsf.R",226.9,3.78,462,1301.7,62.9
-"5. Building-Level Tweedie & Bootstraps","R/05_building_models.R",73.8,1.23,678,1301.7,23.87
-"6. Individual Building Use & Fidelity","R/06_individual_buildings.R",1311.1,21.85,2600.5,4935.3,0.02
-"Total / Peak","All stages",4902.6,81.71,2600.5,4935.3,134.9
+"Stage","Script","Substage","Elapsed_s","Elapsed_min","Post_RAM_MB","Peak_RAM_MB","RDS_MB"
+"1. Data, Effort & Spatial Context","R/01_data_and_spatial.R","",503,8.38,452.7,3578.5,1.74
+"2. Point-Process & Linear-Network CSR","R/02_point_process.R","",2658.6,44.31,450.8,1916.4,38.49
+"3. Local Quadrat Models (80 x 80 m)","R/03_quadrat_models.R","",173.1,2.89,391.9,604.4,7.91
+"4. Individual MCP & Fine-Scale Space Use","R/04_individual_rsf.R","",226.9,3.78,462,1301.7,62.9
+"5. Building-Level Tweedie & Bootstraps","R/05_building_models.R","",73.8,1.23,678,1301.7,23.87
+"6. Individual Building Use & Fidelity","R/06_individual_buildings.R","",1311.1,21.85,2600.5,4935.3,0.02
+"Total / Peak","All stages","",4946.5,82.44,2600.5,4935.3,134.93

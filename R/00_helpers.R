@@ -458,7 +458,7 @@ build_manuscript_metrics <- function(envir = parent.frame()) {
   # Variance-explained, dispersion, and concordance metrics across scales (v30)
   fmt3 <- function(x) if (is.null(x) || length(x) == 0L || !is.finite(as.numeric(x)[1])) "NA" else sprintf("%.3f", as.numeric(x)[1])
 
-  icc_t <- get_obj("icc_tbl")
+  icc_t <- get_obj("icc_sens_tbl")
   if (!is.null(icc_t) && is.data.frame(icc_t) && nrow(icc_t) >= 1L) {
     M$icc_easting  <- fmt3(icc_t$Easting_ICC[1])
     M$icc_northing <- fmt3(icc_t$Northing_ICC[1])

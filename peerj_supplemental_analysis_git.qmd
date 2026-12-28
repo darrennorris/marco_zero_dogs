@@ -1,6 +1,6 @@
 ---
 title: "Supplemental Information S2: Scale-Dependent Associations Between Anthropogenic Food Sources and Free-Roaming Dog Space Use on an Amazonian University Campus"
-subtitle: "Supplemental Information S2 — Pipeline Version v30"
+subtitle: "Supplemental Information S2 — Pipeline Version v34"
 author: "Bruno Eduardo Prata Souza, Fernanda Michalski, Darren Norris"
 date: today
 format:
@@ -337,7 +337,7 @@ print_clean_log <- function(log_vec, strip_table_patterns = character(0)) {
 
 ## Overview
 
-This reproducible Quarto report (**Supplemental Information S2 (v30)**) accompanies our *PeerJ* manuscript (*`r M$manuscript_title`*) and the curated submission PDF (**Supplemental Information S1**, compiled from `peerj_supplemental_analysis_v30.qmd`). Hosted live at <https://darrennorris.github.io/marco_zero_dogs/> from the open repository <https://github.com/darrennorris/marco_zero_dogs>, it renders directly from the pre-computed analysis bundles (`out_rds/01`–`06.rds`) and tabular exports (`out_csv/*.csv`) produced by `R/run_all.R`, including interactive `mapview` QA maps, complete diagnostic logs, `sessionInfo()`, and standalone 300-DPI publication figure scripts.
+This reproducible Quarto report (**Supplemental Information S2 (v34)**) accompanies our *PeerJ* manuscript (*`r M$manuscript_title`*) and the curated submission PDF (**Supplemental Information S1**, compiled from `peerj_supplemental_analysis_v34.qmd`). Hosted live at <https://darrennorris.github.io/marco_zero_dogs/> from the open repository <https://github.com/darrennorris/marco_zero_dogs>, it renders directly from the pre-computed analysis bundles (`out_rds/01`–`06.rds`) and tabular exports (`out_csv/*.csv`) produced by `R/run_all.R`, including interactive `mapview` QA maps, complete diagnostic logs, `sessionInfo()`, and standalone 300-DPI publication figure scripts.
 
 ```{r}
 #| label: list-exported-files
@@ -375,6 +375,7 @@ if (!is.null(bench_df) && is.data.frame(bench_df) && nrow(bench_df) > 0L) {
     ))
   }
   bench_disp <- bench_df[, c("Stage", "Elapsed_s", "Elapsed_min", "Peak_RAM_MB", "Post_RAM_MB", "RDS_MB"), drop = FALSE]
+  bench_disp$RDS_MB <- ifelse(is.na(bench_disp$RDS_MB), "—", sprintf("%.2f", as.numeric(bench_disp$RDS_MB)))
   col_lbls   <- c("Pipeline Stage", "Elapsed (s)", "Elapsed (min)", "Peak RAM (MB)", "Post-GC RAM (MB)", "RDS Size (MB)")
   if (is_pdf) {
     cat(knitr::kable(

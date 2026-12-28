@@ -225,6 +225,14 @@ if (has_footways && !is.null(footways_lines) && nrow(footways_lines) > 0) {
       median(snap_survey_m, na.rm = TRUE), quantile(snap_survey_m, 0.25, na.rm = TRUE), quantile(snap_survey_m, 0.75, na.rm = TRUE), max(snap_survey_m, na.rm = TRUE)
     ))
 
+    # Sub-stage profiling split: before linear-network CSR / lppm / DCLF Monte Carlo envelopes
+    if (exists(".mark_stage_split", mode = "function")) {
+      .mark_stage_split(
+        "2a. 2D Point-Process & Network Setup",
+        "2b. Linear-Network CSR, lppm & DCLF Envelopes"
+      )
+    }
+
     # Explicit homogeneous CSR tests along the survey-route network (linearK DCLF, nsim = 199, r = 0-90 m)
     env_linnet_csr_full <- spatstat.explore::envelope(
       medoids_full_lpp,
