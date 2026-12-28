@@ -6,6 +6,8 @@ Stage,Model,Family,n_obs,Convergence_Code,pdHess,Status,Optimizer_Message
 05_building_models,bldg_tw_food_mapping_window_overall_log_bldg_area_,tweedie,67,0,TRUE,OK,relative convergence (4)
 05_building_models,bldg_tw_food_mapping_window_additive_log_bldg_area_,tweedie,67,0,TRUE,OK,relative convergence (4)
 05_building_models,bldg_tw_food_mapping_window_un_offset_exposure_counts_,tweedie,67,0,TRUE,OK,relative convergence (4)
+05_building_models,bldg_tw_food_mapping_window_additive_un_offset_exposure_counts_,tweedie,67,0,TRUE,OK,relative convergence (4)
+05_building_models,bldg_tw_food_mapping_window_daily_vs_weekly_only_un_offset_exposure_counts_,tweedie,67,0,TRUE,OK,relative convergence (4)
 05_building_models,bldg_tw_food_mapping_window_daily_vs_weekly_only_area,tweedie,67,0,TRUE,OK,relative convergence (4)
 05_building_models,bldg_tw_food_mapping_window_overall_area_mem1_2,tweedie,67,0,TRUE,OK,relative convergence (4)
 05_building_models,bldg_tw_food_mapping_window_additive_area_mem1_2,tweedie,67,0,TRUE,OK,relative convergence (4)

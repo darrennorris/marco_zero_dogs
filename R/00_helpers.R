@@ -466,8 +466,8 @@ build_manuscript_metrics <- function(envir = parent.frame()) {
 
   ppm_f <- get_obj("ppm_fit_tbl")
   if (!is.null(ppm_f) && is.data.frame(ppm_f)) {
-    v_2d <- ppm_f$Value[grepl("2D medoid ppm \(daily food \+", ppm_f$Model)]
-    v_ln <- ppm_f$Value[grepl("Linear-network medoid lppm \(daily food distance", ppm_f$Model)]
+    v_2d <- ppm_f$Value[grepl("2D medoid ppm \\(daily food \\+", ppm_f$Model)]
+    v_ln <- ppm_f$Value[grepl("Linear-network medoid lppm \\(daily food distance", ppm_f$Model)]
     if (length(v_2d) >= 1L) M$ppm_multi_mcfadden  <- fmt3(v_2d[1])
     if (length(v_ln) >= 1L) M$lppm_daily_mcfadden <- fmt3(v_ln[1])
   }
@@ -475,7 +475,7 @@ build_manuscript_metrics <- function(envir = parent.frame()) {
   q_fit <- get_obj("quadrat_fit_tbl")
   if (!is.null(q_fit) && is.data.frame(q_fit)) {
     r_q1 <- q_fit[grepl("combined daily food, n=52", q_fit$Model), , drop = FALSE]
-    r_q2 <- q_fit[grepl("permanent vs\. daily community, n=52", q_fit$Model), , drop = FALSE]
+    r_q2 <- q_fit[grepl("permanent vs\\. daily community, n=52", q_fit$Model), , drop = FALSE]
     if (nrow(r_q1) >= 1L) {
       M$quadrat_nb_mcfadden   <- fmt3(r_q1$McFadden_R2[1])
       M$quadrat_nb_nagelkerke <- fmt3(r_q1$Nagelkerke_R2[1])

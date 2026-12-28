@@ -1,0 +1,18 @@
+{
+  "ppm_multi_mcfadden": "0.132",
+  "lppm_daily_mcfadden": "0.068",
+  "r2_mcp_n10": "0.097",
+  "adj_r2_mcp_n10": "-0.039",
+  "r2_rdh_n10": "0.234",
+  "adj_r2_rdh_n10": "0.021",
+  "bldg_tw_survey_nagelkerke": "0.233",
+  "bldg_tw_survey_resp_r2": "0.218",
+  "bldg_tw_survey_phi": "0.461",
+  "bldg_tw_full_nagelkerke": "0.284",
+  "bldg_tw_full_resp_r2": "0.215",
+  "bldg_tw_full_phi": "0.410",
+  "clogit_aligned_mcfadden": "0.021",
+  "clogit_aligned_cindex": "0.626",
+  "clogit_full_mcfadden": "0.037",
+  "clogit_full_cindex": "0.672"
+}

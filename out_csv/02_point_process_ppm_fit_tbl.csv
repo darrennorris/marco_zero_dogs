@@ -1,0 +1,5 @@
+Scale,Model,n_units,Metric,Value
+Campus scale,2D medoid ppm (daily food distance),41,McFadden pseudo-R2,0.069
+Campus scale,2D medoid ppm (daily food + buildings + footways),41,McFadden pseudo-R2,0.132
+Campus scale,Linear-network medoid lppm (daily food distance),41,McFadden pseudo-R2,0.068
+Campus scale,Linear-network medoid lppm (daily food + buildings),41,McFadden pseudo-R2,0.068

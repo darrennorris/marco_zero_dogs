@@ -1,0 +1,19 @@
+Scale,Model,n_units,Primary_Fit,Notes
+Campus scale,2D medoid ppm (daily food distance),41,McFadden pseudo-R2 = 0.069,Residual 1-30 m clustering persists (DCLF p <= 0.008)
+Campus scale,2D medoid ppm (daily food + buildings + footways),41,McFadden pseudo-R2 = 0.132,Residual 1-30 m clustering persists (DCLF p <= 0.008)
+Campus scale,Linear-network medoid lppm (daily food distance),41,McFadden pseudo-R2 = 0.068,Residual 1-30 m clustering persists (DCLF p <= 0.008)
+Campus scale,Linear-network medoid lppm (daily food + buildings),41,McFadden pseudo-R2 = 0.068,Residual 1-30 m clustering persists (DCLF p <= 0.008)
+Campus scale,"95% MCP trait OLS (Fig. 2B; sex + mass + log n_obs, n=24)",24,R2 = 0.097; Adj R2 = -0.039,log(n_obs) alone R2 = 0.003; incremental R2 = 0.094
+Campus scale,"95% MCP full RDH OLS (sex + mass + log n_obs + intensity + dispersion, n=24)",24,R2 = 0.234; Adj R2 = 0.021,log(n_obs) alone R2 = 0.003; incremental R2 = 0.230
+Building / fine strip scale (<=20 m),Aligned conditional logistic strip model (n=21 dogs),21,McFadden R2 = 0.021; C-index = 0.626,McFadden pseudo-R2; C-index (0.50 = random)
+Building / fine strip scale (<=20 m),Full-period 5-predictor conditional logistic strip model (n=39 dogs),39,McFadden R2 = 0.037; C-index = 0.672,McFadden pseudo-R2; C-index (0.50 = random)
+Building / fine strip scale (<=20 m),"Full-period static-landmark strip model (buildings + outlets, n=39 dogs)",39,McFadden R2 = 0.025; C-index = 0.612,McFadden pseudo-R2; C-index (0.50 = random)
+Campus scale,Two-predictor 95% MCP ~ prop_food_bldg (Primary >=10 sightings (Full-period bldg use)),24,"Adj R2 = 0.097 (Spearman rho = -0.351, p = 0.093)",Full-period 95% MCP regressed on food-building sighting proportion
+Campus scale,Two-predictor 95% MCP ~ prop_food_bldg (Primary >=10 sightings (Food-mapping bldg use)),15,"Adj R2 = 0.330 (Spearman rho = -0.608, p = 0.016)",Full-period 95% MCP regressed on food-building sighting proportion
+Campus scale,Two-predictor 95% MCP ~ prop_food_bldg (Sensitivity >=5 sightings (Full-period bldg use)),39,"Adj R2 = 0.096 (Spearman rho = -0.183, p = 0.265)",Full-period 95% MCP regressed on food-building sighting proportion
+Campus scale,Two-predictor 95% MCP ~ prop_food_bldg (Sensitivity >=5 sightings (Food-mapping bldg use)),18,"Adj R2 = 0.233 (Spearman rho = -0.550, p = 0.018)",Full-period 95% MCP regressed on food-building sighting proportion
+Local sector scale (80 x 80 m),Aligned individual-weighted relative use Tweedie (permanent vs. community),57,McFadden R2 = 0.234; Nagelkerke R2 = 0.494; Resp R2 = 0.305,Compared against intercept + offset null model
+Building scale (<5 m),Matched building Tweedie: Food-Mapping Window — Overall food presence,67,Nagelkerke R2 = 0.233; Resp R2 = 0.218,Proportion of observed building-rate variance explained
+Building scale (<5 m),Matched building Tweedie: Food-Mapping Window — Additive source type,67,Nagelkerke R2 = 0.231; Resp R2 = 0.238,Proportion of observed building-rate variance explained
+Building scale (<5 m),Matched building Tweedie: Full Period — Overall food presence,67,Nagelkerke R2 = 0.284; Resp R2 = 0.215,Proportion of observed building-rate variance explained
+Building scale (<5 m),Matched building Tweedie: Full Period — Additive source type,67,Nagelkerke R2 = 0.273; Resp R2 = 0.228,Proportion of observed building-rate variance explained

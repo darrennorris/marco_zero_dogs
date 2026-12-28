@@ -1,5 +1,5 @@
-Period,Model,n_bldgs,Tweedie_p,Phi,pdHess,AIC,DHARMa_KS_p,DHARMa_Disp_p,Morans_I,Morans_I_p
-Food-Mapping Window,Overall food presence,67,1.168,0.461,TRUE,112.7,0.182,0.878,0.0221,0.086
-Food-Mapping Window,Additive source type,67,1.169,0.463,TRUE,114.9,0.138,0.944,0.0244,0.068
-Full Period,Overall food presence,67,1.197,0.41,TRUE,106,0.66,0.514,0.0027,0.411
-Full Period,Additive source type,67,1.201,0.416,TRUE,108.8,0.704,0.54,0.0016,0.441
+Period,Model,n_bldgs,Tweedie_p,Phi,pdHess,AIC,Nagelkerke_R2,Resp_R2,DHARMa_KS_p,DHARMa_Disp_p,Morans_I,Morans_I_p
+Food-Mapping Window,Overall food presence,67,1.168,0.461,TRUE,112.7,0.233,0.218,0.182,0.878,0.0221,0.086
+Food-Mapping Window,Additive source type,67,1.169,0.463,TRUE,114.9,0.231,0.238,0.138,0.944,0.0244,0.068
+Full Period,Overall food presence,67,1.197,0.41,TRUE,106,0.284,0.215,0.66,0.514,0.0027,0.411
+Full Period,Additive source type,67,1.201,0.416,TRUE,108.8,0.273,0.228,0.704,0.54,0.0016,0.441

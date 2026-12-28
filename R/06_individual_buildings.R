@@ -776,12 +776,16 @@ build_fig_s9_single <- function(per_dog_df, out_png, min_obs = 5L) {
     dplyr::mutate(sex_lbl = factor(as.character(sex_final), levels = c("Female", "Male")))
   sex_stats <- sub_a |>
     dplyr::group_by(sex_lbl) |>
-    dplyr::summarise(
-      n = dplyr::n(), mean_o = mean(o_any),
-      ci_lo = one_sample_nonparam(o_any, mu = pi_campus_any, B = 10000L)$mean_lo,
-      ci_hi = one_sample_nonparam(o_any, mu = pi_campus_any, B = 10000L)$mean_hi,
-      .groups = "drop"
-    )
+    dplyr::group_modify(~ {
+      r <- one_sample_nonparam(.x$o_any, mu = pi_campus_any, B = 10000L)
+      tibble::tibble(
+        n      = r$n,
+        mean_o = r$mean,
+        ci_lo  = r$mean_ci_lo,
+        ci_hi  = r$mean_ci_hi
+      )
+    }) |>
+    dplyr::ungroup()
   p_s9 <- ggplot(sub_a, aes(x = sex_lbl, y = o_any, fill = sex_lbl, color = sex_lbl)) +
     geom_hline(yintercept = pi_campus_any, linetype = "dashed", color = "grey30", linewidth = 0.75) +
     geom_violin(alpha = 0.25, width = 0.65, trim = TRUE, color = NA) +

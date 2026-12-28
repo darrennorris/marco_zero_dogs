@@ -1,0 +1,6 @@
+Scale,Model,n_units,R2_or_PseudoR2,AdjR2_or_Cindex,Note
+Campus scale,"95% MCP trait OLS (Fig. 2B; sex + mass + log n_obs, n=24)",24,0.097,-0.039,log(n_obs) alone R2 = 0.003; incremental R2 = 0.094
+Campus scale,"95% MCP full RDH OLS (sex + mass + log n_obs + intensity + dispersion, n=24)",24,0.234,0.021,log(n_obs) alone R2 = 0.003; incremental R2 = 0.230
+Building / fine strip scale (<=20 m),Aligned conditional logistic strip model (n=21 dogs),21,0.021,0.626,McFadden pseudo-R2; C-index (0.50 = random)
+Building / fine strip scale (<=20 m),Full-period 5-predictor conditional logistic strip model (n=39 dogs),39,0.037,0.672,McFadden pseudo-R2; C-index (0.50 = random)
+Building / fine strip scale (<=20 m),"Full-period static-landmark strip model (buildings + outlets, n=39 dogs)",39,0.025,0.612,McFadden pseudo-R2; C-index (0.50 = random)
