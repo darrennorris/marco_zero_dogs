@@ -17,6 +17,8 @@ import sys
 import zipfile
 
 
+CANONICAL_TITLE = "Scale-Dependent Associations Between Anthropogenic Food Sources and Free-Roaming Dog Space Use on an Amazonian University Campus"
+
 def check_r_balance(code: str, label: str):
     stack = []
     in_str = None
@@ -277,6 +279,11 @@ def check_manuscript(docx_path: str, errors: list, warnings: list,
                 table_text.append(cell.text.strip())
     full_text = full_body_text + "\n" + "\n".join(table_text)
 
+    # 0. Canonical title check
+    title_paras = [t for _, t in body_paras[:5] if t.startswith("Title:") or CANONICAL_TITLE in t]
+    if not any(CANONICAL_TITLE in t for t in title_paras):
+        errors.append(f"DOCX title does not match CANONICAL_TITLE ('{CANONICAL_TITLE}')")
+
     # 1. Abstract limits
     abs_paras = [
         t for _, t in body_paras
@@ -332,7 +339,7 @@ def check_manuscript(docx_path: str, errors: list, warnings: list,
         if "corridor" in t.lower():
             if not any(
                 arch in t.lower()
-                for arch in ("ground-floor", "breezeway", "shaded academic", "academic blocks", "overhang")
+                for arch in ("ground-floor", "covered passageway", "covered entrance", "academic buildings", "roof overhang")
             ):
                 warnings.append(f"Check 'corridor' in manuscript P{i}: {t[:110]}")
 
@@ -504,6 +511,18 @@ def main():
             errors.append(f"{expected_s2} missing 'Pipeline Version {ver}' in subtitle")
         if expected_s1 not in run_all:
             errors.append(f"R/run_all.R does not reference {expected_s1}")
+        helpers_r = z.read("R/00_helpers.R").decode("utf-8") if "R/00_helpers.R" in names else ""
+        invariants_md = z.read("PROJECT_INVARIANTS.md").decode("utf-8") if "PROJECT_INVARIANTS.md" in names else ""
+        if f'MANUSCRIPT_TITLE <- "{CANONICAL_TITLE}"' not in helpers_r:
+            errors.append("R/00_helpers.R missing canonical MANUSCRIPT_TITLE constant")
+        if f"# {CANONICAL_TITLE}" not in readme:
+            errors.append("README.md H1 heading does not match CANONICAL_TITLE")
+        if CANONICAL_TITLE not in invariants_md:
+            errors.append("PROJECT_INVARIANTS.md does not lock CANONICAL_TITLE")
+        if CANONICAL_TITLE not in s1:
+            errors.append(f"{expected_s1} does not contain CANONICAL_TITLE")
+        if CANONICAL_TITLE not in s2:
+            errors.append(f"{expected_s2} does not contain CANONICAL_TITLE")
 
         # 2. Check both QMDs for R syntax balance, banned artifacts, & S1/S2 prose parity
         for qname, qtxt in [(expected_s1, s1), (expected_s2, s2)]:

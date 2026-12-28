@@ -1,5 +1,5 @@
 ---
-title: "Supplemental Information S1: Multi-Scale Spatial and Statistical Analysis of Free-Roaming Dogs on an Amazonian University Campus"
+title: "Supplemental Information S1: Scale-Dependent Associations Between Anthropogenic Food Sources and Free-Roaming Dog Space Use on an Amazonian University Campus"
 author: "Bruno Eduardo Prata Souza, Fernanda Michalski, Darren Norris"
 date: today
 format:
@@ -336,7 +336,7 @@ print_clean_log <- function(log_vec, strip_table_patterns = character(0)) {
 
 ## Overview
 
-This curated **Supplemental Information S1** provides all non-redundant supplemental statistical tables, diagnostic summaries, and supplemental figures (**Figs. S1–S9**) supporting our *PeerJ* manuscript. To keep this submission document concise, raw R console logs, `sessionInfo()`, interactive `mapview` QA maps, are hosted in the companion open repository (<https://github.com/darrennorris/marco_zero_dogs>) and rendered live as **Supplemental Information S2 (HTML)** at <https://darrennorris.github.io/marco_zero_dogs/> via `peerj_supplemental_analysis_git.qmd`.
+This curated **Supplemental Information S1** provides all non-redundant supplemental statistical tables, diagnostic summaries, and supplemental figures (**Figs. S1–S9**) supporting our *PeerJ* manuscript (*`r M$manuscript_title`*). To keep this submission document concise, raw R console logs, `sessionInfo()`, and interactive `mapview` QA maps are hosted in the companion open repository (<https://github.com/darrennorris/marco_zero_dogs>) and rendered live as **Supplemental Information S2 (HTML)** at <https://darrennorris.github.io/marco_zero_dogs/> via `peerj_supplemental_analysis_git.qmd`.
 
 ### Computational Runtime and Memory Summary
 
@@ -928,10 +928,10 @@ This section combines the individual-scale ranging and unique-quadrats-used test
 if (exists("sweep_tbl")) {
   render_s1_tbl(
     sweep_tbl,
-    caption = "Individual 95% MCP OLS sensitivity sweep across sighting thresholds (% Full MCP = percentage of individuals whose unclipped 95% MCP lay completely inside the 26.18 ha surveyed area)",
+    caption = "Individual 95% MCP OLS sensitivity sweep across sighting thresholds (% 100%-MCP = percentage of dogs with <=19 sightings where 95% MCP equals 100% MCP; % Clipped = percentage whose 95% MCP intersected the 26.18 ha surveyed-area boundary; Med (IQR) = median and interquartile range of clipped vs. unclipped 95% MCP area in ha)",
     digits    = 3,
     wide      = TRUE,
-    col_names = c("Threshold", "n Dogs", "% Full MCP", "Med. Tenure (d)", "Male Beta", "Male 95% CI", "Male p", "Mass Beta", "Mass 95% CI", "Mass p", "R2")
+    col_names = c("Threshold", "n Dogs", "% 100%-MCP", "% Clipped", "Clipped Med (IQR) ha", "Unclipped Med (IQR) ha", "Med. Tenure (d)", "Male Beta", "Male 95% CI", "Male p", "Mass Beta", "Mass 95% CI", "Mass p", "R2")
   )
 }
 
@@ -1268,9 +1268,10 @@ if (exists("opt3_summary_tbl")) {
   )
 }
 if (exists("opt3_pure_tbl")) {
+  cat("\n\n*Note on dual-source buildings and individual food-source generalism:* Three matched campus buildings contained both a permanent food outlet and an adjacent community feeding station (compared with 2 permanent-only and 13 community-only buildings). Table S59 therefore separates dogs recorded exclusively at those 3 dual-source buildings from dogs recorded across distinct buildings of different food-source types, clarifying how much apparent generalism reflects movement among separate food sources versus co-located resources at shared buildings. At the building-rate level, because only 2 permanent-only and 3 dual-source buildings exist, source-specific separation relies on the additive Tweedie model in Table S49 (estimating the permanent-outlet effect over and above community stations) rather than underpowered four-way building-class splits.\n\n")
   render_s1_tbl(
     opt3_pure_tbl,
-    caption = "Breakdown of food-building users into pure community-only, pure permanent-only, and mixed generalist individuals",
+    caption = "Breakdown of food-building users into pure community-only, pure permanent-only, dual-source-buildings-only, and mixed-across-distinct-buildings individuals",
     digits = 1
   )
 }
@@ -1287,7 +1288,7 @@ if (exists("opt3_comp_tbl")) {
 ```{r}
 #| label: stage06-aligned-fig-s9
 #| echo: !expr knitr::is_html_output()
-#| fig-cap: !expr 'fmt_fig_cap("Aligned food-mapping window (October 2024 to January 2026) companion to Manuscript Figure 2: (A) individual food-building sighting proportions by sex (>=5 building sightings, n = 15) versus campus-wide matched availability (26.9%, 18/67 buildings); (B) effort-adjusted log 95% MCP area versus visually estimated body mass by sex (n = 24).")'
+#| fig-cap: !expr 'fmt_fig_cap("Aligned food-mapping window (October 2024 to January 2026) companion to Manuscript Figure 2A: individual food-building sighting proportions by sex (>=5 matched-building sightings, n = 15) versus campus-wide matched availability (26.9%, 18/67 buildings).")'
 #| out-width: "100%"
 fig_s9_path <- file.path(fig_dir, "Figure_S9_P1a_aligned_window.png")
 if (file.exists(fig_s9_path)) {
@@ -1305,6 +1306,7 @@ This section is the single authoritative generator for all five publication-read
 
 ```{r}
 #| label: peerj-figure-1-prep
+#| include: false
 #| echo: !expr knitr::is_html_output()
 # ==============================================================================
 # FIGURE 1 — STEP 1: Prepare & Transform Spatial Layers to WGS 84 (EPSG:4326)
@@ -1391,6 +1393,7 @@ max_q_count <- max(quad_fig1_wgs$ind_dog, na.rm = TRUE)
 
 ```{r}
 #| label: peerj-figure-1-inset-sa-data
+#| include: false
 #| echo: !expr knitr::is_html_output()
 # ==============================================================================
 # FIGURE 1 — STEP 2A: Load & Validate South America Inset Geometry
@@ -1435,6 +1438,7 @@ tryCatch({
 
 ```{r}
 #| label: peerj-figure-1-inset-sa-plot
+#| include: false
 #| echo: !expr knitr::is_html_output()
 #| fig-width: 4.5
 #| fig-height: 5.2
@@ -1478,6 +1482,7 @@ tryCatch({
 
 ```{r}
 #| label: peerj-figure-1-inset-br-data
+#| include: false
 #| echo: !expr knitr::is_html_output()
 # ==============================================================================
 # FIGURE 1 — STEP 2C: Load & Validate Brazil / Amapá Inset Geometry
@@ -1536,6 +1541,7 @@ cat(sprintf(
 
 ```{r}
 #| label: peerj-figure-1-inset-br-plot
+#| include: false
 #| echo: !expr knitr::is_html_output()
 #| fig-width: 4.5
 #| fig-height: 5.2
@@ -1579,6 +1585,7 @@ tryCatch({
 
 ```{r}
 #| label: peerj-figure-1-panel-a
+#| include: false
 #| echo: !expr knitr::is_html_output()
 #| fig-width: 7.5
 #| fig-height: 6.2
@@ -1679,6 +1686,7 @@ cat("Printed & saved Figure_1A_campus.png to figures/.\n")
 
 ```{r}
 #| label: peerj-figure-1-panel-b
+#| include: false
 #| echo: !expr knitr::is_html_output()
 #| fig-width: 6.0
 #| fig-height: 7.0
@@ -1744,6 +1752,7 @@ cat("Printed & saved Figure_1B_all_dogs.png to figures/.\n")
 
 ```{r}
 #| label: peerj-figure-1-panel-c
+#| include: false
 #| echo: !expr knitr::is_html_output()
 #| fig-width: 6.0
 #| fig-height: 7.0
@@ -1759,6 +1768,7 @@ cat("Printed & saved Figure_1C_male_dogs.png to figures/.\n")
 
 ```{r}
 #| label: peerj-figure-1-panel-d
+#| include: false
 #| echo: !expr knitr::is_html_output()
 #| fig-width: 6.0
 #| fig-height: 7.0
@@ -1774,6 +1784,7 @@ cat("Printed & saved Figure_1D_female_dogs.png to figures/.\n")
 
 ```{r}
 #| label: peerj-figure-1-assemble
+#| include: false
 #| echo: !expr knitr::is_html_output()
 #| fig-width: 7.1
 #| fig-height: 7.6
@@ -1862,6 +1873,7 @@ cat("Saved assembled Figure_1.png to figures/.\n")
 
 ```{r}
 #| label: peerj-figure-3-tweedie
+#| include: false
 #| echo: !expr knitr::is_html_output()
 #| fig-width: 9.0
 #| fig-height: 7.5
@@ -2124,6 +2136,7 @@ ggsave(
 
 ```{r}
 #| label: peerj-figure-2-p1ab
+#| include: false
 #| echo: !expr knitr::is_html_output()
 #| fig-width: 11.5
 #| fig-height: 5.4
@@ -2245,6 +2258,7 @@ cat("Saved Figure_2.png (2-panel P1a + P1b) to:", fig_dir, "\n")
 
 ```{r}
 #| label: peerj-figure-5-rsf
+#| include: false
 #| echo: !expr knitr::is_html_output()
 #| fig-width: 7.5
 #| fig-height: 5.4
@@ -2379,6 +2393,7 @@ if (exists("fig2_tweedie_diags")) render_s1_tbl(
 
 ```{r}
 #| label: peerj-figure-4-building-feeders
+#| include: false
 #| echo: !expr knitr::is_html_output()
 #| fig-width: 11.5
 #| fig-height: 7.4

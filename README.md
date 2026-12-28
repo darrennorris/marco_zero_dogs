@@ -1,10 +1,10 @@
-# Scale-Dependent Space Use of Free-Roaming Dogs on an Amazonian University Campus
+# Scale-Dependent Associations Between Anthropogenic Food Sources and Free-Roaming Dog Space Use on an Amazonian University Campus
 
 [![DOI](https://zenodo.org/badge/github/1509323556.svg)](https://doi.org/10.5281/zenodo.25610948)
 
 **Reproducible Multi-Scale Spatial & Statistical Analysis Pipeline — UNIFAP Campus Marco Zero (Macapá, Amapá, Brazil)**
 
-**Live Interactive Supplemental Information S1 (HTML):**  
+**Live Interactive Supplemental Information S2 (HTML):**  
 https://darrennorris.github.io/marco_zero_dogs/
 
 *("Live": Automatically rebuilt and published via GitHub Actions whenever the Quarto report or analysis outputs on `main` are updated.)*
@@ -36,7 +36,7 @@ marco_zero_dogs/
 ├── out_rds/                           # Analysis-ready stage bundles (01_data_and_spatial.rds – 06_individual_buildings.rds)
 ├── out_csv/                           # Machine-readable tabular model outputs and diagnostics (243 CSV files)
 ├── figures/                           # Exported 300-DPI publication and supplemental PNG figures
-├── peerj_supplemental_analysis_v27.qmd # Curated Supplemental Information S1 PDF (PeerJ submission)
+├── peerj_supplemental_analysis_v30.qmd # Curated Supplemental Information S1 PDF (PeerJ submission)
 ├── peerj_supplemental_analysis_git.qmd # Full Supplemental Information S2 HTML (GitHub Pages)
 ├── _quarto.yml                        # Quarto HTML output configuration for GitHub Pages
 ├── .github/workflows/publish.yml      # GitHub Actions workflow auto-rendering index.html to gh-pages
@@ -56,7 +56,7 @@ quarto render peerj_supplemental_analysis_git.qmd --to html
 To compile the PDF version locally (requires LaTeX / tinytex with xelatex):
 
 ```Bash
-quarto render peerj_supplemental_analysis_v27.qmd --to pdf
+quarto render peerj_supplemental_analysis_v30.qmd --to pdf
 ```
 
 2. Reproduce Statistical Analyses Directly From Analysis-Ready Inputs (Stages 2–6)    
@@ -83,7 +83,7 @@ source("R/06_individual_buildings.R")
 (Stage 1, R/01_data_and_spatial.R, requires the unshared raw monitoring files and is skipped during public reproduction.)
 
 ### Zero-Drift Metrics Export & Full QA Gate
-Running `R/run_all.R` (or rendering `peerj_supplemental_analysis_v27.qmd`) automatically writes `out_rds/manuscript_metrics.json`. After rendering S1 HTML and PDF, run:
+Running `R/run_all.R` (or rendering `peerj_supplemental_analysis_v30.qmd`) automatically writes `out_rds/manuscript_metrics.json`. After rendering S1 HTML and PDF, run:
 ```bash
-python3 check_sync.py --version v27 --docx PeerJ_Manuscript_UNIFAP_Free_Roaming_Dogs_v98_v26Synced.docx --html peerj_supplemental_analysis_v27.html --pdf peerj_supplemental_analysis_v27.pdf --metrics out_rds/manuscript_metrics.json
+python3 check_sync.py --version v30 --docx PeerJ_Manuscript_UNIFAP_Free_Roaming_Dogs_v98_v26Synced.docx --html peerj_supplemental_analysis_v30.html --pdf peerj_supplemental_analysis_v30.pdf --metrics out_rds/manuscript_metrics.json
 ```

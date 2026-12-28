@@ -1,3 +1,6 @@
+# Canonical manuscript title (single source of truth across code, QMDs, and manuscript_metrics.json)
+MANUSCRIPT_TITLE <- "Scale-Dependent Associations Between Anthropogenic Food Sources and Free-Roaming Dog Space Use on an Amazonian University Campus"
+
 # ==============================================================================
 # 00_helpers.R — Packages, Global Options, and RDS/CSV Persistence Helpers
 # UNIFAP Campus Marco Zero Free-Roaming Dogs Reproducible Pipeline (v21)
@@ -342,6 +345,7 @@ build_manuscript_metrics <- function(envir = parent.frame()) {
   }
 
   M <- list()
+  M$manuscript_title <- MANUSCRIPT_TITLE
 
   # Study area & route geometry
   sa_ha <- get_obj("study_area_ha")
@@ -458,6 +462,7 @@ export_manuscript_metrics <- function(envir = parent.frame(), path = "out_rds/ma
   M <- build_manuscript_metrics(envir = envir)
   # Keep canonical scalar keys expected to appear verbatim in the PeerJ manuscript
   export_keys <- c(
+    "manuscript_title",
     "study_area_ha", "n_dogs_cataloged", "n_dogs_in_window",
     "n_sightings_total", "n_sightings_in_window", "n_sightings_female", "n_sightings_male",
     "n_dogs_resighted", "n_consec_pairs",

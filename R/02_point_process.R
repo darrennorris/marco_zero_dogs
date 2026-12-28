@@ -461,7 +461,7 @@ if (linnet_ready && !is.null(best_lppm)) {
       short_lppm_lbl <- sub("^Linear-network\\s+", "", best_lppm_name)
       plot(
         env_linnet_inhom, . - r ~ r,
-        main = sprintf("(C) Residual: %s (p = %.3f)", short_lppm_lbl, dclf_linnet$p.value),
+        main = sprintf("(C) Residual linearKinhom: %s (p = %.3f)", short_lppm_lbl, dclf_linnet$p.value),
         cex.main = 0.95,
         xlab = "Network distance r (m)",
         ylab = expression(K[L*","*inhom](r) - r),

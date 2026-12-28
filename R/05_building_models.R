@@ -914,8 +914,10 @@ if (exists("predios_classified") && !is.null(predios_classified) && nrow(predios
 
   tw_s_area   <- fit_bldg_tweedie(bldg_surv_sens_df, "Food-Mapping Window", All_rate ~ has_food + log_bldg_area_z, "Overall + log(bldg area)")
   tw_s_add_ar <- fit_bldg_tweedie(bldg_surv_sens_df, "Food-Mapping Window", All_rate ~ has_perm_outlet + has_dw_comm_feeder + log_bldg_area_z, "Additive + log(bldg area)")
-  tw_s_uncon  <- fit_bldg_tweedie(bldg_surv_sens_df, "Food-Mapping Window", All      ~ has_food + log_bldg_area_z + log_walkway_ha, "Un-offset exposure (counts)")
-  tw_s_freq   <- fit_bldg_tweedie(bldg_surv_sens_df, "Food-Mapping Window", All_rate ~ has_perm_outlet + has_daily_comm + has_weekly_only + log_bldg_area_z, "Daily vs weekly-only + area")
+  tw_s_uncon      <- fit_bldg_tweedie(bldg_surv_sens_df, "Food-Mapping Window", All      ~ has_food + log_bldg_area_z + log_walkway_ha, "Un-offset exposure (counts)")
+  tw_s_add_uncon  <- fit_bldg_tweedie(bldg_surv_sens_df, "Food-Mapping Window", All      ~ has_perm_outlet + has_dw_comm_feeder + log_bldg_area_z + log_walkway_ha, "Additive un-offset exposure (counts)")
+  tw_s_freq_uncon <- fit_bldg_tweedie(bldg_surv_sens_df, "Food-Mapping Window", All      ~ has_perm_outlet + has_daily_comm + has_weekly_only + log_bldg_area_z + log_walkway_ha, "Daily vs weekly-only un-offset exposure (counts)")
+  tw_s_freq       <- fit_bldg_tweedie(bldg_surv_sens_df, "Food-Mapping Window", All_rate ~ has_perm_outlet + has_daily_comm + has_weekly_only + log_bldg_area_z, "Daily vs weekly-only + area")
   tw_s_mem      <- fit_bldg_tweedie(bldg_surv_sens_df, "Food-Mapping Window", All_rate ~ has_food + log_bldg_area_z + MEM1 + MEM2, "Overall + area + MEM1-2")
   tw_s_add_mem  <- fit_bldg_tweedie(bldg_surv_sens_df, "Food-Mapping Window", All_rate ~ has_perm_outlet + has_dw_comm_feeder + log_bldg_area_z + MEM1 + MEM2, "Additive + area + MEM1-2")
   tw_s_freq_mem <- fit_bldg_tweedie(bldg_surv_sens_df, "Food-Mapping Window", All_rate ~ has_perm_outlet + has_daily_comm + has_weekly_only + log_bldg_area_z + MEM1 + MEM2, "Daily vs weekly-only + area + MEM1-2")
@@ -924,11 +926,13 @@ if (exists("predios_classified") && !is.null(predios_classified) && nrow(predios
 
   sens_list <- list(
     tw_s_area$coef_tbl, tw_s_add_ar$coef_tbl, tw_s_uncon$coef_tbl,
+    tw_s_add_uncon$coef_tbl, tw_s_freq_uncon$coef_tbl,
     tw_s_freq$coef_tbl, tw_s_mem$coef_tbl, tw_s_add_mem$coef_tbl,
     tw_s_freq_mem$coef_tbl, tw_f_area$coef_tbl, tw_f_add_ar$coef_tbl
   )
   sens_diag_list <- list(
     tw_s_area$diag_tbl, tw_s_add_ar$diag_tbl, tw_s_uncon$diag_tbl,
+    tw_s_add_uncon$diag_tbl, tw_s_freq_uncon$diag_tbl,
     tw_s_freq$diag_tbl, tw_s_mem$diag_tbl, tw_s_add_mem$diag_tbl,
     tw_s_freq_mem$diag_tbl, tw_f_area$diag_tbl, tw_f_add_ar$diag_tbl
   )

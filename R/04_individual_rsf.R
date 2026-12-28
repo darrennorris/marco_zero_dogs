@@ -67,9 +67,13 @@ build_mcp_dataset <- function(coords_df, min_obs = 5) {
     diag(dmat_k3) <- NA
     food_disp_k3_m <- mean(apply(dmat_k3, 1, min, na.rm = TRUE))
 
+    mcp95_unclipped_ha_val <- as.numeric(st_area(poly95)) / 10000
+    mcp95_clipped_ha_val   <- as.numeric(st_area(poly95_clip)) / 10000
     tibble(
       Nome_clean = id_name,
-      mcp95_ha = as.numeric(st_area(poly95_clip)) / 10000,
+      mcp95_ha = mcp95_clipped_ha_val,
+      mcp95_unclipped_ha = mcp95_unclipped_ha_val,
+      is_boundary_clipped = mcp95_clipped_ha_val < (mcp95_unclipped_ha_val * 0.9999),
       mcp50_ha = as.numeric(st_area(poly50_clip)) / 10000,
       is_full_mcp = nrow(d) <= 19,
       cent_in_win = cent_in_win,
@@ -208,10 +212,15 @@ sweep_tbl <- map_dfr(c(5, 10, 15, 20), function(th) {
   m <- lm(log_mcp95 ~ sex_final + peso_z + log_nobs, data = sub)
   s <- summary(m)$coefficients
   ci <- confint(m)
+  q_clip <- stats::quantile(sub$mcp95_ha, probs = c(0.25, 0.50, 0.75), na.rm = TRUE)
+  q_uncl <- stats::quantile(sub$mcp95_unclipped_ha, probs = c(0.25, 0.50, 0.75), na.rm = TRUE)
   tibble(
     Threshold = paste0(">=", th),
     n_dogs = nrow(sub),
     Pct_Full_MCP = round(100 * mean(sub$is_full_mcp), 1),
+    Pct_Clipped = round(100 * mean(sub$is_boundary_clipped), 1),
+    Clipped_Med_IQR_ha = sprintf("%.2f (%.2f–%.2f)", q_clip[2], q_clip[1], q_clip[3]),
+    Unclipped_Med_IQR_ha = sprintf("%.2f (%.2f–%.2f)", q_uncl[2], q_uncl[1], q_uncl[3]),
     Median_Tenure_Days = round(median(sub$tenure_days, na.rm = TRUE), 0),
     Male_Beta = round(s["sex_finalMale", "Estimate"], 3),
     Male_CI = sprintf("[%.3f, %.3f]", ci["sex_finalMale", 1], ci["sex_finalMale", 2]),
@@ -332,7 +341,7 @@ modelsummary(
   estimate = "{estimate} [{conf.low}, {conf.high}]",
   statistic = "p.value",
   stars = TRUE,
-  title = "Exploratory window-clipped 50% core MCP and non-juvenile age-class sensitivity OLS regressions (Objective 1)"
+  title = "Window-clipped 50% core MCP and non-juvenile age-class sensitivity OLS regressions (Objective 1)"
 )
 
 # 6.3 Domain-Matched Individual-Clustered Conditional-Logistic RSFs

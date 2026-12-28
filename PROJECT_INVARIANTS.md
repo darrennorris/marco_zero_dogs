@@ -8,7 +8,7 @@ This file is the canonical contract for all manuscript drafts (`.docx`), Quarto 
 
 | Required Term | Banned / Replaced Term(s) | Scope / Notes |
 | :--- | :--- | :--- |
-| `survey strip` | `corridor` (sampling geometry), `walkway corridor` | `corridor` is allowed **only** for physical campus architecture (e.g., ground-floor academic corridors/breezeways). |
+| `survey strip` | `corridor` (sampling geometry), `walkway corridor` | `corridor` is allowed **only** for physical campus architecture (e.g., ground-floor academic corridors or covered passageways). |
 | `52 surveyed quadrats` | `strip-restricted` | Used across text, tables, and S1 captions. |
 | `space use` / `range within the surveyed area` | `home range`, `within-campus range` | **Avoid `home range` in any context** across manuscript prose, tables, figures, S1/S2 captions, and code comments (verbatim published reference titles excluded). |
 | `compresses space use` | `compresses home ranges` | Ecological framing in Intro/Discussion. |
@@ -30,7 +30,7 @@ This file is the canonical contract for all manuscript drafts (`.docx`), Quarto 
 
 ## 2. Manuscript Writing & Framing Guardrails (*PeerJ* Urban Ecology)
 
-1. **Title:** Signal the core ecological contrast (*anthropogenic food sources, built shelter, and free-roaming dog space use*); ≤ 250 characters.
+1. **Title:** Exact canonical title (locked across manuscript, `R/00_helpers.R` `MANUSCRIPT_TITLE`, S1/S2 QMDs, `README.md`, `manuscript_metrics.json`, and `check_sync.py`; never alter unless explicitly changed by the author): *Scale-Dependent Associations Between Anthropogenic Food Sources and Free-Roaming Dog Space Use on an Amazonian University Campus* (128 characters; ≤ 250 characters).
 2. **Abstract:** Strictly **< 500 words and < 3,000 characters with spaces** (*PeerJ* hard limit). Zero diagnostic *p*-values (e.g., matching balance `p = 0.052`), zero minor exclusion counts, and zero sensitivity-model caveats. Lead with the four ecological findings and tropical campus management takeaways.
 3. **Introduction:** Bridge global urban ecology (predictable anthropogenic food subsidies + Global South tropical heat/built shade) → Amazonian/Brazilian gap → crisp ecological predictions (save operational boundaries for Methods) → local/regional/global significance bridge. Maintain strong ecological/One Health reference balance (≥ 50% of references).
 4. **Materials & Methods:**
@@ -98,7 +98,7 @@ This file is the canonical contract for all manuscript drafts (`.docx`), Quarto 
 - **Objective 2 Unification:** Survey-strip (`n = 52`) and matched-building (`n = 67`) primary models are unified around Tweedie log-link rate models matching Figures 3 and 4; negative binomial (NB) quadrat models remain documented in Supplemental Information S1.
 
 ### Zero-Drift Metrics Export & Full QA Gate
-Running `R/run_all.R` (or rendering `peerj_supplemental_analysis_v27.qmd`) automatically writes `out_rds/manuscript_metrics.json`. After rendering S1 HTML and PDF, run:
+Running `R/run_all.R` (or rendering `peerj_supplemental_analysis_v30.qmd`) automatically writes `out_rds/manuscript_metrics.json`. After rendering S1 HTML and PDF, run:
 ```bash
-python3 check_sync.py --version v27 --docx PeerJ_Manuscript_UNIFAP_Free_Roaming_Dogs_v98_v26Synced.docx --html peerj_supplemental_analysis_v27.html --pdf peerj_supplemental_analysis_v27.pdf --metrics out_rds/manuscript_metrics.json
+python3 check_sync.py --version v30 --docx PeerJ_Manuscript_UNIFAP_Free_Roaming_Dogs_v102_InternationalTerms.docx --html peerj_supplemental_analysis_v30.html --pdf peerj_supplemental_analysis_v30.pdf --metrics out_rds/manuscript_metrics.json
 ```

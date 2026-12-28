@@ -1,6 +1,6 @@
 ---
-title: "Supplemental Information S2: Reproducible Multi-Scale Spatial and Statistical Analysis of Free-Roaming Dogs on an Amazonian University Campus"
-subtitle: "Supplemental Information S2 — Pipeline Version v27"
+title: "Supplemental Information S2: Scale-Dependent Associations Between Anthropogenic Food Sources and Free-Roaming Dog Space Use on an Amazonian University Campus"
+subtitle: "Supplemental Information S2 — Pipeline Version v30"
 author: "Bruno Eduardo Prata Souza, Fernanda Michalski, Darren Norris"
 date: today
 format:
@@ -337,7 +337,7 @@ print_clean_log <- function(log_vec, strip_table_patterns = character(0)) {
 
 ## Overview
 
-This reproducible Quarto report (**Supplemental Information S2 (v26)**) accompanies our *PeerJ* manuscript and the curated submission PDF (**Supplemental Information S1**, compiled from `peerj_supplemental_analysis_v27.qmd`). Hosted live at <https://darrennorris.github.io/marco_zero_dogs/> from the open repository <https://github.com/darrennorris/marco_zero_dogs>, it renders directly from the pre-computed analysis bundles (`out_rds/01`–`06.rds`) and tabular exports (`out_csv/*.csv`) produced by `R/run_all.R`, including interactive `mapview` QA maps, complete diagnostic logs, `sessionInfo()`, and standalone 300-DPI publication figure scripts.
+This reproducible Quarto report (**Supplemental Information S2 (v30)**) accompanies our *PeerJ* manuscript (*`r M$manuscript_title`*) and the curated submission PDF (**Supplemental Information S1**, compiled from `peerj_supplemental_analysis_v30.qmd`). Hosted live at <https://darrennorris.github.io/marco_zero_dogs/> from the open repository <https://github.com/darrennorris/marco_zero_dogs>, it renders directly from the pre-computed analysis bundles (`out_rds/01`–`06.rds`) and tabular exports (`out_csv/*.csv`) produced by `R/run_all.R`, including interactive `mapview` QA maps, complete diagnostic logs, `sessionInfo()`, and standalone 300-DPI publication figure scripts.
 
 ```{r}
 #| label: list-exported-files
@@ -1009,10 +1009,10 @@ This section combines the individual-scale ranging and unique-quadrats-used test
 if (exists("sweep_tbl")) {
   render_s1_tbl(
     sweep_tbl,
-    caption = "Individual 95% MCP OLS sensitivity sweep across sighting thresholds (% Full MCP = percentage of individuals whose unclipped 95% MCP lay completely inside the 26.18 ha surveyed area)",
+    caption = "Individual 95% MCP OLS sensitivity sweep across sighting thresholds (% 100%-MCP = percentage of dogs with <=19 sightings where 95% MCP equals 100% MCP; % Clipped = percentage whose 95% MCP intersected the 26.18 ha surveyed-area boundary; Med (IQR) = median and interquartile range of clipped vs. unclipped 95% MCP area in ha)",
     digits    = 3,
     wide      = TRUE,
-    col_names = c("Threshold", "n Dogs", "% Full MCP", "Med. Tenure (d)", "Male Beta", "Male 95% CI", "Male p", "Mass Beta", "Mass 95% CI", "Mass p", "R2")
+    col_names = c("Threshold", "n Dogs", "% 100%-MCP", "% Clipped", "Clipped Med (IQR) ha", "Unclipped Med (IQR) ha", "Med. Tenure (d)", "Male Beta", "Male 95% CI", "Male p", "Mass Beta", "Mass 95% CI", "Mass p", "R2")
   )
 }
 
@@ -1330,7 +1330,12 @@ if (exists("opt3_summary_tbl")) {
   render_s1_tbl(opt3_summary_tbl, caption = "Permanent-outlet-focused vs. community-station-focused dog summary (>=2 food-building sightings)", digits = 3, wide = TRUE)
 }
 if (exists("opt3_pure_tbl")) {
-  render_s1_tbl(opt3_pure_tbl, caption = "Breakdown of food-building users into pure specialists vs. mixed generalists", digits = 1)
+  cat("\n\n*Note on dual-source buildings and individual food-source generalism:* Three matched campus buildings contained both a permanent food outlet and an adjacent community feeding station (compared with 2 permanent-only and 13 community-only buildings). Table S59 therefore separates dogs recorded exclusively at those 3 dual-source buildings from dogs recorded across distinct buildings of different food-source types, clarifying how much apparent generalism reflects movement among separate food sources versus co-located resources at shared buildings. At the building-rate level, because only 2 permanent-only and 3 dual-source buildings exist, source-specific separation relies on the additive Tweedie model in Table S49 (estimating the permanent-outlet effect over and above community stations) rather than underpowered four-way building-class splits.\n\n")
+  render_s1_tbl(
+    opt3_pure_tbl,
+    caption = "Breakdown of food-building users into pure community-only, pure permanent-only, dual-source-buildings-only, and mixed-across-distinct-buildings individuals",
+    digits = 1
+  )
 }
 if (exists("opt3_comp_tbl")) {
   render_s1_tbl(opt3_comp_tbl, caption = "Non-parametric trait comparisons between permanent-outlet-focused and community-station-focused dogs", digits = 2, wide = TRUE)
@@ -1340,7 +1345,7 @@ if (exists("opt3_comp_tbl")) {
 ```{r}
 #| label: stage06-aligned-fig-s9
 #| echo: !expr knitr::is_html_output()
-#| fig-cap: !expr 'fmt_fig_cap("Aligned food-mapping window (October 2024 to January 2026) companion to Manuscript Figure 2: (A) individual food-building sighting proportions by sex (>=5 building sightings, n = 15) versus campus-wide matched availability (26.9%, 18/67 buildings); (B) effort-adjusted log 95% MCP area versus visually estimated body mass by sex (n = 24).")'
+#| fig-cap: !expr 'fmt_fig_cap("Aligned food-mapping window (October 2024 to January 2026) companion to Manuscript Figure 2A: individual food-building sighting proportions by sex (>=5 matched-building sightings, n = 15) versus campus-wide matched availability (26.9%, 18/67 buildings).")'
 #| out-width: "100%"
 fig_s9_path <- file.path(fig_dir, "Figure_S9_P1a_aligned_window.png")
 if (file.exists(fig_s9_path)) {

@@ -146,7 +146,7 @@ two_sample_nonparam <- function(x1, x2, grp1_lbl = "Male", grp2_lbl = "Female", 
 bldg_meta <- predios_classified |>
   sf::st_drop_geometry() |>
   dplyr::select(
-    building_id, bldg_area_m2,
+    building_id, bldg_area_m2, corridor_equiv_km,
     has_food, has_dw_comm_feeder, has_perm_outlet,
     n_dw_comm_feeders, n_perm_outlets, n_food_sources
   ) |>
@@ -159,10 +159,12 @@ bldg_meta <- predios_classified |>
     )
   )
 
-n_matched_bldgs <- nrow(bldg_meta)
-pi_campus_any   <- mean(bldg_meta$has_food)
-pi_campus_comm  <- mean(bldg_meta$has_dw_comm_feeder)
-pi_campus_perm  <- mean(bldg_meta$has_perm_outlet)
+n_matched_bldgs   <- nrow(bldg_meta)
+pi_campus_any     <- mean(bldg_meta$has_food)
+pi_campus_any_exp <- sum(bldg_meta$has_food * bldg_meta$corridor_equiv_km, na.rm = TRUE) /
+  sum(bldg_meta$corridor_equiv_km, na.rm = TRUE)
+pi_campus_comm    <- mean(bldg_meta$has_dw_comm_feeder)
+pi_campus_perm    <- mean(bldg_meta$has_perm_outlet)
 
 mcp_geoms <- mcp_full_obj$mcp
 mcp_avail_tbl <- purrr::map_dfr(seq_len(nrow(mcp_geoms)), function(i) {
@@ -289,15 +291,18 @@ build_dog_building_table <- function(dog_sf, period_label) {
       o_any  = n_food_obs / n_bldg_obs,
       o_comm = n_comm_obs / n_bldg_obs,
       o_perm = n_perm_obs / n_bldg_obs,
-      pi_campus_any  = pi_campus_any,
-      pi_campus_comm = pi_campus_comm,
-      pi_campus_perm = pi_campus_perm,
-      d_campus_any  = o_any  - pi_campus_any,
-      d_campus_comm = o_comm - pi_campus_comm,
-      d_campus_perm = o_perm - pi_campus_perm,
-      w_campus_any  = o_any  / pi_campus_any,
-      w_campus_comm = o_comm / pi_campus_comm,
-      w_campus_perm = o_perm / pi_campus_perm,
+      pi_campus_any     = pi_campus_any,
+      pi_campus_any_exp = pi_campus_any_exp,
+      pi_campus_comm    = pi_campus_comm,
+      pi_campus_perm    = pi_campus_perm,
+      d_campus_any      = o_any  - pi_campus_any,
+      d_campus_any_exp  = o_any  - pi_campus_any_exp,
+      d_campus_comm     = o_comm - pi_campus_comm,
+      d_campus_perm     = o_perm - pi_campus_perm,
+      w_campus_any      = o_any  / pi_campus_any,
+      w_campus_any_exp  = o_any  / pi_campus_any_exp,
+      w_campus_comm     = o_comm / pi_campus_comm,
+      w_campus_perm     = o_perm / pi_campus_perm,
       d_mcp50_any  = dplyr::if_else(n_avail_mcp50 >= 2L, o_any  - pi_mcp50_any,  NA_real_),
       d_mcp50_comm = dplyr::if_else(n_avail_mcp50 >= 2L, o_comm - pi_mcp50_comm, NA_real_),
       d_mcp50_perm = dplyr::if_else(n_avail_mcp50 >= 2L, o_perm - pi_mcp50_perm, NA_real_),
@@ -312,10 +317,11 @@ build_dog_building_table <- function(dog_sf, period_label) {
         TRUE                     ~ "Community-station focused"
       ),
       pure_specialist_class = dplyr::case_when(
-        n_food_obs == 0L                                               ~ "No food-building sightings",
-        n_perm_obs > 0L & n_comm_only_obs == 0L & n_both_food_obs == 0L ~ "Permanent-only (100%)",
-        n_comm_obs > 0L & n_perm_obs == 0L                             ~ "Community-only (100%)",
-        TRUE                                                           ~ "Mixed (permanent + community)"
+        n_food_obs == 0L                                                    ~ "No food-building sightings",
+        n_perm_obs > 0L & n_comm_only_obs == 0L & n_both_food_obs == 0L     ~ "Permanent-only (100%)",
+        n_comm_obs > 0L & n_perm_obs == 0L                                  ~ "Community-only (100%)",
+        n_both_food_obs > 0L & n_comm_only_obs == 0L & n_perm_only_obs == 0L ~ "Dual-source buildings only",
+        TRUE                                                                ~ "Mixed across distinct buildings (permanent + community)"
       )
     )
 
@@ -342,10 +348,11 @@ run_p1a_suite <- function(per_dog_df, period_lbl, min_obs_vec = c(2L, 5L, 10L), 
   sex_comp_rows <- list()
 
   metric_specs <- list(
-    list(lbl = "Any food (campus 26.9%)",          d_col = "d_campus_any",  w_col = "w_campus_any",  o_col = "o_any"),
+    list(lbl = "Any food (campus 26.9%)", d_col = "d_campus_any", w_col = "w_campus_any", o_col = "o_any"),
+    list(lbl = sprintf("Any food (campus exposure-weighted %.1f%%)", 100 * pi_campus_any_exp), d_col = "d_campus_any_exp", w_col = "w_campus_any_exp", o_col = "o_any"),
     list(lbl = "Community station (campus 23.9%)", d_col = "d_campus_comm", w_col = "w_campus_comm", o_col = "o_comm"),
-    list(lbl = "Permanent outlet (campus 7.5%)",   d_col = "d_campus_perm", w_col = "w_campus_perm", o_col = "o_perm"),
-    list(lbl = "Any food (within 95% MCP+50 m)",   d_col = "d_mcp50_any",   w_col = "w_mcp50_any",   o_col = "o_any")
+    list(lbl = "Permanent outlet (campus 7.5%)", d_col = "d_campus_perm", w_col = "w_campus_perm", o_col = "o_perm"),
+    list(lbl = "Any food (within 95% MCP+50 m)", d_col = "d_mcp50_any", w_col = "w_mcp50_any", o_col = "o_any")
   )
 
   for (m_th in min_obs_vec) {
@@ -762,13 +769,46 @@ build_fig2_two_panel <- function(per_dog_df, out_png, min_obs = 5L, period_subti
   fig_comb
 }
 
-# Supplemental S1 companion: Aligned food-mapping window (n = 15)
-# (Main-text Figure_2.png is exported centrally in Section 6 of the Quarto reports.)
-fig_s9_aligned <- build_fig2_two_panel(
+# Supplemental S1 companion: Single-panel aligned food-mapping window P1a (n = 15; avoids duplicating Manuscript Fig. 2B)
+build_fig_s9_single <- function(per_dog_df, out_png, min_obs = 5L) {
+  sub_a <- per_dog_df |>
+    dplyr::filter(n_bldg_obs >= min_obs, !is.na(sex_final)) |>
+    dplyr::mutate(sex_lbl = factor(as.character(sex_final), levels = c("Female", "Male")))
+  sex_stats <- sub_a |>
+    dplyr::group_by(sex_lbl) |>
+    dplyr::summarise(
+      n = dplyr::n(), mean_o = mean(o_any),
+      ci_lo = one_sample_nonparam(o_any, mu = pi_campus_any, B = 10000L)$mean_lo,
+      ci_hi = one_sample_nonparam(o_any, mu = pi_campus_any, B = 10000L)$mean_hi,
+      .groups = "drop"
+    )
+  p_s9 <- ggplot(sub_a, aes(x = sex_lbl, y = o_any, fill = sex_lbl, color = sex_lbl)) +
+    geom_hline(yintercept = pi_campus_any, linetype = "dashed", color = "grey30", linewidth = 0.75) +
+    geom_violin(alpha = 0.25, width = 0.65, trim = TRUE, color = NA) +
+    geom_jitter(width = 0.12, size = 2.4, alpha = 0.78) +
+    geom_errorbar(data = sex_stats, aes(x = sex_lbl, y = mean_o, ymin = ci_lo, ymax = ci_hi),
+                  width = 0.14, linewidth = 0.9, color = "black", inherit.aes = FALSE) +
+    geom_point(data = sex_stats, aes(x = sex_lbl, y = mean_o),
+               shape = 23, size = 3.4, fill = "white", color = "black", stroke = 1.0, inherit.aes = FALSE) +
+    annotate("text", x = Inf, y = pi_campus_any + 0.035, hjust = 1.05, size = 3.2, color = "grey25",
+             label = sprintf("Matched availability: %.1f%% (18/67 buildings)", 100 * pi_campus_any)) +
+    scale_fill_manual(values = c("Female" = "#D55E00", "Male" = "#0072B2"), name = "Sex") +
+    scale_color_manual(values = c("Female" = "#D55E00", "Male" = "#0072B2"), name = "Sex") +
+    scale_y_continuous(labels = scales::percent_format(accuracy = 1), limits = c(0, 1.05)) +
+    labs(
+      title = sprintf("Aligned Food-Mapping Window: Individual Food-Building Selection (n = %d dogs)", nrow(sub_a)),
+      subtitle = "October 2024 to January 2026 (>=5 matched-building sightings)",
+      x = NULL, y = "Proportion of sightings at food-associated buildings"
+    ) +
+    theme_bw(base_size = 11) +
+    theme(legend.position = "bottom")
+  ggsave(filename = out_png, plot = p_s9, width = 6.8, height = 5.0, units = "in", dpi = 300, bg = "white")
+  p_s9
+}
+fig_s9_aligned <- build_fig_s9_single(
   ind_bldg_survey$per_dog,
   file.path(fig_dir, "Figure_S9_P1a_aligned_window.png"),
-  min_obs = 5L,
-  period_subtitle = "Aligned food-mapping window (Oct 2024-Jan 2026)"
+  min_obs = 5L
 )
 
 # ==============================================================================
@@ -785,7 +825,8 @@ stage6_meta <- tibble::tibble(
   pct_lt5_obs   = round(c(ind_bldg_survey$pct_lt5_obs, ind_bldg_full$pct_lt5_obs), 1),
   n_unique_dogs = c(nrow(per_dog_bldg_survey), nrow(per_dog_bldg_full)),
   n_matched_bldgs = n_matched_bldgs,
-  pi_campus_any   = round(pi_campus_any, 4),
+  pi_campus_any     = round(pi_campus_any, 4),
+  pi_campus_any_exp = round(pi_campus_any_exp, 4),
   pi_campus_comm  = round(pi_campus_comm, 4),
   pi_campus_perm  = round(pi_campus_perm, 4)
 )
@@ -810,7 +851,7 @@ stage06_log <- capture.output({
 cat(paste(stage06_log, collapse = "\n"), "\n")
 
 stage6_objs <- c(
-  "bldg_meta", "n_matched_bldgs", "pi_campus_any", "pi_campus_comm", "pi_campus_perm",
+  "bldg_meta", "n_matched_bldgs", "pi_campus_any", "pi_campus_any_exp", "pi_campus_comm", "pi_campus_perm",
   "mcp_avail_tbl", "stage6_meta", "stage06_log",
   "per_dog_bldg_survey", "per_dog_bldg_full",
   "p1a_overall_tbl", "p1a_sex_comp_tbl", "p1b_parsimonious_tbl",
