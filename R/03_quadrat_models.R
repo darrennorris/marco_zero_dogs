@@ -1139,4 +1139,35 @@ assign("03_quadrat_models_console_log", .stage_log)
 
 
 .stage_new_objs <- setdiff(ls(all.names = FALSE), c(.stage_pre_objs, ".stage_pre_objs", ".stage_log"))
+
+# Variance-explained summary for primary local-sector (80 x 80 m quadrat) models (v30)
+fit_quadrat_null_r2 <- function(mod, df_m, y_col, fam_obj, has_offset = TRUE, label_txt = "") {
+  if (is.null(mod) || !is.data.frame(df_m) || !(y_col %in% names(df_m))) return(NULL)
+  f0 <- if (has_offset && "log_walkway_ha" %in% names(df_m)) {
+    stats::as.formula(paste0(y_col, " ~ 1 + offset(log_walkway_ha)"))
+  } else if (has_offset && "log_area_ha" %in% names(df_m)) {
+    stats::as.formula(paste0(y_col, " ~ 1 + offset(log_area_ha)"))
+  } else {
+    stats::as.formula(paste0(y_col, " ~ 1"))
+  }
+  m0 <- tryCatch(glmmTMB::glmmTMB(f0, family = fam_obj, data = df_m), error = function(e) NULL)
+  r2 <- calc_glmmtmb_r2(mod, m0, y_obs = df_m[[y_col]])
+  tibble::tibble(
+    Scale = "Local sector scale (80 x 80 m)",
+    Model = label_txt,
+    n_units = nrow(df_m),
+    McFadden_R2 = round(r2$mcfadden_r2, 3),
+    Nagelkerke_R2 = round(r2$nagelkerke_r2, 3),
+    Resp_R2 = round(r2$resp_r2, 3)
+  )
+}
+quadrat_fit_tbl <- dplyr::bind_rows(
+  if (exists("nb_survey_corridor")) fit_quadrat_null_r2(nb_survey_corridor, model_data_survey_corridor, "ind_dogs", glmmTMB::nbinom2, TRUE, "Aligned surveyed quadrats NB (combined daily food, n=52)") else NULL,
+  if (exists("nb_survey_corridor_split_nocat")) fit_quadrat_null_r2(nb_survey_corridor_split_nocat, model_data_survey_corridor, "ind_dogs", glmmTMB::nbinom2, TRUE, "Aligned surveyed quadrats NB (permanent vs. daily community, n=52)") else NULL,
+  if (exists("tw_survey_split_nocat")) fit_quadrat_null_r2(tw_survey_split_nocat, model_data_survey, "residency_dog", glmmTMB::tweedie(link = "log"), FALSE, "Aligned individual-weighted relative use Tweedie (permanent vs. community)") else NULL,
+  if (exists("nb_full")) fit_quadrat_null_r2(nb_full, model_data, "ind_dogs", glmmTMB::nbinom2, TRUE, "Full-period quadrats NB (unfiltered)") else NULL,
+  if (exists("nb_full_mem")) fit_quadrat_null_r2(nb_full_mem, model_data, "ind_dogs", glmmTMB::nbinom2, TRUE, "Full-period quadrats NB (+ spatial MEM1-3)") else NULL
+)
+
+.stage_new_objs <- unique(c(.stage_new_objs, "quadrat_fit_tbl"))
 save_stage_outputs("03_quadrat_models", .stage_new_objs)

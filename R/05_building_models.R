@@ -793,6 +793,13 @@ if (exists("predios_classified") && !is.null(predios_classified) && nrow(predios
     phi_disp <- tryCatch(as.numeric(sigma(m_tw)), error = function(e) NA_real_)
     pd_hess  <- isTRUE(m_tw$sdr$pdHess)
     aic_val  <- tryCatch(as.numeric(AIC(m_tw)), error = function(e) NA_real_)
+    m_tw_null <- tryCatch(
+      glmmTMB(stats::update(formula_obj, . ~ 1), family = tweedie(link = "log"), weights = w_norm, data = df_m),
+      error = function(e) NULL
+    )
+    y_resp_nm <- as.character(formula_obj[[2]])
+    y_obs_vec <- if (y_resp_nm %in% names(df_m)) df_m[[y_resp_nm]] else NULL
+    r2_tw     <- calc_glmmtmb_r2(m_tw, m_tw_null, y_obs = y_obs_vec)
 
     set.seed(2026)
     sim_tw <- tryCatch(DHARMa::simulateResiduals(m_tw, n = 1000, plot = FALSE), error = function(e) NULL)
@@ -811,7 +818,9 @@ if (exists("predios_classified") && !is.null(predios_classified) && nrow(predios
       Tweedie_p = round(tw_p, 3),
       Phi       = round(phi_disp, 3),
       pdHess    = pd_hess,
-      AIC       = round(aic_val, 1),
+      AIC           = round(aic_val, 1),
+      Nagelkerke_R2 = round(r2_tw$nagelkerke_r2, 3),
+      Resp_R2       = round(r2_tw$resp_r2, 3),
       DHARMa_KS_p   = round(ks_p, 3),
       DHARMa_Disp_p = round(disp_p, 3),
       Morans_I      = round(mi_obs, 4),

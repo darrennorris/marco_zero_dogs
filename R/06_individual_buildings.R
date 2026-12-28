@@ -850,8 +850,71 @@ stage06_log <- capture.output({
 })
 cat(paste(stage06_log, collapse = "\n"), "\n")
 
+
+# Unified Cross-Scale Variance-Explained / Explanatory-Power Summary Table (v30)
+s02_fit <- tryCatch(readRDS(file.path("out_rds", "02_point_process.rds"))$ppm_fit_tbl, error = function(e) NULL)
+s03_fit <- tryCatch(readRDS(file.path("out_rds", "03_quadrat_models.rds"))$quadrat_fit_tbl, error = function(e) NULL)
+s04_fit <- tryCatch(readRDS(file.path("out_rds", "04_individual_rsf.rds"))$rsf_mcp_fit_tbl, error = function(e) NULL)
+bldg_fit_rows <- if (exists("bldg_tweedie_diag_tbl") && is.data.frame(bldg_tweedie_diag_tbl)) {
+  bldg_tweedie_diag_tbl |>
+    dplyr::transmute(
+      Scale = "Building scale (<5 m)",
+      Model = paste0("Matched building Tweedie: ", Period, " — ", Model),
+      n_units = n_bldgs,
+      Primary_Fit = sprintf("Nagelkerke R2 = %.3f; Resp R2 = %.3f", Nagelkerke_R2, Resp_R2),
+      Notes = "Proportion of observed building-rate variance explained"
+    )
+} else NULL
+
+cross_scale_variance_tbl <- dplyr::bind_rows(
+  if (exists("icc_tbl") && is.data.frame(icc_tbl) && nrow(icc_tbl) >= 1) {
+    tibble::tibble(
+      Scale = "Campus scale",
+      Model = "Daytime site fidelity (coordinate repeatability, n=57 resighted dogs)",
+      n_units = icc_tbl$n_dogs[1],
+      Primary_Fit = sprintf("Easting ICC = %.3f; Northing ICC = %.3f", icc_tbl$Easting_ICC[1], icc_tbl$Northing_ICC[1]),
+      Notes = "61-64% of coordinate variance explained by individual identity"
+    )
+  } else NULL,
+  if (!is.null(s02_fit)) {
+    s02_fit |> dplyr::transmute(
+      Scale = Scale, Model = Model, n_units = n_units,
+      Primary_Fit = sprintf("%s = %.3f", Metric, Value),
+      Notes = "Residual 1-30 m clustering persists (DCLF p <= 0.008)"
+    )
+  } else NULL,
+  if (!is.null(s04_fit)) {
+    s04_fit |> dplyr::transmute(
+      Scale = Scale, Model = Model, n_units = n_units,
+      Primary_Fit = ifelse(grepl("clogit|strip", Model, ignore.case = TRUE),
+                           sprintf("McFadden R2 = %.3f; C-index = %.3f", R2_or_PseudoR2, AdjR2_or_Cindex),
+                           sprintf("R2 = %.3f; Adj R2 = %.3f", R2_or_PseudoR2, AdjR2_or_Cindex)),
+      Notes = Note
+    )
+  } else NULL,
+  if (exists("p1b_parsimonious_tbl") && is.data.frame(p1b_parsimonious_tbl)) {
+    p1b_parsimonious_tbl |>
+      dplyr::filter(grepl("prop_food_bldg", Model)) |>
+      dplyr::transmute(
+        Scale = "Campus scale",
+        Model = paste0("Two-predictor 95% MCP ~ prop_food_bldg (", Subset, ")"),
+        n_units = n_dogs,
+        Primary_Fit = sprintf("Adj R2 = %.3f (Spearman rho = %.3f, p = %s)", Adj_R2, Spearman_rho, as.character(Spearman_p)),
+        Notes = "Full-period 95% MCP regressed on food-building sighting proportion"
+      )
+  } else NULL,
+  if (!is.null(s03_fit)) {
+    s03_fit |> dplyr::transmute(
+      Scale = Scale, Model = Model, n_units = n_units,
+      Primary_Fit = sprintf("McFadden R2 = %.3f; Nagelkerke R2 = %.3f; Resp R2 = %.3f", McFadden_R2, Nagelkerke_R2, Resp_R2),
+      Notes = "Compared against intercept + offset null model"
+    )
+  } else NULL,
+  bldg_fit_rows
+)
+
 stage6_objs <- c(
-  "bldg_meta", "n_matched_bldgs", "pi_campus_any", "pi_campus_any_exp", "pi_campus_comm", "pi_campus_perm",
+  "bldg_meta", "n_matched_bldgs", "pi_campus_any", "pi_campus_any_exp", "pi_campus_comm", "pi_campus_perm", "cross_scale_variance_tbl",
   "mcp_avail_tbl", "stage6_meta", "stage06_log",
   "per_dog_bldg_survey", "per_dog_bldg_full",
   "p1a_overall_tbl", "p1a_sex_comp_tbl", "p1b_parsimonious_tbl",

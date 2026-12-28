@@ -455,6 +455,78 @@ build_manuscript_metrics <- function(envir = parent.frame()) {
   n_mb <- get_obj("n_matched_bldgs")
   if (!is.null(n_mb)) M$n_matched_buildings <- as.integer(n_mb)
 
+  # Variance-explained, dispersion, and concordance metrics across scales (v30)
+  fmt3 <- function(x) if (is.null(x) || length(x) == 0L || !is.finite(as.numeric(x)[1])) "NA" else sprintf("%.3f", as.numeric(x)[1])
+
+  icc_t <- get_obj("icc_tbl")
+  if (!is.null(icc_t) && is.data.frame(icc_t) && nrow(icc_t) >= 1L) {
+    M$icc_easting  <- fmt3(icc_t$Easting_ICC[1])
+    M$icc_northing <- fmt3(icc_t$Northing_ICC[1])
+  }
+
+  ppm_f <- get_obj("ppm_fit_tbl")
+  if (!is.null(ppm_f) && is.data.frame(ppm_f)) {
+    v_2d <- ppm_f$Value[grepl("2D medoid ppm \(daily food \+", ppm_f$Model)]
+    v_ln <- ppm_f$Value[grepl("Linear-network medoid lppm \(daily food distance", ppm_f$Model)]
+    if (length(v_2d) >= 1L) M$ppm_multi_mcfadden  <- fmt3(v_2d[1])
+    if (length(v_ln) >= 1L) M$lppm_daily_mcfadden <- fmt3(v_ln[1])
+  }
+
+  q_fit <- get_obj("quadrat_fit_tbl")
+  if (!is.null(q_fit) && is.data.frame(q_fit)) {
+    r_q1 <- q_fit[grepl("combined daily food, n=52", q_fit$Model), , drop = FALSE]
+    r_q2 <- q_fit[grepl("permanent vs\. daily community, n=52", q_fit$Model), , drop = FALSE]
+    if (nrow(r_q1) >= 1L) {
+      M$quadrat_nb_mcfadden   <- fmt3(r_q1$McFadden_R2[1])
+      M$quadrat_nb_nagelkerke <- fmt3(r_q1$Nagelkerke_R2[1])
+      M$quadrat_nb_resp_r2    <- fmt3(r_q1$Resp_R2[1])
+    }
+    if (nrow(r_q2) >= 1L) {
+      M$quadrat_split_nagelkerke <- fmt3(r_q2$Nagelkerke_R2[1])
+      M$quadrat_split_resp_r2    <- fmt3(r_q2$Resp_R2[1])
+    }
+  }
+
+  rsf_f <- get_obj("rsf_mcp_fit_tbl")
+  if (!is.null(rsf_f) && is.data.frame(rsf_f)) {
+    r_m1 <- rsf_f[grepl("95% MCP trait OLS", rsf_f$Model), , drop = FALSE]
+    r_m2 <- rsf_f[grepl("95% MCP full RDH OLS", rsf_f$Model), , drop = FALSE]
+    r_c1 <- rsf_f[grepl("Aligned conditional logistic", rsf_f$Model), , drop = FALSE]
+    r_c2 <- rsf_f[grepl("Full-period 5-predictor", rsf_f$Model), , drop = FALSE]
+    if (nrow(r_m1) >= 1L) {
+      M$r2_mcp_n10     <- fmt3(r_m1$R2_or_PseudoR2[1])
+      M$adj_r2_mcp_n10 <- fmt3(r_m1$AdjR2_or_Cindex[1])
+    }
+    if (nrow(r_m2) >= 1L) {
+      M$r2_rdh_n10     <- fmt3(r_m2$R2_or_PseudoR2[1])
+      M$adj_r2_rdh_n10 <- fmt3(r_m2$AdjR2_or_Cindex[1])
+    }
+    if (nrow(r_c1) >= 1L) {
+      M$clogit_aligned_mcfadden <- fmt3(r_c1$R2_or_PseudoR2[1])
+      M$clogit_aligned_cindex   <- fmt3(r_c1$AdjR2_or_Cindex[1])
+    }
+    if (nrow(r_c2) >= 1L) {
+      M$clogit_full_mcfadden <- fmt3(r_c2$R2_or_PseudoR2[1])
+      M$clogit_full_cindex   <- fmt3(r_c2$AdjR2_or_Cindex[1])
+    }
+  }
+
+  b_diag <- get_obj("bldg_tweedie_diag_tbl")
+  if (!is.null(b_diag) && is.data.frame(b_diag)) {
+    r_bs <- b_diag[b_diag$Period == "Food-Mapping Window" & grepl("Overall", b_diag$Model), , drop = FALSE]
+    r_bf <- b_diag[b_diag$Period == "Full Period" & grepl("Overall", b_diag$Model), , drop = FALSE]
+    if (nrow(r_bs) >= 1L) {
+      M$bldg_tw_survey_nagelkerke <- fmt3(r_bs$Nagelkerke_R2[1])
+      M$bldg_tw_survey_resp_r2    <- fmt3(r_bs$Resp_R2[1])
+      M$bldg_tw_survey_phi        <- fmt3(r_bs$Phi[1])
+    }
+    if (nrow(r_bf) >= 1L) {
+      M$bldg_tw_full_nagelkerke <- fmt3(r_bf$Nagelkerke_R2[1])
+      M$bldg_tw_full_resp_r2    <- fmt3(r_bf$Resp_R2[1])
+      M$bldg_tw_full_phi        <- fmt3(r_bf$Phi[1])
+    }
+  }
+
   M
 }
 
@@ -486,5 +558,68 @@ export_manuscript_metrics <- function(envir = parent.frame(), path = "out_rds/ma
     }, character(1))
     writeLines(c("{", paste(kv, collapse = ",\n"), "}"), con = path)
   }
+
+  var_keys <- c(
+    "icc_easting", "icc_northing",
+    "ppm_multi_mcfadden", "lppm_daily_mcfadden",
+    "r2_mcp_n10", "adj_r2_mcp_n10", "r2_rdh_n10", "adj_r2_rdh_n10",
+    "quadrat_nb_mcfadden", "quadrat_nb_nagelkerke", "quadrat_nb_resp_r2",
+    "quadrat_split_nagelkerke", "quadrat_split_resp_r2",
+    "bldg_tw_survey_nagelkerke", "bldg_tw_survey_resp_r2", "bldg_tw_survey_phi",
+    "bldg_tw_full_nagelkerke", "bldg_tw_full_resp_r2", "bldg_tw_full_phi",
+    "clogit_aligned_mcfadden", "clogit_aligned_cindex",
+    "clogit_full_mcfadden", "clogit_full_cindex"
+  )
+  var_out <- M[intersect(var_keys, names(M))]
+  var_out <- var_out[!vapply(var_out, function(x) is.null(x) || length(x) == 0L || identical(x, "NA"), logical(1))]
+  if (length(var_out) > 0L && requireNamespace("jsonlite", quietly = TRUE)) {
+    jsonlite::write_json(var_out, path = file.path(dirname(path), "variance_metrics.json"), auto_unbox = TRUE, pretty = TRUE)
+  }
   invisible(M)
+}
+
+
+# ==============================================================================
+# Variance-Explained / Explanatory-Power Helpers (v30)
+# ==============================================================================
+calc_glmmtmb_r2 <- function(mod, null_mod, y_obs = NULL) {
+  out <- list(mcfadden_r2 = NA_real_, nagelkerke_r2 = NA_real_, resp_r2 = NA_real_)
+  if (is.null(mod) || is.null(null_mod)) return(out)
+  ll_f <- tryCatch(as.numeric(stats::logLik(mod)), error = function(e) NA_real_)
+  ll_0 <- tryCatch(as.numeric(stats::logLik(null_mod)), error = function(e) NA_real_)
+  n_ob <- tryCatch(as.numeric(stats::nobs(mod)), error = function(e) NA_real_)
+  if (is.finite(ll_f) && is.finite(ll_0) && is.finite(n_ob) && n_ob > 0) {
+    if (ll_0 < 0) {
+      out$mcfadden_r2 <- max(0, 1 - (ll_f / ll_0))
+    }
+    lr_diff <- max(0, 2 * (ll_f - ll_0))
+    r2_cs   <- 1 - exp(-lr_diff / n_ob)
+    max_cs  <- 1 - exp(2 * ll_0 / n_ob)
+    out$nagelkerke_r2 <- if (is.finite(max_cs) && max_cs > 1e-8 && ll_0 < 0) {
+      min(1, max(0, r2_cs / max_cs))
+    } else {
+      min(1, max(0, r2_cs))
+    }
+  }
+  if (!is.null(y_obs)) {
+    yhat <- tryCatch(as.numeric(stats::fitted(mod)), error = function(e) NULL)
+    if (!is.null(yhat) && length(yhat) == length(y_obs)) {
+      ok <- is.finite(y_obs) & is.finite(yhat)
+      if (sum(ok) >= 3 && stats::sd(y_obs[ok]) > 0 && stats::sd(yhat[ok]) > 0) {
+        out$resp_r2 <- as.numeric(stats::cor(y_obs[ok], yhat[ok])^2)
+      }
+    }
+  }
+  out
+}
+
+calc_clogit_fit <- function(mod) {
+  out <- list(concordance = NA_real_, mcfadden_r2 = NA_real_)
+  if (is.null(mod)) return(out)
+  out$concordance <- tryCatch(as.numeric(summary(mod)$concordance[1]), error = function(e) NA_real_)
+  out$mcfadden_r2 <- tryCatch({
+    ll <- mod$loglik
+    if (length(ll) >= 2 && is.finite(ll[1]) && ll[1] < 0) max(0, 1 - ll[2] / ll[1]) else NA_real_
+  }, error = function(e) NA_real_)
+  out
 }

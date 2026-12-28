@@ -1285,6 +1285,25 @@ if (exists("opt3_comp_tbl")) {
 }
 ```
 
+### Cross-Scale Explanatory Power and Variance Explained
+
+Across ecological scales, statistical significance co-occurred with substantial unexplained spatial variation, indicating that mapped food sources and building footprints account for only part of free-roaming dog space use. At the campus scale, individual dog identity accounted for most coordinate repeatability (Easting ICC = `r M$icc_easting`; Northing ICC = `r M$icc_northing`), whereas the full 95% MCP trait model explained `r M$r2_mcp_n10` of variance (adjusted $R^2$ = `r M$adj_r2_mcp_n10`; full RDH model $R^2$ = `r M$r2_rdh_n10`, adjusted $R^2$ = `r M$adj_r2_rdh_n10`) and medoid point-process models yielded McFadden pseudo-$R^2$ = `r M$ppm_multi_mcfadden` (2D multivariable) and `r M$lppm_daily_mcfadden` (linear-network daily food). At the local sector scale (`r M$n_survey_quadrats` surveyed 80 × 80 m quadrats), the aligned negative binomial model yielded McFadden pseudo-$R^2$ = `r M$quadrat_nb_mcfadden`, Nagelkerke pseudo-$R^2$ = `r M$quadrat_nb_nagelkerke`, and response-scale $R^2$ = `r M$quadrat_nb_resp_r2` (disaggregated permanent vs. daily community Nagelkerke pseudo-$R^2$ = `r M$quadrat_split_nagelkerke`, response-scale $R^2$ = `r M$quadrat_split_resp_r2`). At the building scale (`r M$n_matched_buildings` matched buildings), the aligned Tweedie model yielded Nagelkerke pseudo-$R^2$ = `r M$bldg_tw_survey_nagelkerke` and response-scale $R^2$ = `r M$bldg_tw_survey_resp_r2` with dispersion $\phi$ = `r M$bldg_tw_survey_phi` (full period: Nagelkerke pseudo-$R^2$ = `r M$bldg_tw_full_nagelkerke`, response-scale $R^2$ = `r M$bldg_tw_full_resp_r2`, $\phi$ = `r M$bldg_tw_full_phi`). Inside the ≤20 m survey strip, conditional logistic discrimination was low in the aligned window (concordance $C$ = `r M$clogit_aligned_cindex`, McFadden pseudo-$R^2$ = `r M$clogit_aligned_mcfadden`; full-period 5-predictor model $C$ = `r M$clogit_full_cindex`, McFadden pseudo-$R^2$ = `r M$clogit_full_mcfadden`).
+
+```{r}
+#| label: stage06-cross-scale-variance-tbl
+#| echo: !expr knitr::is_html_output()
+#| results: asis
+if (exists("cross_scale_variance_tbl") && is.data.frame(cross_scale_variance_tbl) && nrow(cross_scale_variance_tbl) > 0L) {
+  render_s1_tbl(
+    cross_scale_variance_tbl,
+    caption = "Cross-scale variance-explained and explanatory-power summary across campus, local sector, and building models (ICC, OLS R2/Adj R2, McFadden/Nagelkerke pseudo-R2, response-scale R2, and conditional logistic concordance)",
+    digits = 3,
+    wide = TRUE
+  )
+}
+```
+
+
 ```{r}
 #| label: stage06-aligned-fig-s9
 #| echo: !expr knitr::is_html_output()
@@ -1953,6 +1972,8 @@ plot_tweedie_route_density <- function(df, count_col, panel_title, panel_label,
     phi_disp <- tryCatch(as.numeric(sigma(m_tw)), error = function(e) NA_real_)
     pd_hess  <- isTRUE(m_tw$sdr$pdHess)
     aic_val  <- tryCatch(as.numeric(AIC(m_tw)), error = function(e) NA_real_)
+    m_tw_0   <- tryCatch(glmmTMB(y_rate ~ 1, family = tweedie(link = "log"), weights = w_norm, data = df_tmp), error = function(e) NULL)
+    r2_fig3  <- calc_glmmtmb_r2(m_tw, m_tw_0, y_obs = df_tmp$y_rate)
 
     # DHARMa residual diagnostics (uniformity, dispersion, spatial autocorrelation)
     set.seed(2026)
@@ -1978,7 +1999,9 @@ plot_tweedie_route_density <- function(df, count_col, panel_title, panel_label,
       RR_per_100m_CI  = sprintf("%.3f [%.3f, %.3f]", exp(100 * slp_est), exp(100 * (slp_est - 1.96 * slp_se)), exp(100 * (slp_est + 1.96 * slp_se))),
       z_value         = round(slp_z, 2),
       p_value         = ifelse(is.na(slp_p), NA_character_, ifelse(slp_p < 0.001, "<0.001", sprintf("%.4f", slp_p))),
-      AIC             = round(aic_val, 1)
+      AIC             = round(aic_val, 1),
+      Nagelkerke_R2   = round(r2_fig3$nagelkerke_r2, 3),
+      Resp_R2         = round(r2_fig3$resp_r2, 3)
     )
     diag_row <- tibble(
       Panel           = panel_label,
@@ -2055,14 +2078,16 @@ plot_tweedie_route_density <- function(df, count_col, panel_title, panel_label,
     ) +
     coord_cartesian(xlim = c(x_min, x_max), ylim = c(0, y_max)) +
     labs(
-      title = panel_title,
-      x     = "Distance to nearest food source (m)",
-      y     = "Relative abundance
+      title    = panel_title,
+      subtitle = sprintf("Daily food pseudo-R² = %.3f", res_comb$param$Nagelkerke_R2[1]),
+      x        = "Distance to nearest food source (m)",
+      y        = "Relative abundance
 (dogs / km / survey day)"
     ) +
     theme_peerj(base_size = 11) +
     theme(
       plot.title       = element_text(face = "bold", size = 11, hjust = 0.5),
+      plot.subtitle    = element_text(size = 9.5, hjust = 0.5, color = "grey30"),
       plot.margin      = margin(6, 8, 6, 8),
       legend.position  = "bottom",
       legend.title     = element_text(face = "bold", size = 10),
@@ -2215,6 +2240,8 @@ p_fig2a <- ggplot(df_fig2a, aes(x = x_lbl, y = o_any, color = sex_final, shape =
   theme(plot.subtitle = element_text(size = 9.5, color = "grey30"))
 
 lm_fig2b <- stats::lm(log_mcp95 ~ sex_final + peso_kg + log_nobs, data = hr_n10)
+r2_fig2b     <- summary(lm_fig2b)$r.squared
+adj_r2_fig2b <- summary(lm_fig2b)$adj.r.squared
 mean_log_nobs_2b <- mean(hr_n10$log_nobs, na.rm = TRUE)
 hr_n10_adj_2b <- hr_n10 |>
   dplyr::mutate(
@@ -2232,7 +2259,7 @@ p_fig2b <- ggplot(hr_n10_adj_2b, aes(x = peso_kg, y = log_mcp95_adj, color = sex
   labs(
     x = "Visually estimated body mass (kg)",
     y = "Effort-adjusted log 95% MCP area\n(log ha; centered at mean log sightings)",
-    subtitle = sprintf("Space-use extent (>=10 sightings, n = %d)", nrow(hr_n10_adj_2b))
+    subtitle = sprintf("Space-use extent (>=10 sightings, n = %d; R² = %.3f, adj. R² = %.3f)", nrow(hr_n10_adj_2b), r2_fig2b, adj_r2_fig2b)
   ) +
   theme_peerj(base_size = 11.5) +
   theme(plot.subtitle = element_text(size = 9.5, color = "grey30"))

@@ -795,4 +795,64 @@ assign("04_individual_rsf_console_log", .stage_log)
 
 
 .stage_new_objs <- setdiff(ls(all.names = FALSE), c(.stage_pre_objs, ".stage_pre_objs", ".stage_log"))
+
+# Variance-explained & discrimination summary for Stage 4 (95% MCP & <=20 m strip clogit) (v30)
+lm_nobs_only_n10 <- tryCatch(stats::lm(log_mcp95 ~ log_nobs, data = hr_n10), error = function(e) NULL)
+r2_nobs_only     <- if (!is.null(lm_nobs_only_n10)) summary(lm_nobs_only_n10)$r.squared else NA_real_
+mcp_fit_rows <- dplyr::bind_rows(
+  tibble::tibble(
+    Scale = "Campus scale",
+    Model = "95% MCP trait OLS (Fig. 2B; sex + mass + log n_obs, n=24)",
+    n_units = nrow(hr_n10),
+    R2_or_PseudoR2 = round(summary(lm_95_n10)$r.squared, 3),
+    AdjR2_or_Cindex = round(summary(lm_95_n10)$adj.r.squared, 3),
+    Note = sprintf("log(n_obs) alone R2 = %.3f; incremental R2 = %.3f", r2_nobs_only, max(0, summary(lm_95_n10)$r.squared - r2_nobs_only))
+  ),
+  tibble::tibble(
+    Scale = "Campus scale",
+    Model = "95% MCP full RDH OLS (sex + mass + log n_obs + intensity + dispersion, n=24)",
+    n_units = nrow(hr_n10),
+    R2_or_PseudoR2 = round(summary(lm_rdh_n10)$r.squared, 3),
+    AdjR2_or_Cindex = round(summary(lm_rdh_n10)$adj.r.squared, 3),
+    Note = sprintf("log(n_obs) alone R2 = %.3f; incremental R2 = %.3f", r2_nobs_only, max(0, summary(lm_rdh_n10)$r.squared - r2_nobs_only))
+  )
+)
+clogit_fit_rows <- dplyr::bind_rows(
+  if (exists("rsf_clogit_corr_survey")) {
+    cf <- calc_clogit_fit(rsf_clogit_corr_survey)
+    tibble::tibble(
+      Scale = "Building / fine strip scale (<=20 m)",
+      Model = "Aligned conditional logistic strip model (n=21 dogs)",
+      n_units = dplyr::n_distinct(rsf_corr_survey_df$Nome_clean),
+      R2_or_PseudoR2 = round(cf$mcfadden_r2, 3),
+      AdjR2_or_Cindex = round(cf$concordance, 3),
+      Note = "McFadden pseudo-R2; C-index (0.50 = random)"
+    )
+  } else NULL,
+  if (exists("rsf_clogit_corr_full")) {
+    cf <- calc_clogit_fit(rsf_clogit_corr_full)
+    tibble::tibble(
+      Scale = "Building / fine strip scale (<=20 m)",
+      Model = "Full-period 5-predictor conditional logistic strip model (n=39 dogs)",
+      n_units = dplyr::n_distinct(rsf_corr_full_df$Nome_clean),
+      R2_or_PseudoR2 = round(cf$mcfadden_r2, 3),
+      AdjR2_or_Cindex = round(cf$concordance, 3),
+      Note = "McFadden pseudo-R2; C-index (0.50 = random)"
+    )
+  } else NULL,
+  if (exists("rsf_corr_full_static_m")) {
+    cf <- calc_clogit_fit(rsf_corr_full_static_m)
+    tibble::tibble(
+      Scale = "Building / fine strip scale (<=20 m)",
+      Model = "Full-period static-landmark strip model (buildings + outlets, n=39 dogs)",
+      n_units = dplyr::n_distinct(rsf_corr_full_df$Nome_clean),
+      R2_or_PseudoR2 = round(cf$mcfadden_r2, 3),
+      AdjR2_or_Cindex = round(cf$concordance, 3),
+      Note = "McFadden pseudo-R2; C-index (0.50 = random)"
+    )
+  } else NULL
+)
+rsf_mcp_fit_tbl <- dplyr::bind_rows(mcp_fit_rows, clogit_fit_rows)
+
+.stage_new_objs <- unique(c(.stage_new_objs, "rsf_mcp_fit_tbl"))
 save_stage_outputs("04_individual_rsf", .stage_new_objs)

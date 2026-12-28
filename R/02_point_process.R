@@ -482,4 +482,36 @@ assign("02_point_process_console_log", .stage_log)
 
 
 .stage_new_objs <- setdiff(ls(all.names = FALSE), c(.stage_pre_objs, ".stage_pre_objs", ".stage_log"))
+
+# Variance-explained / likelihood-based fit summary for 2D ppm & linear-network lppm (v30)
+ppm_ll_r2 <- function(m, m0) {
+  if (is.null(m) || is.null(m0)) return(NA_real_)
+  tryCatch({
+    ll1 <- as.numeric(stats::logLik(m))
+    ll0 <- as.numeric(stats::logLik(m0))
+    if (is.finite(ll1) && is.finite(ll0) && ll0 < 0) round(max(0, 1 - ll1 / ll0), 3) else NA_real_
+  }, error = function(e) NA_real_)
+}
+ppm_fit_tbl <- dplyr::bind_rows(
+  tibble::tibble(
+    Scale = "Campus scale",
+    Model = c("2D medoid ppm (daily food distance)", "2D medoid ppm (daily food + buildings + footways)"),
+    n_units = c(spatstat.geom::npoints(dog_survey_cent_ppp), spatstat.geom::npoints(dog_survey_cent_ppp)),
+    Metric = "McFadden pseudo-R2",
+    Value = c(ppm_ll_r2(ppm_survey_daily, ppm_survey_null), ppm_ll_r2(ppm_survey_multi, ppm_survey_null))
+  ),
+  if (exists("lppm_null") && exists("lppm_daily")) {
+    tibble::tibble(
+      Scale = "Campus scale",
+      Model = c("Linear-network medoid lppm (daily food distance)",
+                if (exists("lppm_multi")) "Linear-network medoid lppm (daily food + buildings)" else NULL),
+      n_units = spatstat.geom::npoints(medoids_survey_lpp),
+      Metric = "McFadden pseudo-R2",
+      Value = c(ppm_ll_r2(lppm_daily, lppm_null),
+                if (exists("lppm_multi")) ppm_ll_r2(lppm_multi, lppm_null) else NULL)
+    )
+  } else NULL
+)
+
+.stage_new_objs <- unique(c(.stage_new_objs, "ppm_fit_tbl"))
 save_stage_outputs("02_point_process", .stage_new_objs)
