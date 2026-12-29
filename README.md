@@ -36,7 +36,7 @@ marco_zero_dogs/
 ├── out_rds/                           # Analysis-ready stage bundles (01_data_and_spatial.rds – 06_individual_buildings.rds)
 ├── out_csv/                           # Machine-readable tabular model outputs and diagnostics (243 CSV files)
 ├── figures/                           # Exported 300-DPI publication and supplemental PNG figures
-├── peerj_supplemental_analysis_v36.qmd # Curated Supplemental Information S1 PDF (PeerJ submission)
+├── peerj_supplemental_analysis_v37.qmd # Curated Supplemental Information S1 PDF (PeerJ submission)
 ├── peerj_supplemental_analysis_git.qmd # Full Supplemental Information S2 HTML (GitHub Pages)
 ├── _quarto.yml                        # Quarto HTML output configuration for GitHub Pages
 ├── .github/workflows/publish.yml      # GitHub Actions workflow auto-rendering index.html to gh-pages
@@ -56,7 +56,7 @@ quarto render peerj_supplemental_analysis_git.qmd --to html
 To compile the PDF version locally (requires LaTeX / tinytex with xelatex):
 
 ```Bash
-quarto render peerj_supplemental_analysis_v36.qmd --to pdf
+quarto render peerj_supplemental_analysis_v37.qmd --to pdf
 ```
 
 2. Reproduce Statistical Analyses Directly From Analysis-Ready Inputs (Stages 2–6)    
@@ -83,7 +83,7 @@ source("R/06_individual_buildings.R")
 (Stage 1, R/01_data_and_spatial.R, requires the unshared raw monitoring files and is skipped during public reproduction.)
 
 ### Zero-Drift Metrics Export & Full QA Gate
-Running `R/run_all.R` (or rendering `peerj_supplemental_analysis_v36.qmd`) automatically writes `out_rds/manuscript_metrics.json`. After rendering S1 HTML and PDF, run:
+Running `R/run_all.R` (or rendering `peerj_supplemental_analysis_v37.qmd`) automatically writes `out_rds/manuscript_metrics.json`. After rendering S1 HTML and PDF, run:
 ```bash
-python3 check_sync.py --version v36 --docx PeerJ_Manuscript_UNIFAP_Free_Roaming_Dogs_v98_v26Synced.docx --html peerj_supplemental_analysis_v36.html --pdf peerj_supplemental_analysis_v36.pdf --metrics out_rds/manuscript_metrics.json
+python3 check_sync.py --version v37 --docx PeerJ_Manuscript_UNIFAP_Free_Roaming_Dogs_v98_v26Synced.docx --html peerj_supplemental_analysis_v37.html --pdf peerj_supplemental_analysis_v37.pdf --metrics out_rds/manuscript_metrics.json
 ```

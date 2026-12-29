@@ -1,6 +1,6 @@
 ---
 title: "Supplemental Information S2: Scale-Dependent Associations Between Anthropogenic Food Sources and Free-Roaming Dog Space Use on an Amazonian University Campus"
-subtitle: "Supplemental Information S2 — Pipeline Version v36"
+subtitle: "Supplemental Information S2 — Pipeline Version v37"
 author: "Bruno Eduardo Prata Souza, Fernanda Michalski, Darren Norris"
 date: today
 format:
@@ -337,7 +337,7 @@ print_clean_log <- function(log_vec, strip_table_patterns = character(0)) {
 
 ## Overview
 
-This reproducible Quarto report (**Supplemental Information S2 (v36)**) accompanies our *PeerJ* manuscript (*`r M$manuscript_title`*) and the curated submission PDF (**Supplemental Information S1**, compiled from `peerj_supplemental_analysis_v36.qmd`). Hosted live at <https://darrennorris.github.io/marco_zero_dogs/> from the open repository <https://github.com/darrennorris/marco_zero_dogs>, it renders directly from the pre-computed analysis bundles (`out_rds/01`–`06.rds`) and tabular exports (`out_csv/*.csv`) produced by `R/run_all.R`, including interactive `mapview` QA maps, complete diagnostic logs, `sessionInfo()`, and standalone 300-DPI publication figure scripts.
+This reproducible Quarto report (**Supplemental Information S2 (v37)**) accompanies our *PeerJ* manuscript (*`r M$manuscript_title`*) and the curated submission PDF (**Supplemental Information S1**, compiled from `peerj_supplemental_analysis_v37.qmd`). Hosted live at <https://darrennorris.github.io/marco_zero_dogs/> from the open repository <https://github.com/darrennorris/marco_zero_dogs>, it renders directly from the pre-computed analysis bundles (`out_rds/01`–`06.rds`) and tabular exports (`out_csv/*.csv`) produced by `R/run_all.R`, including interactive `mapview` QA maps, complete diagnostic logs, `sessionInfo()`, and standalone 300-DPI publication figure scripts.
 
 ```{r}
 #| label: list-exported-files
@@ -484,6 +484,15 @@ if (exists("effort_bias_joint_tbl")) {
   render_s1_tbl(effort_bias_joint_tbl, caption = "Sampling-effort bias diagnostics (joint standardized negative binomial GLM of observer count and survey duration across full period n = 114, excluding 2 pilot peaks n = 112, and food-mapping window)", digits = 3)
 }
 ```
+
+
+### 1.0 Supplemental Methods: GIS Geometry, Provisioning Weighting, and Building-Matching Details
+
+To keep the main-text Methods concise while preserving full analytical reproducibility, granular GIS, weighting, and matching specifications are consolidated here:
+
+- **GIS layers and route-network geometry:** Base campus layers (26.18 ha surveyed area after 5 m zone buffering, 103 campus-wide building polygons including 85 intersecting Zones 1 and 2, and pedestrian footways) were derived from OpenStreetMap, field-validated, and merged with mobile GPS tracks into a deduplicated 6.43 km footway network in SIRGAS 2000 / UTM zone 22S (`EPSG:31982`). Open-access ground-floor corridors and covered entrances were retained as accessible space coded as 0 m. Distance covariates were evaluated on a 5 m raster grid matching handheld GPS precision and verified against exact vector Euclidean distances (`sf::st_distance()`; Table S31). For linear-network point-process (`lppm`) modeling, the 6.43 km deduplicated footway layer was simplified at 1 m tolerance to a 6.07 km network (381 vertices, 370 segments; minimum segment length 1.11 m).
+- **Provisioning-intensity weighting and exclusions:** Co-located same-day station records within ~1.1 m were collapsed. At the visit level, daily observations received 30 active days/month, weekly observations 4.3, and inactive observations 0, then averaged across visits per station (yielding 12.87–30.0 days/month among daily-classified community stations, mean 27.4; Tables S3, S7). Single-survey daily stations (8/15) therefore received 30.0 days/month, whereas multi-survey stations whose status fluctuated across visits scored lower. Permanent campus food outlets received an analytical weight of 30.0 bowl-days/month (matching single-bowl daily stations and below one multi-bowl building at 47.2), so the 50 m Diggle-corrected Gaussian kernel density estimate (KDE) indexes local station frequency–density rather than caloric throughput. One off-campus overpass outlet, 1 monthly food singleton, 1 monthly water singleton, and 8 unknown-frequency food records were excluded consistently across all analyses.
+- **Building-perimeter matching and strip-exposure standardization:** Across the 85 building polygons intersecting the surveyed area, all 6 permanent outlets (max 0.00 m) and 39 active community stations (15 daily, 24 weekly; max 4.70 m) joined to 18 food-associated buildings (13 community-only, 2 permanent-only, 3 both). From the remaining 67 food-free polygons, range matching excluded 2 buildings >20 m from walked routes, 7 outside the food-building footprint-area range (150.9–1,671.6 m²), and 9 outside the local strip-exposure range (0.0551–0.1500 km), retaining 49 matched food-free buildings (67 matched buildings total; Tables S53–S55). Inside each building's 20 m buffer, survey-strip area was converted to strip-equivalent route length as `walkway_area_ha / 4.0 ha km⁻¹` (1 km of 40 m survey strip = 4.0 ha), and cumulative unique dogs were divided by local strip-equivalent length and survey days (67 aligned; 115 full period) to yield effort-standardized cumulative sighting rates (unique dogs/km/survey day).
 
 ### 1.1 Exploratory Spatial Distribution of Food-Availability Frequency Groups
 
@@ -1355,7 +1364,7 @@ if (exists("opt3_summary_tbl")) {
   render_s1_tbl(opt3_summary_tbl, caption = "Permanent-outlet-focused vs. community-station-focused dog summary (>=2 food-building sightings)", digits = 3, wide = TRUE)
 }
 if (exists("opt3_pure_tbl")) {
-  cat("\n\n*Note on dual-source buildings and individual food-source generalism:* Three matched campus buildings contained both a permanent food outlet and an adjacent community feeding station (compared with 2 permanent-only and 13 community-only buildings). Table S59 therefore separates dogs recorded exclusively at those 3 dual-source buildings from dogs recorded across distinct buildings of different food-source types, clarifying how much apparent generalism reflects movement among separate food sources versus co-located resources at shared buildings. At the building-rate level, because only 2 permanent-only and 3 dual-source buildings exist, source-specific separation relies on the additive Tweedie model in Table S49 (estimating the permanent-outlet effect over and above community stations) rather than underpowered four-way building-class splits.\n\n")
+  cat("\n\n*Note on dual-source buildings and individual food-source generalism:* Three matched campus buildings contained both a permanent food outlet and an adjacent community feeding station (compared with 2 permanent-only and 13 community-only buildings). Table S71 therefore separates dogs recorded exclusively at those 3 dual-source buildings from dogs recorded across distinct buildings of different food-source types, clarifying how much apparent generalism reflects movement among separate food sources versus co-located resources at shared buildings. At the building-rate level, because only 2 permanent-only and 3 dual-source buildings exist, source-specific separation relies on the additive Tweedie model in Table S58 (estimating the permanent-outlet effect over and above community stations) rather than underpowered four-way building-class splits.\n\n")
   render_s1_tbl(
     opt3_pure_tbl,
     caption = "Breakdown of food-building users into pure community-only, pure permanent-only, dual-source-buildings-only, and mixed-across-distinct-buildings individuals",
