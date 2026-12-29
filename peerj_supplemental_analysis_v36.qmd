@@ -120,7 +120,7 @@ format:
               }%
             }%
           }%
-          \AtBeginEnvironment{landscape}{\pagestyle{lscape}}%
+          \AtBeginEnvironment{landscape}{\clearpage\pagestyle{lscape}}%
         }{}
         % Crisp left-aligned bold-label captions
         \IfFileExists{caption.sty}{%
@@ -328,16 +328,17 @@ render_s1_tbl <- function(df, caption = NULL, digits = 3, wide = FALSE, landscap
     use_landscape <- isTRUE(landscape) || (isTRUE(wide) && (ncol(df) >= 9L || est_width >= 145))
 
     if (use_landscape || isTRUE(already_landscape)) {
-      if (!isTRUE(already_landscape)) cat("\n\\begin{landscape}\n")
+      raw_tex <- function(x) cat(sprintf("\n%s{=latex}\n%s\n%s\n", strrep("`", 3), x, strrep("`", 3)))
+      if (!isTRUE(already_landscape)) raw_tex("\\begin{landscape}")
       if (nrow(df) > 26L || isTRUE(landscape)) {
         lt_tex <- knitr::kable(
           df, format = "latex", booktabs = TRUE, longtable = TRUE, linesep = lsep,
           caption = caption, label = NA, digits = digits, col.names = col_names
         )
         if (est_width >= 165) {
-          cat("{\\setlength{\\tabcolsep}{2pt}\\fontsize{6pt}{7.5pt}\\selectfont\n")
+          raw_tex("\\begingroup\\setlength{\\tabcolsep}{2pt}\\fontsize{6pt}{7.5pt}\\selectfont")
           cat(add_lt_repeat_head(lt_tex))
-          cat("\n}\n")
+          raw_tex("\\endgroup")
         } else {
           cat(add_lt_repeat_head(lt_tex))
         }
@@ -353,7 +354,7 @@ render_s1_tbl <- function(df, caption = NULL, digits = 3, wide = FALSE, landscap
         cat(tbl_tex)
         cat("\n\\end{adjustbox}\n\\end{table}\n")
       }
-      if (!isTRUE(already_landscape)) cat("\n\\end{landscape}\n\n")
+      if (!isTRUE(already_landscape)) raw_tex("\\end{landscape}")
     } else if (isTRUE(wide)) {
       cap_esc <- esc_cap(caption)
       tbl_tex <- knitr::kable(
@@ -458,7 +459,7 @@ print_clean_log <- function(log_vec, strip_table_patterns = character(0)) {
 
 ## Overview
 
-This curated **Supplemental Information S1** provides all non-redundant supplemental statistical tables, diagnostic summaries, and supplemental figures (**Figs. S1–S9**) supporting our *PeerJ* manuscript (*`r M$manuscript_title`*). To keep this submission document concise, raw R console logs, `sessionInfo()`, and interactive `mapview` QA maps are hosted in the companion open repository (<https://github.com/darrennorris/marco_zero_dogs>) and rendered live as **Supplemental Information S2 (HTML)** at <https://darrennorris.github.io/marco_zero_dogs/> via `peerj_supplemental_analysis_git.qmd`.
+This curated **Supplemental Information S1** provides all non-redundant supplemental statistical tables, diagnostic summaries, and supplemental figures (**Figs. S1–S14**) supporting our *PeerJ* manuscript (*`r M$manuscript_title`*). To keep this submission document concise, raw R console logs, `sessionInfo()`, and interactive `mapview` QA maps are hosted in the companion open repository (<https://github.com/darrennorris/marco_zero_dogs>) and rendered live as **Supplemental Information S2 (HTML)** at <https://darrennorris.github.io/marco_zero_dogs/> via `peerj_supplemental_analysis_git.qmd`.
 
 ### Computational Runtime and Memory Summary
 
@@ -587,6 +588,12 @@ if (exists("unique_dog_sex_tbl")) {
 }
 if (exists("icc_sens_tbl")) {
   render_s1_tbl(icc_sens_tbl, caption = "Spatial repeatability (Easting/Northing ICC) temporal-autocorrelation sensitivity: all resighted sightings vs. >=7-day thinned intervals and monthly dog centroids", digits = 3)
+}
+if (exists("effort_bias_uni_tbl")) {
+  render_s1_tbl(effort_bias_uni_tbl, caption = "Sampling-effort bias diagnostics (univariate Spearman, Pearson, and negative binomial GLM tests across full period n = 114, excluding 2 pilot peaks n = 112, and food-mapping window)", digits = 3, wide = TRUE)
+}
+if (exists("effort_bias_joint_tbl")) {
+  render_s1_tbl(effort_bias_joint_tbl, caption = "Sampling-effort bias diagnostics (joint standardized negative binomial GLM of observer count and survey duration across full period n = 114, excluding 2 pilot peaks n = 112, and food-mapping window)", digits = 3)
 }
 ```
 
@@ -802,12 +809,18 @@ This section evaluates site fidelity and central-location clustering at the surv
 #| results: asis
 
 for (spec in list(
-  list("ce_results",   "Descriptive sighting-level nearest-neighbor (Clark-Evans) metrics inside the surveyed window"),
-  list("ce_centroids", "Individual observed-medoid Clark-Evans clustering tests"),
-  list("lppm_aic_tbl", "Linear-network point-process (lppm) AIC comparison on the survey-route network")
+  list("ce_results",   "Descriptive sighting-level nearest-neighbor (Clark-Evans) metrics inside the surveyed window", FALSE),
+  list("ce_centroids", "Individual observed-medoid Clark-Evans clustering tests", FALSE),
+  list("ppm_2d_aic_tbl",  "2D Euclidean point-process (ppm) AIC comparison for food-mapping dog spatial medoids (n = 41)", FALSE),
+  list("ppm_2d_coef_tbl", "2D Euclidean point-process (ppm) log-intensity slopes, 95% CIs, and Z-tests", TRUE),
+  list("dclf_2d_tbl",     "2D Euclidean composite DCLF goodness-of-fit tests (Linhom, 0-90 m, 399 simulations)", TRUE),
+  list("lppm_aic_tbl",    "Linear-network point-process (lppm) AIC comparison on the survey-route network", FALSE),
+  list("lppm_coef_tbl",   "Linear-network point-process (lppm) log-intensity slopes, multiplicative ratios, and Z-tests", TRUE),
+  list("linnet_csr_tbl",  "Linear-network homogeneous CSR DCLF tests along campus survey routes (0-90 m)", TRUE),
+  list("linnet_gof_tbl",  "Linear-network inhomogeneous K-function composite DCLF goodness-of-fit test on the lowest-AIC lppm model (0-90 m, 399 simulations)", TRUE)
 )) {
   if (exists(spec[[1]])) {
-    render_s1_tbl(get(spec[[1]]), caption = spec[[2]], digits = 3)
+    render_s1_tbl(get(spec[[1]]), caption = spec[[2]], digits = 3, wide = isTRUE(spec[[3]]))
   }
 }
 ```
@@ -1028,6 +1041,9 @@ for (spec in list(
 if (exists("quad_kde_sens_tbl")) {
   render_s1_tbl(quad_kde_sens_tbl, caption = "Alternative KDE surface sensitivity across all 12 quadrat models (kde_sens_nb_*, kde_sens_tw_*, kde_sens_split_nb_*)", digits = 3, wide = TRUE)
 }
+if (exists("quadrat_diag_tbl")) {
+  render_s1_tbl(quadrat_diag_tbl, caption = "Quadrat model residual and collinearity diagnostics (pdHess convergence, maximum VIF, DHARMa uniformity/dispersion/outlier p-values, and Moran's I spatial autocorrelation)", digits = 3, wide = TRUE)
+}
 if (exists("glm_sex_prop") || exists("glm_sex_prop_survey")) {
   tidy_quasi_wald <- function(m, period_lbl) {
     broom::tidy(m, conf.int = FALSE) |>
@@ -1053,9 +1069,9 @@ if (exists("glm_sex_prop") || exists("glm_sex_prop_survey")) {
 \clearpage
 :::
 
-## 4. Individual-Scale Diurnal Ranging (MCP & Unique Quadrats Used) and Fine-Scale Survey-Strip Space-Use Models
+## 4. Individual-Scale Diurnal Space Use (MCP & Unique Quadrats Used) and Fine-Scale Survey-Strip Space-Use Models
 
-This section combines the individual-scale ranging and unique-quadrats-used tests at the individual scale (Table 2; Figure 2) with the fine-scale daytime space-use models (Table 4; Figure 5). Minimum convex polygon (95% and 50% MCP) regressions and 1,000-resample case bootstraps test whether diurnal ranging area scales with local *k* = 3 food dispersion, provisioning intensity, sex, or body mass after controlling for sighting count (`log_nobs`).
+This section combines the individual-scale ranging and unique-quadrats-used tests at the individual scale (Table 2; Figure 2) with the fine-scale daytime space-use models (Table 4; Figure 5). Minimum convex polygon (95% and 50% MCP) regressions and 1,000-resample case bootstraps test whether diurnal space use area scales with local *k* = 3 food dispersion, provisioning intensity, sex, or body mass after controlling for sighting count (`log_nobs`).
 
 **Sample-size funnel for individual-level MCP and fine-scale space-use models (`r M$n_dogs_cataloged` → `r M$n_dogs_in_window` → `r M$n_dogs_rsf_full` dogs):** Of the `r M$n_dogs_cataloged` cataloged non-juvenile dogs matched to standardized sightings, `r M$n_dogs_outside_only` dog was recorded exclusively outside the `r M$study_area_ha` ha surveyed study window, leaving `r M$n_dogs_in_window` inside-window dogs (`r M$n_sightings_in_window` sightings). Because each dog's conditional-logistic space-use model samples 1:20 available points inside that individual's buffered 95% MCP (`MCP + 50 m`), inclusion requires ≥ 5 inside-window sightings, ≥ 5 distinct coordinate locations, and a non-zero 95% MCP area (`hr_n5` cohort). In total, `r M$n_dogs_excluded_rsf` infrequently sighted dogs did not meet this threshold (accounting for only `r M$n_sightings_excluded_rsf` of `r M$n_sightings_in_window` sightings, or `r M$pct_sightings_excluded`), leaving **`r M$n_dogs_rsf_full` dogs (`r M$n_sightings_rsf_full_area` sightings; `r M$pct_sightings_retained` of inside-window sightings)** in the full surveyed-area space-use model. Restricting used and available locations to the ≤20 m survey strip removes `r M$n_sightings_off_strip` off-strip sightings while retaining all **`r M$n_dogs_rsf_full_strip` dogs (`r M$n_sightings_rsf_full_strip` sightings)** in the primary Full-Period Survey-Strip space-use model, and **`r M$n_dogs_rsf_aligned` dogs (`r M$n_sightings_rsf_aligned_strip` sightings)** within the temporally aligned Food-Mapping Window (with a companion ≥ 3 survey-sighting sensitivity check retaining `r M$n_dogs_rsf_aligned_ge3` dogs and `r M$n_sightings_rsf_aligned_ge3` sightings). Predictor standardization scales and KDE-omission and inverse-observation-weighting sensitivity checks follow the primary space-use table.
 
@@ -1092,16 +1108,22 @@ gamma_tbl_out <- if (exists("gamma_mcp_tbl") && !is.null(gamma_mcp_tbl)) {
 if (!is.null(gamma_tbl_out)) {
   render_s1_tbl(
     gamma_tbl_out,
-    caption = "Gamma(log) GLM robustness check on primary >=10-sighting 95% MCP diurnal ranging area (n = 24), addressing mild residual non-normality in the base log-OLS model (Shapiro-Wilk p = 0.031; joint RDH OLS Shapiro-Wilk p = 0.106)",
+    caption = "Gamma(log) GLM robustness check on primary >=10-sighting 95% MCP diurnal space use area (n = 24), addressing mild residual non-normality in the base log-OLS model (Shapiro-Wilk p = 0.031; joint RDH OLS Shapiro-Wilk p = 0.106)",
     digits = 3,
     wide = TRUE
   )
+}
+if (exists("rdh_n10_ols_tbl")) {
+  render_s1_tbl(rdh_n10_ols_tbl, caption = "Full OLS parameter estimates for primary >=10-sighting 95% MCP models (Base Trait and Joint RDH; n = 24 sexed dogs)", digits = 3, wide = TRUE)
 }
 if (exists("boot_tbl")) {
   render_s1_tbl(boot_tbl, caption = "Non-parametric 1,000-resample case bootstrap 95% CIs across 95% and 50% MCP OLS models", digits = 3)
 }
 if (exists("corr_rsf_combined")) {
-  render_s1_tbl(corr_rsf_combined, caption = "PRIMARY Survey-Strip (<=20 m) Domain-Matched Conditional Logistic Space-Use Models", digits = 3, wide = TRUE)
+  render_s1_tbl(corr_rsf_combined, caption = "PRIMARY Survey-Strip (<=20 m) Domain-Matched Conditional Logistic Space-Use Models (note: Survey >=3 Sensitivity drops dogs with <3 survey sightings while admitting dogs with >=3 survey sightings who missed the full-period >=5 cutoff, resulting in 20 dogs and an identical net total of 565 observations)", digits = 3, wide = TRUE)
+}
+if (exists("rsf_univ_kde_tbl")) {
+  render_s1_tbl(rsf_univ_kde_tbl, caption = "Univariate provisioning-intensity (KDE) conditional logistic space-use models across survey-strip (<=20 m) and full surveyed-area domains", digits = 3)
 }
 if (exists("rsf_scale_tbl")) {
   render_s1_tbl(rsf_scale_tbl, caption = "Raw mean and SD of primary survey-strip conditional logistic space-use predictors", digits = 3, wide = TRUE)
@@ -1190,7 +1212,7 @@ if (exists("rsf_alt_kde_tbl")) {
   )
 }
 if (exists("rdh_static_tbl")) {
-  render_s1_tbl(rdh_static_tbl, caption = "Static-only full-period individual ranging (95% MCP) and unique-quadrats-used sensitivity models (permanent campus outlets only)", digits = 3, wide = TRUE)
+  render_s1_tbl(rdh_static_tbl, caption = "Static-only full-period individual space use (95% MCP) and unique-quadrats-used sensitivity models (permanent campus outlets only)", digits = 3, wide = TRUE)
 }
 if (exists("rsf_static_full_tbl")) {
   render_s1_tbl(rsf_static_full_tbl, caption = "Static-only full-period (2023-2026) space-use sensitivity using only permanent campus outlets and buildings", digits = 3, wide = TRUE)
@@ -1346,6 +1368,9 @@ if (exists("res_bldg_full") && is.list(res_bldg_full)) {
     cn <- if (ncol(res_bldg_full$boot_tbl) == length(boot_cols)) boot_cols else NULL
     render_s1_tbl(res_bldg_full$boot_tbl, caption = "Matched-sample bootstrap (10,000 replicates; mean rate in dogs / km / survey day) across the Full Period (2023-2026)", digits = 4, wide = TRUE, col_names = cn)
   }
+}
+if (exists("bldg_comm_only_mw_tbl")) {
+  render_s1_tbl(bldg_comm_only_mw_tbl, caption = "Community-station-only building stratification (excluding 5 permanent-outlet buildings: n = 13 community-only vs. n = 49 matched food-free buildings; two-sided Mann-Whitney U tests on effort-standardized sighting rates)", digits = 3, wide = TRUE)
 }
 ```
 
@@ -2324,7 +2349,7 @@ ggsave(
 #| echo: !expr knitr::is_html_output()
 #| fig-width: 11.5
 #| fig-height: 5.4
-#| fig-cap: !expr 'fmt_fig_cap("Manuscript Figure 2: Individual-scale food-building selection and diurnal ranging extent by sex. (A) Percentage of matched-building sightings (<5 m of 67 jointly matched buildings) at food-associated buildings (n = 18 campus buildings; 26.9% matched availability, dashed line) per dog (>=5 building sightings across August 2023-November 2026; n = 37: 19 females, 18 males); large filled symbols and vertical bars show sex-specific means and 10,000-replicate bootstrap 95% CIs. (B) Effort-adjusted log 95% minimum convex polygon (MCP) area versus visually estimated body mass by sex (>=10 sightings, n = 24).")'
+#| fig-cap: !expr 'fmt_fig_cap("Manuscript Figure 2: Individual-scale food-building selection and diurnal space use extent by sex. (A) Percentage of matched-building sightings (<5 m of 67 jointly matched buildings) at food-associated buildings (n = 18 campus buildings; 26.9% matched availability, dashed line) per dog (>=5 building sightings across August 2023-November 2026; n = 37: 19 females, 18 males); large filled symbols and vertical bars show sex-specific means and 10,000-replicate bootstrap 95% CIs. (B) Effort-adjusted log 95% minimum convex polygon (MCP) area versus visually estimated body mass by sex (>=10 sightings, n = 24).")'
 # ==============================================================================
 # FIGURE 2: Two-Panel Individual Food-Building Selection (P1a) & Ranging (P1b)
 # Single unified bottom Sex legend; exported to figures/Figure_2.png at 300 DPI.
@@ -2692,6 +2717,6 @@ if (is_html) {
 ```
 
 ::: {.content-visible when-format="pdf"}
-*Note: The interactive `mapview` QA map is skipped during PDF rendering (available in the HTML version of Supplemental Information S1; see static Figure 1 above).*
+*Note: The interactive `mapview` QA map is skipped during PDF rendering (available in the Supplemental Information S2 (HTML); see static Figure 1 above).*
 :::
 

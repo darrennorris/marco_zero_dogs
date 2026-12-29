@@ -854,5 +854,37 @@ clogit_fit_rows <- dplyr::bind_rows(
 )
 rsf_mcp_fit_tbl <- dplyr::bind_rows(mcp_fit_rows, clogit_fit_rows)
 
-.stage_new_objs <- unique(c(.stage_new_objs, "rsf_mcp_fit_tbl"))
+# Formal S1/S2 verification tables: full Base & Joint RDH (>=10) OLS parameters + univariate KDE conditional logistic RSS
+fmt_ols_tbl <- function(mod, lbl) {
+  if (is.null(mod)) return(NULL)
+  sm <- summary(mod)
+  broom::tidy(mod, conf.int = TRUE) |>
+    dplyr::transmute(
+      Model    = lbl,
+      Term     = term,
+      Estimate = round(estimate, 3),
+      SE       = round(std.error, 3),
+      CI_95    = sprintf("[%.3f, %.3f]", conf.low, conf.high),
+      t_value  = round(statistic, 2),
+      p_value  = signif(p.value, 3),
+      R2       = round(sm$r.squared, 3),
+      Adj_R2   = round(sm$adj.r.squared, 3)
+    )
+}
+rdh_n10_ols_tbl <- dplyr::bind_rows(
+  if (exists("lm_95_n10"))  fmt_ols_tbl(lm_95_n10,  "Base Trait 95% MCP OLS (>=10, n = 24)") else NULL,
+  if (exists("lm_rdh_n10")) fmt_ols_tbl(lm_rdh_n10, "Joint RDH 95% MCP OLS (>=10, n = 24)") else NULL
+)
+
+rsf_univ_kde_tbl <- dplyr::bind_rows(
+  if (exists("rsf_clogit_corr_full_prov"))   format_rsf(rsf_clogit_corr_full_prov)   |> dplyr::mutate(Model = "Survey Strip (<=20 m) — Full Period (n = 39 dogs)") else NULL,
+  if (exists("rsf_clogit_corr_survey_prov")) format_rsf(rsf_clogit_corr_survey_prov) |> dplyr::mutate(Model = "Survey Strip (<=20 m) — Food-Mapping Window (n = 21 dogs)") else NULL,
+  if (exists("rsf_clogit_full_prov"))        format_rsf(rsf_clogit_full_prov)        |> dplyr::mutate(Model = "Full Surveyed-Area — Full Period (n = 39 dogs)") else NULL,
+  if (exists("rsf_clogit_survey_prov"))      format_rsf(rsf_clogit_survey_prov)      |> dplyr::mutate(Model = "Full Surveyed-Area — Food-Mapping Window (n = 21 dogs)") else NULL
+)
+if (!is.null(rsf_univ_kde_tbl) && nrow(rsf_univ_kde_tbl) > 0) {
+  rsf_univ_kde_tbl <- rsf_univ_kde_tbl |> dplyr::select(Model, dplyr::everything())
+}
+
+.stage_new_objs <- unique(c(.stage_new_objs, "rsf_mcp_fit_tbl", "rdh_n10_ols_tbl", "rsf_univ_kde_tbl"))
 save_stage_outputs("04_individual_rsf", .stage_new_objs)

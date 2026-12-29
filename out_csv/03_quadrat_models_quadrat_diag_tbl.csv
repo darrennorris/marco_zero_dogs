@@ -1,0 +1,10 @@
+Model,n,pdHess,Max_VIF,DHARMa_KS_p,DHARMa_Disp_p,DHARMa_Outlier_p,Moran_I,Moran_p
+"Aligned Surveyed Quadrats NB (pooled daily food, n=52)",52,TRUE,1.91,0.961,0.52,1,-0.031,0.615
+"Aligned Surveyed Quadrats Tweedie (pooled daily food, n=52)",52,TRUE,1.96,0.937,0.822,1,-0.028,0.703
+"Aligned Surveyed Quadrats NB (disaggregated food, n=52)",52,TRUE,2.87,0.917,0.432,1,-0.019,0.98
+"Aligned Surveyed Quadrats Tweedie (disaggregated food, n=52)",52,TRUE,2.83,0.297,0.948,1,-0.022,0.897
+"Aligned Surveyed Quadrats NB (+ cat covariate, n=52)",52,TRUE,3.31,0.762,0.566,1,-0.006,0.535
+"Aligned Full Surveyed-Area NB (dog-only, n=57)",57,TRUE,1.98,0.647,0.618,1,-0.015,0.89
+"Aligned Full Surveyed-Area NB (+ cat covariate, n=57)",57,TRUE,4.33,0.277,0.766,1,-0.024,0.761
+"Full-Period NB (unfiltered, n=57)",57,TRUE,3.05,0.856,0.756,1,0.029,0.022
+"Full-Period NB (+ spatial MEM1-3, n=57)",57,TRUE,4.72,0.844,0.542,1,-0.037,0.348

@@ -1,0 +1,5 @@
+Model,k,AIC,Delta_AIC
+2D Multivariable (Daily Food + Buildings + Footways),4,703.12,0
+2D Daily-Food Distance,2,748.98,45.86
+2D Provisioning Intensity (KDE),2,784.57,81.45
+2D Homogeneous Null,1,802.47,99.35

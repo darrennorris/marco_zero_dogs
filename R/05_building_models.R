@@ -732,21 +732,36 @@ if (exists("predios_classified") && !is.null(predios_classified) && nrow(predios
     sum(predios_comm_only_check$has_food),
     sum(!predios_comm_only_check$has_food)
   ))
+  comm_only_mw_rows <- list()
   for (lbl_p in c("Food-Mapping Window (Oct 2024-Jan 2026)", "Full Period (2023-2026)")) {
     bc_sub <- (if (grepl("Food-Mapping", lbl_p)) res_bldg_survey$bldg_counts else res_bldg_full$bldg_counts) |>
       filter(!has_perm_outlet)
     w_rate  <- bc_sub$All_rate[bc_sub$has_food]
     wo_rate <- bc_sub$All_rate[!bc_sub$has_food]
     wt <- suppressWarnings(wilcox.test(w_rate, wo_rate, exact = FALSE))
+    pct_diff <- 100 * (mean(w_rate) - mean(wo_rate)) / mean(wo_rate)
     cat(sprintf(
       "  %s — Daily/weekly comm.-station-only (n=%d): mean = %.3f dogs/km/day (median = %.3f; raw mean = %.2f) vs. Without-food (n=%d): mean = %.3f dogs/km/day (median = %.3f; raw mean = %.2f) | +%.1f%% rate | Mann-Whitney U = %.1f, p = %s\n",
       lbl_p,
       length(w_rate), mean(w_rate), median(w_rate), mean(bc_sub$All[bc_sub$has_food]),
       length(wo_rate), mean(wo_rate), median(wo_rate), mean(bc_sub$All[!bc_sub$has_food]),
-      100 * (mean(w_rate) - mean(wo_rate)) / mean(wo_rate),
+      pct_diff,
       as.numeric(wt$statistic), signif(wt$p.value, 3)
     ))
+    comm_only_mw_rows[[length(comm_only_mw_rows) + 1L]] <- tibble::tibble(
+      Period             = lbl_p,
+      n_comm_only        = length(w_rate),
+      Comm_mean_rate     = round(mean(w_rate), 3),
+      Comm_median_rate   = round(median(w_rate), 3),
+      n_without_food     = length(wo_rate),
+      Without_mean_rate  = round(mean(wo_rate), 3),
+      Without_median_rate = round(median(wo_rate), 3),
+      Pct_diff           = round(pct_diff, 1),
+      Mann_Whitney_U     = round(as.numeric(wt$statistic), 1),
+      p_value            = signif(wt$p.value, 3)
+    )
   }
+  bldg_comm_only_mw_tbl <- dplyr::bind_rows(comm_only_mw_rows)
 
   # 7. Lean Primary Tweedie Rate Models (Mirroring Figure 3: log link, mean-1 normalized corridor-area weights)
   bldg_cent_xy <- sf::st_coordinates(sf::st_centroid(sf::st_geometry(predios_classified)))

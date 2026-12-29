@@ -158,6 +158,63 @@ if (!is.null(ppm_survey_multi)) {
   print(dclf_survey_multi)
 }
 
+# Formal S1/S2 verification tables for 2D ppm AIC, slopes, and 2D composite DCLF tests
+ppm_2d_models <- list(
+  "2D Homogeneous Null"                                   = ppm_survey_null,
+  "2D Provisioning Intensity (KDE)"                       = ppm_survey_food,
+  "2D Daily-Food Distance"                                = ppm_survey_daily,
+  "2D Multivariable (Daily Food + Buildings + Footways)"  = ppm_survey_multi
+)
+ppm_2d_models <- ppm_2d_models[!vapply(ppm_2d_models, is.null, logical(1))]
+ppm_2d_aic_tbl <- tibble::tibble(
+  Model = names(ppm_2d_models),
+  k     = vapply(ppm_2d_models, function(m) length(stats::coef(m)), integer(1)),
+  AIC   = round(vapply(ppm_2d_models, AIC, numeric(1)), 2)
+) |>
+  dplyr::mutate(Delta_AIC = round(AIC - min(AIC), 2)) |>
+  dplyr::arrange(Delta_AIC)
+
+extract_ppm_2d_coefs <- function(mod, model_name) {
+  tab <- as.data.frame(summary(mod)$coefs.SE.CI)
+  tab$Term <- rownames(tab)
+  z_vals <- as.numeric(tab$Zval)
+  p_vals <- 2 * stats::pnorm(abs(z_vals), lower.tail = FALSE)
+  tibble::tibble(
+    Model    = model_name,
+    Term     = tab$Term,
+    Estimate = round(as.numeric(tab$Estimate), 4),
+    SE       = round(as.numeric(tab$S.E.), 4),
+    CI95_lo  = round(as.numeric(tab$CI95.lo), 4),
+    CI95_hi  = round(as.numeric(tab$CI95.hi), 4),
+    Z        = round(z_vals, 2),
+    p_value  = ifelse(p_vals < 0.001, "<0.001", sprintf("%.3f", p_vals))
+  )
+}
+ppm_2d_cov_models <- ppm_2d_models[names(ppm_2d_models) != "2D Homogeneous Null"]
+ppm_2d_coef_tbl <- dplyr::bind_rows(
+  Map(extract_ppm_2d_coefs, ppm_2d_cov_models, names(ppm_2d_cov_models))
+)
+
+fmt_dclf_2d_row <- function(res, lbl) {
+  if (is.null(res)) return(NULL)
+  st <- res$statistic
+  u_val <- if ("u" %in% names(st)) unname(as.numeric(st["u"])) else as.numeric(st)[1]
+  r_val <- if ("rank" %in% names(st)) as.integer(unname(st["rank"])) else NA_integer_
+  tibble::tibble(
+    Model       = lbl,
+    Summary_Fn  = "Linhom (trans)",
+    r_Interval  = "0-90 m",
+    nsim        = 399L,
+    Statistic_u = round(u_val, 1),
+    Rank        = r_val,
+    p_value     = sprintf("%.4f", res$p.value)
+  )
+}
+dclf_2d_tbl <- dplyr::bind_rows(
+  if (exists("dclf_survey_daily")) fmt_dclf_2d_row(dclf_survey_daily, "2D Daily-Food Distance ppm") else NULL,
+  if (exists("dclf_survey_multi")) fmt_dclf_2d_row(dclf_survey_multi, "2D Multivariable (Daily Food + Buildings + Footways) ppm") else NULL
+)
+
 draw_fig_s1 <- function() {
   op <- par(mfrow = c(1, 3), mar = c(4.2, 4.4, 2.8, 1.0), oma = c(0, 0, 0, 0), bg = "white")
   on.exit(par(op), add = TRUE)
@@ -521,5 +578,5 @@ ppm_fit_tbl <- dplyr::bind_rows(
   } else NULL
 )
 
-.stage_new_objs <- unique(c(.stage_new_objs, "ppm_fit_tbl"))
+.stage_new_objs <- unique(c(.stage_new_objs, "ppm_fit_tbl", "ppm_2d_aic_tbl", "ppm_2d_coef_tbl", "dclf_2d_tbl"))
 save_stage_outputs("02_point_process", .stage_new_objs)

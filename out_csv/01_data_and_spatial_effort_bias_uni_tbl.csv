@@ -1,0 +1,7 @@
+Period,Predictor,n_dates,Spearman_rho,Spearman_p,Pearson_r,Pearson_p,NB_IRR_per_unit,NB_p
+Full Period (Aug 2023 - Nov 2026),Number of observers,114,-0.151,0.109,-0.148,0.117,"0.9590 [0.9116, 1.0087]",0.104
+Full Period (Aug 2023 - Nov 2026),Time taken (min),114,0.024,0.797,0.294,0.00148,"1.0030 [1.0012, 1.0048]",0.00107
+"Sensitivity: Full Period excl. 2 pilot peaks (2023-09-04, 2023-09-08)",Number of observers,112,-0.109,0.252,-0.08,0.4,"0.9810 [0.9362, 1.0279]",0.42
+"Sensitivity: Full Period excl. 2 pilot peaks (2023-09-04, 2023-09-08)",Time taken (min),112,-0.028,0.769,0.013,0.89,"1.0001 [0.9980, 1.0023]",0.894
+Food-Mapping Window (Oct 2024 - Jan 2026),Number of observers,67,-0.052,0.673,0.055,0.659,"1.0114 [0.9507, 1.0759]",0.72
+Food-Mapping Window (Oct 2024 - Jan 2026),Time taken (min),67,0.131,0.291,0.238,0.0523,"1.0023 [0.9995, 1.0052]",0.111

@@ -618,6 +618,18 @@ res_bias_no3 <- run_effort_bias_tests(
   "Sensitivity: Full Period excl. 3 Aug-Sep 2023 pilot outliers"
 )
 
+# Formal S1/S2 effort-bias verification tables (Full n = 114, excl. 2 pilot peaks n = 112, Food-Mapping Window)
+effort_bias_uni_tbl <- dplyr::bind_rows(
+  res_bias_full$uni,
+  res_bias_no2$uni,
+  res_bias_window$uni
+)
+effort_bias_joint_tbl <- dplyr::bind_rows(
+  res_bias_full$joint,
+  res_bias_no2$joint,
+  res_bias_window$joint
+)
+
 bias_uni_all <- bind_rows(
   res_bias_full$uni,
   res_bias_window$uni,

@@ -976,6 +976,7 @@ domain_sens_tbl <- bind_rows(
   fmt_q_sens(tw_survey_corridor_nocat, sprintf("Primary Survey-strip Tweedie (walkway_area_ha > 0.05 ha, n = %d)", nrow(model_data_survey_corridor))),
   fmt_q_sens(nb_survey_n56_nocat,      sprintf("Full Surveyed-Area NB excl. unsurveyed quad_id=18 (n = %d)", nrow(md_surv_n56))),
   fmt_q_sens(tw_survey_n56_nocat,      sprintf("Full Surveyed-Area Tweedie excl. unsurveyed quad_id=18 (n = %d)", nrow(md_surv_n56))),
+  fmt_q_sens(nb_full,                  sprintf("Full-Period NB (unfiltered, n = %d)", nrow(model_data))),
   fmt_q_sens(nb_full_mem_nocat,        sprintf("Full-Period NB + MEM1-3 (dog-only) (n = %d)", nrow(model_data)))
 )
 knitr::kable(domain_sens_tbl, caption = "Table S12B. Domain-harmonization sensitivity checks: survey-strip (n = 52), full surveyed-area excluding unsurveyed quad_id = 18 (n = 56), and dog-only Full-Period + MEM (n = 57)") |> print()
@@ -1188,5 +1189,43 @@ quadrat_fit_tbl <- dplyr::bind_rows(
   if (exists("nb_full_mem") && !is.null(nb_full_mem)) fit_quadrat_null_r2(nb_full_mem, model_data, "ind_dog", glmmTMB::nbinom2, "quad_area_ha", "Full-period quadrats NB (+ spatial MEM1-3, n=57)") else NULL
 )
 
-.stage_new_objs <- unique(c(.stage_new_objs, "quadrat_fit_tbl"))
+# Formal S1/S2 diagnostic summary table (VIF, DHARMa uniformity/dispersion/outliers, Moran's I) for primary & sensitivity quadrat models
+extract_quadrat_diag <- function(mod, df, label) {
+  if (is.null(mod)) return(NULL)
+  max_vif <- tryCatch({
+    cc <- performance::check_collinearity(mod)
+    round(max(cc$VIF, na.rm = TRUE), 2)
+  }, error = function(e) NA_real_)
+  sim <- tryCatch(DHARMa::simulateResiduals(mod, n = 1000), error = function(e) NULL)
+  ks_p   <- if (!is.null(sim)) tryCatch(round(DHARMa::testUniformity(sim, plot = FALSE)$p.value, 3), error = function(e) NA_real_) else NA_real_
+  disp_p <- if (!is.null(sim)) tryCatch(round(DHARMa::testDispersion(sim, plot = FALSE)$p.value, 3), error = function(e) NA_real_) else NA_real_
+  out_p  <- if (!is.null(sim)) tryCatch(round(DHARMa::testOutliers(sim, plot = FALSE)$p.value, 3), error = function(e) NA_real_) else NA_real_
+  mor <- if (!is.null(sim)) tryCatch(DHARMa::testSpatialAutocorrelation(sim, x = df$centroid_x, y = df$centroid_y, plot = FALSE), error = function(e) NULL) else NULL
+  mor_i <- if (!is.null(mor)) round(unname(as.numeric(mor$statistic["observed"])), 3) else NA_real_
+  mor_p <- if (!is.null(mor)) round(as.numeric(mor$p.value), 3) else NA_real_
+  tibble::tibble(
+    Model            = label,
+    n                = nrow(df),
+    pdHess           = isTRUE(mod$sdr$pdHess),
+    Max_VIF          = max_vif,
+    DHARMa_KS_p      = ks_p,
+    DHARMa_Disp_p    = disp_p,
+    DHARMa_Outlier_p = out_p,
+    Moran_I          = mor_i,
+    Moran_p          = mor_p
+  )
+}
+quadrat_diag_tbl <- dplyr::bind_rows(
+  if (exists("nb_survey_corridor_nocat"))       extract_quadrat_diag(nb_survey_corridor_nocat,       model_data_survey_corridor, "Aligned Surveyed Quadrats NB (pooled daily food, n=52)") else NULL,
+  if (exists("tw_survey_corridor_nocat"))       extract_quadrat_diag(tw_survey_corridor_nocat,       model_data_survey_corridor, "Aligned Surveyed Quadrats Tweedie (pooled daily food, n=52)") else NULL,
+  if (exists("nb_survey_corridor_split_nocat")) extract_quadrat_diag(nb_survey_corridor_split_nocat, model_data_survey_corridor, "Aligned Surveyed Quadrats NB (disaggregated food, n=52)") else NULL,
+  if (exists("tw_survey_corridor_split_nocat")) extract_quadrat_diag(tw_survey_corridor_split_nocat, model_data_survey_corridor, "Aligned Surveyed Quadrats Tweedie (disaggregated food, n=52)") else NULL,
+  if (exists("nb_survey_corridor"))             extract_quadrat_diag(nb_survey_corridor,             model_data_survey_corridor, "Aligned Surveyed Quadrats NB (+ cat covariate, n=52)") else NULL,
+  if (exists("nb_survey_nocat"))                extract_quadrat_diag(nb_survey_nocat,                model_data_survey,          "Aligned Full Surveyed-Area NB (dog-only, n=57)") else NULL,
+  if (exists("nb_survey"))                      extract_quadrat_diag(nb_survey,                      model_data_survey,          "Aligned Full Surveyed-Area NB (+ cat covariate, n=57)") else NULL,
+  if (exists("nb_full"))                        extract_quadrat_diag(nb_full,                        model_data,                 "Full-Period NB (unfiltered, n=57)") else NULL,
+  if (exists("nb_full_mem"))                    extract_quadrat_diag(nb_full_mem,                    model_data,                 "Full-Period NB (+ spatial MEM1-3, n=57)") else NULL
+)
+
+.stage_new_objs <- unique(c(.stage_new_objs, "quadrat_fit_tbl", "quadrat_diag_tbl"))
 save_stage_outputs("03_quadrat_models", .stage_new_objs)

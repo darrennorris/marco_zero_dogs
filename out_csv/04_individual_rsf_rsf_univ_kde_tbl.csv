@@ -1,0 +1,5 @@
+Model,term,RSS,CI_low,CI_high,p_value
+Survey Strip (<=20 m) — Full Period (n = 39 dogs),prov_intensity_z,1.014,0.814,1.261,0.904
+Survey Strip (<=20 m) — Food-Mapping Window (n = 21 dogs),prov_intensity_z,0.833,0.497,1.396,0.488
+Full Surveyed-Area — Full Period (n = 39 dogs),prov_intensity_z,1.062,0.866,1.303,0.562
+Full Surveyed-Area — Food-Mapping Window (n = 21 dogs),prov_intensity_z,0.947,0.673,1.332,0.754

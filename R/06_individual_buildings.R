@@ -808,12 +808,12 @@ build_fig_s9_single <- function(per_dog_df, out_png, min_obs = 5L) {
     scale_color_manual(values = c("Female" = "#D55E00", "Male" = "#0072B2"), name = "Sex") +
     scale_y_continuous(labels = scales::percent_format(accuracy = 1), limits = c(0, 1.05)) +
     labs(
-      title = sprintf("Aligned Food-Mapping Window: Individual Food-Building Selection (n = %d dogs)", nrow(sub_a)),
+      title = sprintf("Aligned Window: Individual Food-Building Selection (n = %d dogs)", nrow(sub_a)),
       subtitle = "October 2024 to January 2026 (>=5 matched-building sightings)",
       x = NULL, y = "Proportion of sightings at food-associated buildings"
     ) +
     theme_bw(base_size = 11) +
-    theme(legend.position = "bottom")
+    theme(legend.position = "bottom", plot.title = element_text(size = 11, face = "bold"))
   ggsave(filename = out_png, plot = p_s9, width = 6.8, height = 5.0, units = "in", dpi = 300, bg = "white")
   p_s9
 }
