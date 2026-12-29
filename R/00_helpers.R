@@ -516,14 +516,14 @@ build_manuscript_metrics <- function(envir = parent.frame()) {
     r_bs <- b_diag[b_diag$Period == "Food-Mapping Window" & grepl("Overall", b_diag$Model), , drop = FALSE]
     r_bf <- b_diag[b_diag$Period == "Full Period" & grepl("Overall", b_diag$Model), , drop = FALSE]
     if (nrow(r_bs) >= 1L) {
-      M$bldg_tw_survey_nagelkerke <- fmt3(r_bs$Nagelkerke_R2[1])
-      M$bldg_tw_survey_resp_r2    <- fmt3(r_bs$Resp_R2[1])
-      M$bldg_tw_survey_phi        <- fmt3(r_bs$Phi[1])
+      if ("CoxSnell_R2" %in% names(r_bs)) M$bldg_tw_survey_cox_snell <- fmt3(r_bs$CoxSnell_R2[1])
+      M$bldg_tw_survey_resp_r2 <- fmt3(r_bs$Resp_R2[1])
+      M$bldg_tw_survey_phi     <- fmt3(r_bs$Phi[1])
     }
     if (nrow(r_bf) >= 1L) {
-      M$bldg_tw_full_nagelkerke <- fmt3(r_bf$Nagelkerke_R2[1])
-      M$bldg_tw_full_resp_r2    <- fmt3(r_bf$Resp_R2[1])
-      M$bldg_tw_full_phi        <- fmt3(r_bf$Phi[1])
+      if ("CoxSnell_R2" %in% names(r_bf)) M$bldg_tw_full_cox_snell <- fmt3(r_bf$CoxSnell_R2[1])
+      M$bldg_tw_full_resp_r2 <- fmt3(r_bf$Resp_R2[1])
+      M$bldg_tw_full_phi     <- fmt3(r_bf$Phi[1])
     }
   }
 
@@ -565,8 +565,8 @@ export_manuscript_metrics <- function(envir = parent.frame(), path = "out_rds/ma
     "r2_mcp_n10", "adj_r2_mcp_n10", "r2_rdh_n10", "adj_r2_rdh_n10",
     "quadrat_nb_mcfadden", "quadrat_nb_nagelkerke", "quadrat_nb_resp_r2",
     "quadrat_split_nagelkerke", "quadrat_split_resp_r2",
-    "bldg_tw_survey_nagelkerke", "bldg_tw_survey_resp_r2", "bldg_tw_survey_phi",
-    "bldg_tw_full_nagelkerke", "bldg_tw_full_resp_r2", "bldg_tw_full_phi",
+    "bldg_tw_survey_cox_snell", "bldg_tw_survey_resp_r2", "bldg_tw_survey_phi",
+    "bldg_tw_full_cox_snell", "bldg_tw_full_resp_r2", "bldg_tw_full_phi",
     "clogit_aligned_mcfadden", "clogit_aligned_cindex",
     "clogit_full_mcfadden", "clogit_full_cindex"
   )
@@ -580,25 +580,41 @@ export_manuscript_metrics <- function(envir = parent.frame(), path = "out_rds/ma
 
 
 # ==============================================================================
-# Variance-Explained / Explanatory-Power Helpers (v30)
+# Variance-Explained / Explanatory-Power Helpers (v35)
 # ==============================================================================
+# Scale-invariant Cox-Snell R2 and response-scale R2 are computed for all
+# glmmTMB models. McFadden and Nagelkerke pseudo-R2 require discrete probability
+# mass functions bounded above by L <= 1 (logLik <= 0) and are suppressed (NA)
+# for continuous or semi-continuous densities (e.g., Tweedie rates) where logLik
+# depends on response scaling/units.
 calc_glmmtmb_r2 <- function(mod, null_mod, y_obs = NULL) {
-  out <- list(mcfadden_r2 = NA_real_, nagelkerke_r2 = NA_real_, resp_r2 = NA_real_)
+  out <- list(
+    mcfadden_r2   = NA_real_,
+    cox_snell_r2  = NA_real_,
+    nagelkerke_r2 = NA_real_,
+    resp_r2       = NA_real_
+  )
   if (is.null(mod) || is.null(null_mod)) return(out)
+  fam_nm <- tryCatch(tolower(as.character(stats::family(mod)$family[1])), error = function(e) "")
+  is_discrete <- fam_nm %in% c(
+    "poisson", "nbinom1", "nbinom2", "binomial", "genpois", "compois",
+    "truncated_poisson", "truncated_nbinom1", "truncated_nbinom2"
+  )
   ll_f <- tryCatch(as.numeric(stats::logLik(mod)), error = function(e) NA_real_)
   ll_0 <- tryCatch(as.numeric(stats::logLik(null_mod)), error = function(e) NA_real_)
   n_ob <- tryCatch(as.numeric(stats::nobs(mod)), error = function(e) NA_real_)
   if (is.finite(ll_f) && is.finite(ll_0) && is.finite(n_ob) && n_ob > 0) {
-    if (ll_0 < 0) {
-      out$mcfadden_r2 <- max(0, 1 - (ll_f / ll_0))
-    }
     lr_diff <- max(0, 2 * (ll_f - ll_0))
     r2_cs   <- 1 - exp(-lr_diff / n_ob)
-    max_cs  <- 1 - exp(2 * ll_0 / n_ob)
-    out$nagelkerke_r2 <- if (is.finite(max_cs) && max_cs > 1e-8 && ll_0 < 0) {
-      min(1, max(0, r2_cs / max_cs))
-    } else {
-      min(1, max(0, r2_cs))
+    out$cox_snell_r2 <- min(1, max(0, r2_cs))
+    if (is_discrete && ll_0 < 0) {
+      out$mcfadden_r2 <- max(0, 1 - (ll_f / ll_0))
+      max_cs <- 1 - exp(2 * ll_0 / n_ob)
+      out$nagelkerke_r2 <- if (is.finite(max_cs) && max_cs > 1e-8) {
+        min(1, max(0, r2_cs / max_cs))
+      } else {
+        min(1, max(0, r2_cs))
+      }
     }
   }
   if (!is.null(y_obs)) {

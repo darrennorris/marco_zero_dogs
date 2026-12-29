@@ -1172,6 +1172,7 @@ fit_quadrat_null_r2 <- function(mod, df_m, y_col, fam_obj, offset_col = NULL, la
     Model = label_txt,
     n_units = nrow(df_m),
     McFadden_R2 = round(r2$mcfadden_r2, 3),
+    CoxSnell_R2 = round(r2$cox_snell_r2, 3),
     Nagelkerke_R2 = round(r2$nagelkerke_r2, 3),
     Resp_R2 = round(r2$resp_r2, 3)
   )

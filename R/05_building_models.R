@@ -819,7 +819,7 @@ if (exists("predios_classified") && !is.null(predios_classified) && nrow(predios
       Phi       = round(phi_disp, 3),
       pdHess    = pd_hess,
       AIC           = round(aic_val, 1),
-      Nagelkerke_R2 = round(r2_tw$nagelkerke_r2, 3),
+      CoxSnell_R2   = round(r2_tw$cox_snell_r2, 3),
       Resp_R2       = round(r2_tw$resp_r2, 3),
       DHARMa_KS_p   = round(ks_p, 3),
       DHARMa_Disp_p = round(disp_p, 3),

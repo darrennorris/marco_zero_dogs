@@ -873,8 +873,12 @@ bldg_fit_rows <- if (exists("bldg_tweedie_diag_tbl") && is.data.frame(bldg_tweed
       Scale = "Building scale (<5 m)",
       Model = paste0("Matched building Tweedie: ", Period, " — ", Model),
       n_units = n_bldgs,
-      Primary_Fit = sprintf("Nagelkerke R2 = %.3f; Resp R2 = %.3f", Nagelkerke_R2, Resp_R2),
-      Notes = "Proportion of observed building-rate variance explained"
+      Primary_Fit = if ("CoxSnell_R2" %in% names(bldg_tweedie_diag_tbl)) {
+        sprintf("Cox-Snell R2 = %.3f; Resp R2 = %.3f", CoxSnell_R2, Resp_R2)
+      } else {
+        sprintf("Resp R2 = %.3f", Resp_R2)
+      },
+      Notes = "Scale-invariant building-rate explanatory power (continuous Tweedie)"
     )
 } else NULL
 
@@ -918,8 +922,16 @@ cross_scale_variance_tbl <- dplyr::bind_rows(
   if (!is.null(s03_fit)) {
     s03_fit |> dplyr::transmute(
       Scale = Scale, Model = Model, n_units = n_units,
-      Primary_Fit = sprintf("McFadden R2 = %.3f; Nagelkerke R2 = %.3f; Resp R2 = %.3f", McFadden_R2, Nagelkerke_R2, Resp_R2),
-      Notes = "Compared against intercept + offset null model"
+      Primary_Fit = ifelse(
+        is.finite(Nagelkerke_R2),
+        sprintf("McFadden R2 = %.3f; Nagelkerke R2 = %.3f; Resp R2 = %.3f", McFadden_R2, Nagelkerke_R2, Resp_R2),
+        if ("CoxSnell_R2" %in% names(s03_fit)) {
+          sprintf("Cox-Snell R2 = %.3f; Resp R2 = %.3f", CoxSnell_R2, Resp_R2)
+        } else {
+          sprintf("Resp R2 = %.3f", Resp_R2)
+        }
+      ),
+      Notes = ifelse(is.finite(Nagelkerke_R2), "Discrete count NB vs. intercept + offset null model", "Scale-invariant continuous Tweedie vs. intercept + offset null model")
     )
   } else NULL,
   bldg_fit_rows

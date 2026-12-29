@@ -12,8 +12,14 @@ Campus scale,Two-predictor 95% MCP ~ prop_food_bldg (Primary >=10 sightings (Ful
 Campus scale,Two-predictor 95% MCP ~ prop_food_bldg (Primary >=10 sightings (Food-mapping bldg use)),15,"Adj R2 = 0.330 (Spearman rho = -0.608, p = 0.016)",Full-period 95% MCP regressed on food-building sighting proportion
 Campus scale,Two-predictor 95% MCP ~ prop_food_bldg (Sensitivity >=5 sightings (Full-period bldg use)),39,"Adj R2 = 0.096 (Spearman rho = -0.183, p = 0.265)",Full-period 95% MCP regressed on food-building sighting proportion
 Campus scale,Two-predictor 95% MCP ~ prop_food_bldg (Sensitivity >=5 sightings (Food-mapping bldg use)),18,"Adj R2 = 0.233 (Spearman rho = -0.550, p = 0.018)",Full-period 95% MCP regressed on food-building sighting proportion
-Local sector scale (80 x 80 m),Aligned individual-weighted relative use Tweedie (permanent vs. community),57,McFadden R2 = 0.234; Nagelkerke R2 = 0.494; Resp R2 = 0.305,Compared against intercept + offset null model
-Building scale (<5 m),Matched building Tweedie: Food-Mapping Window — Overall food presence,67,Nagelkerke R2 = 0.233; Resp R2 = 0.218,Proportion of observed building-rate variance explained
-Building scale (<5 m),Matched building Tweedie: Food-Mapping Window — Additive source type,67,Nagelkerke R2 = 0.231; Resp R2 = 0.238,Proportion of observed building-rate variance explained
-Building scale (<5 m),Matched building Tweedie: Full Period — Overall food presence,67,Nagelkerke R2 = 0.284; Resp R2 = 0.215,Proportion of observed building-rate variance explained
-Building scale (<5 m),Matched building Tweedie: Full Period — Additive source type,67,Nagelkerke R2 = 0.273; Resp R2 = 0.228,Proportion of observed building-rate variance explained
+Local sector scale (80 x 80 m),"Aligned surveyed quadrats NB (combined daily food, n=52)",52,McFadden R2 = 0.109; Nagelkerke R2 = 0.366; Resp R2 = 0.573,Discrete count NB vs. intercept + offset null model
+Local sector scale (80 x 80 m),"Aligned surveyed quadrats Tweedie (combined daily food, n=52)",52,Cox-Snell R2 = 0.427; Resp R2 = 0.410,Scale-invariant continuous Tweedie vs. intercept + offset null model
+Local sector scale (80 x 80 m),"Aligned surveyed quadrats NB (permanent vs. daily community, n=52)",52,McFadden R2 = 0.089; Nagelkerke R2 = 0.309; Resp R2 = 0.533,Discrete count NB vs. intercept + offset null model
+Local sector scale (80 x 80 m),"Aligned surveyed quadrats Tweedie (permanent vs. daily community, n=52)",52,Cox-Snell R2 = 0.285; Resp R2 = 0.267,Scale-invariant continuous Tweedie vs. intercept + offset null model
+Local sector scale (80 x 80 m),"Aligned full-area individual-weighted Tweedie (permanent vs. community, n=57)",57,Cox-Snell R2 = 0.484; Resp R2 = 0.305,Scale-invariant continuous Tweedie vs. intercept + offset null model
+Local sector scale (80 x 80 m),"Full-period quadrats NB (unfiltered, n=57)",57,McFadden R2 = 0.066; Nagelkerke R2 = 0.300; Resp R2 = 0.434,Discrete count NB vs. intercept + offset null model
+Local sector scale (80 x 80 m),"Full-period quadrats NB (+ spatial MEM1-3, n=57)",57,McFadden R2 = 0.141; Nagelkerke R2 = 0.536; Resp R2 = 0.641,Discrete count NB vs. intercept + offset null model
+Building scale (<5 m),Matched building Tweedie: Food-Mapping Window — Overall food presence,67,Cox-Snell R2 = 0.194; Resp R2 = 0.218,Scale-invariant building-rate explanatory power (continuous Tweedie)
+Building scale (<5 m),Matched building Tweedie: Food-Mapping Window — Additive source type,67,Cox-Snell R2 = 0.192; Resp R2 = 0.238,Scale-invariant building-rate explanatory power (continuous Tweedie)
+Building scale (<5 m),Matched building Tweedie: Full Period — Overall food presence,67,Cox-Snell R2 = 0.233; Resp R2 = 0.215,Scale-invariant building-rate explanatory power (continuous Tweedie)
+Building scale (<5 m),Matched building Tweedie: Full Period — Additive source type,67,Cox-Snell R2 = 0.225; Resp R2 = 0.228,Scale-invariant building-rate explanatory power (continuous Tweedie)
