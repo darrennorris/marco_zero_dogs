@@ -3,8 +3,9 @@
 "2a. 2D Point-Process & Network Setup","R/02_point_process.R","a",144.8,2.41,386.9,661.1,NA
 "2b. Linear-Network CSR, lppm & DCLF Envelopes","R/02_point_process.R","b",2204.8,36.75,381.3,663.4,40.34
 "3. Local Quadrat Models (80 x 80 m)","R/03_quadrat_models.R","",82.2,1.37,421.1,701.8,7.92
-"4. Individual MCP & Fine-Scale Space Use","R/04_individual_rsf.R","",242,4.03,426.6,1262.4,62.97
+"4. Individual MCP & Fine-Scale Space Use","R/04_individual_rsf.R","",294.8,4.91,352.5,1008.8,63
 "5. Building-Level Tweedie & Bootstraps","R/05_building_models.R","",60.9,1.02,653.9,1322.4,25.46
 "6a. RDS Load & Per-Dog Building Prep","R/06_individual_buildings.R","a",15.7,0.26,1748.3,1861.7,NA
 "6b. 10,000-Rep Bootstraps, Fidelity & Specialization","R/06_individual_buildings.R","b",409.8,6.83,1515.6,2721,0.02
-"Total / Peak","All stages","",3261.6,54.36,1748.3,2721,138.46
+"7. Cross-Scale CV, Invariance & Fig. S15","R/07_cross_scale_cv_synthesis.R","",127.1,2.12,1813.1,4371.7,0
+"Total / Peak","All stages","",3441.5,57.36,1813.1,4371.7,138.49

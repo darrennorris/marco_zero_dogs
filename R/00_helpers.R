@@ -527,6 +527,19 @@ build_manuscript_metrics <- function(envir = parent.frame()) {
     }
   }
 
+  # Stage 7 cross-scale CV & unit-invariant metrics (v38)
+  if (exists("cv_summary_metrics", envir = envir, inherits = FALSE)) {
+    cvm <- get("cv_summary_metrics", envir = envir, inherits = FALSE)
+    if (is.list(cvm)) {
+      for (nm in names(cvm)) {
+        val <- cvm[[nm]]
+        if (is.numeric(val) && length(val) == 1L && is.finite(val)) {
+          M[[nm]] <- sprintf("%.3f", val)
+        }
+      }
+    }
+  }
+
   M
 }
 
@@ -568,7 +581,16 @@ export_manuscript_metrics <- function(envir = parent.frame(), path = "out_rds/ma
     "bldg_tw_survey_cox_snell", "bldg_tw_survey_resp_r2", "bldg_tw_survey_phi",
     "bldg_tw_full_cox_snell", "bldg_tw_full_resp_r2", "bldg_tw_full_phi",
     "clogit_aligned_mcfadden", "clogit_aligned_cindex",
-    "clogit_full_mcfadden", "clogit_full_cindex"
+    "clogit_full_mcfadden", "clogit_full_cindex",
+    "lppm_daily_r2_lik", "lppm_daily_kl_cv", "lppm_daily_boyce_rho",
+    "quad_nb_food_rho_cv", "quad_nb_food_r2_lik",
+    "quad_nb_full_rho_cv", "quad_nb_full_kl_cv", "quad_nb_full_r2_lik", "quad_nb_full_d2",
+    "quad_tw_food_rho_cv", "quad_tw_food_r2_lik",
+    "quad_tw_full_rho_cv", "quad_tw_full_r2_lik",
+    "bldg_surv_any_rho_cv", "bldg_surv_any_kl_cv", "bldg_surv_any_r2_lik", "bldg_surv_any_d2",
+    "clogit_surv_full_rho_cv", "clogit_surv_full_kl_cv", "clogit_surv_full_c_cv", "clogit_surv_full_r2_lik",
+    "clogit_full_5_rho_cv", "clogit_full_5_kl_cv", "clogit_full_5_c_cv", "clogit_full_5_r2_lik",
+    "mcp_rdh_rho_cv", "mcp_rdh_r2_cv", "mcp_pfb_full_rho_cv", "mcp_pfb_full_r2_cv"
   )
   var_out <- M[intersect(var_keys, names(M))]
   var_out <- var_out[!vapply(var_out, function(x) is.null(x) || length(x) == 0L || identical(x, "NA"), logical(1))]

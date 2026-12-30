@@ -31,12 +31,12 @@ marco_zero_dogs/
 │   ├── 03_quadrat_models.R            # Stage 3: 80 × 80 m survey-strip (n = 52) & full-domain (n = 56–57) NB/Tweedie models
 │   ├── 04_individual_rsf.R            # Stage 4: Individual 95%/50% MCP ranging, unique quadrats, & ≤20 m corridor RSFs
 │   ├── 05_building_models.R           # Stage 5: Footprint-area & strip-exposure matched building (<5 m) bootstraps & Tweedie rate models
-│   ├── 06_individual_buildings.R      # Stage 6: Non-parametric individual food-building selection (P1a), fidelity, generalism & 2-panel Figure 2
+│   ├── 06_individual_buildings.R`, `R/07_cross_scale_cv_synthesis.R      # Stage 6: Non-parametric individual food-building selection (P1a), fidelity, generalism & 2-panel Figure 2
 │   └── run_all.R                      # Master driver script (`run_pipeline()`)
 ├── out_rds/                           # Analysis-ready stage bundles (01_data_and_spatial.rds – 06_individual_buildings.rds)
 ├── out_csv/                           # Machine-readable tabular model outputs and diagnostics (243 CSV files)
 ├── figures/                           # Exported 300-DPI publication and supplemental PNG figures
-├── peerj_supplemental_analysis_v37.qmd # Curated Supplemental Information S1 PDF (PeerJ submission)
+├── peerj_supplemental_analysis_v47.qmd # Curated Supplemental Information S1 PDF (PeerJ submission)
 ├── peerj_supplemental_analysis_git.qmd # Full Supplemental Information S2 HTML (GitHub Pages)
 ├── _quarto.yml                        # Quarto HTML output configuration for GitHub Pages
 ├── .github/workflows/publish.yml      # GitHub Actions workflow auto-rendering index.html to gh-pages
@@ -56,7 +56,7 @@ quarto render peerj_supplemental_analysis_git.qmd --to html
 To compile the PDF version locally (requires LaTeX / tinytex with xelatex):
 
 ```Bash
-quarto render peerj_supplemental_analysis_v37.qmd --to pdf
+quarto render peerj_supplemental_analysis_v47.qmd --to pdf
 ```
 
 2. Reproduce Statistical Analyses Directly From Analysis-Ready Inputs (Stages 2–6)    
@@ -77,13 +77,13 @@ To skip slower Monte Carlo point-process simulations (Stage 2) and re-run only S
 run_pipeline(stages = c(3, 4, 5, 6))
 
 # Or a single standalone stage
-source("R/06_individual_buildings.R")
+source("R/06_individual_buildings.R`, `R/07_cross_scale_cv_synthesis.R")
 ```
 
 (Stage 1, R/01_data_and_spatial.R, requires the unshared raw monitoring files and is skipped during public reproduction.)
 
 ### Zero-Drift Metrics Export & Full QA Gate
-Running `R/run_all.R` (or rendering `peerj_supplemental_analysis_v37.qmd`) automatically writes `out_rds/manuscript_metrics.json`. After rendering S1 HTML and PDF, run:
+Running `R/run_all.R` (or rendering `peerj_supplemental_analysis_v47.qmd`) automatically writes `out_rds/manuscript_metrics.json`. After rendering S1 HTML and PDF, run:
 ```bash
-python3 check_sync.py --version v37 --docx PeerJ_Manuscript_UNIFAP_Free_Roaming_Dogs_v98_v26Synced.docx --html peerj_supplemental_analysis_v37.html --pdf peerj_supplemental_analysis_v37.pdf --metrics out_rds/manuscript_metrics.json
+python3 check_sync.py --version v47 --docx PeerJ_Manuscript_UNIFAP_Free_Roaming_Dogs_v98_v26Synced.docx --html peerj_supplemental_analysis_v47.html --pdf peerj_supplemental_analysis_v47.pdf --metrics out_rds/manuscript_metrics.json
 ```

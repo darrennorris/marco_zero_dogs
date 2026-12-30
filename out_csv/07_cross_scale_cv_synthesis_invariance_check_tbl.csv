@@ -1,0 +1,2 @@
+Check,Metric_Tested,Baseline_Value,Perturbed_Value,Max_Abs_Diff,Status
+Choice-set (m) invariance (full-period strip clogit: m=20 vs. m=50 validation),Boyce rho_CV & out-of-sample KL gain (nats),"rho_CV=0.770, KL_CV=0.2003","rho_CV=0.770, KL_CV=0.1970",rho: 0.000; KL: 0.0033,PASS

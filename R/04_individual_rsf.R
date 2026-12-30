@@ -886,5 +886,144 @@ if (!is.null(rsf_univ_kde_tbl) && nrow(rsf_univ_kde_tbl) > 0) {
   rsf_univ_kde_tbl <- rsf_univ_kde_tbl |> dplyr::select(Model, dplyr::everything())
 }
 
-.stage_new_objs <- unique(c(.stage_new_objs, "rsf_mcp_fit_tbl", "rdh_n10_ols_tbl", "rsf_univ_kde_tbl"))
+
+# Non-overfitting fine-scale (<=20 m survey strip) sex contrast tests (v44)
+fine_sex_rows <- list()
+sex_lkp_s4 <- if (exists("hr_n5") && is.data.frame(hr_n5) && all(c("Nome_clean", "sex_final") %in% names(hr_n5))) {
+  hr_n5 |>
+    dplyr::select(Nome_clean, sex_final) |>
+    dplyr::distinct(Nome_clean, .keep_all = TRUE) |>
+    dplyr::filter(sex_final %in% c("Female", "Male"))
+} else NULL
+
+run_fine_sex_tests_s4 <- function(df_rsf, window_label) {
+  if (is.null(sex_lkp_s4) || is.null(df_rsf) || !is.data.frame(df_rsf)) return(invisible(NULL))
+  df_s <- as.data.frame(df_rsf) |>
+    dplyr::inner_join(sex_lkp_s4, by = "Nome_clean") |>
+    dplyr::mutate(is_male = as.integer(sex_final == "Male"))
+  dogs_s <- df_s |> dplyr::distinct(Nome_clean, sex_final)
+  n_f <- sum(dogs_s$sex_final == "Female")
+  n_m <- sum(dogs_s$sex_final == "Male")
+  if (n_f < 3L || n_m < 3L) return(invisible(NULL))
+
+  # Approach 1: Two-stage individual used-minus-available selection score (0 extra df)
+  for (cov_pair in list(
+    list(col = "prox_daily_z",     lbl = "Daily food proximity (-z)"),
+    list(col = "prox_buildings_z", lbl = "Building proximity (-z)")
+  )) {
+    if (!cov_pair$col %in% names(df_s)) next
+    dog_scores <- df_s |>
+      dplyr::group_by(Nome_clean, sex_final) |>
+      dplyr::summarise(
+        delta = mean(.data[[cov_pair$col]][used == 1L], na.rm = TRUE) -
+                mean(.data[[cov_pair$col]][used == 0L], na.rm = TRUE),
+        .groups = "drop"
+      ) |>
+      dplyr::filter(is.finite(delta))
+    vf <- dog_scores$delta[dog_scores$sex_final == "Female"]
+    vm <- dog_scores$delta[dog_scores$sex_final == "Male"]
+    wt <- suppressWarnings(stats::wilcox.test(vm, vf, exact = FALSE))
+    fine_sex_rows[[length(fine_sex_rows) + 1L]] <<- tibble::tibble(
+      Window     = window_label,
+      Approach   = "1. Two-stage dog score (0 extra df)",
+      Term       = cov_pair$lbl,
+      n_dogs     = sprintf("%d (%d F, %d M)", length(vf) + length(vm), length(vf), length(vm)),
+      Estimate   = sprintf("F med=%.3f vs M med=%.3f", stats::median(vf), stats::median(vm)),
+      Statistic  = sprintf("U=%.1f", as.numeric(wt$statistic)),
+      p_value    = round(as.numeric(wt$p.value), 4),
+      Delta_AIC  = NA_real_,
+      Delta_C_CV = NA_real_
+    )
+  }
+
+  # Approach 2: Targeted 1-2 df clogit interaction tests on parsimonious (daily food + buildings) base
+  if (all(c("prox_daily_z", "prox_buildings_z") %in% names(df_s))) {
+    eval_loo_c <- function(rhs_str) {
+      f_obj <- stats::as.formula(paste0("used ~ ", rhs_str, " + strata(Nome_clean) + cluster(Nome_clean)"))
+      u_dogs <- sort(unique(df_s$Nome_clean))
+      cs <- rep(NA_real_, length(u_dogs))
+      for (k in seq_along(u_dogs)) {
+        tr <- df_s[df_s$Nome_clean != u_dogs[k], , drop = FALSE]
+        te <- df_s[df_s$Nome_clean == u_dogs[k], , drop = FALSE]
+        mk <- tryCatch(survival::clogit(f_obj, data = tr, method = "efron"), error = function(e) NULL)
+        if (is.null(mk)) next
+        b <- stats::coef(mk)
+        if (any(!is.finite(b))) next
+        mm <- tryCatch(stats::model.matrix(stats::as.formula(paste0("~ ", rhs_str)), data = te), error = function(e) NULL)
+        if (is.null(mm)) next
+        mm <- mm[, names(b), drop = FALSE]
+        lp <- as.numeric(mm %*% b)
+        w_u <- exp(pmin(pmax(lp[te$used == 1L], -20), 20))
+        w_a <- exp(pmin(pmax(lp[te$used == 0L], -20), 20))
+        if (length(w_u) > 0L && length(w_a) > 0L) {
+          cs[k] <- mean(vapply(w_u, function(wu) mean(wu > w_a) + 0.5 * mean(wu == w_a), numeric(1)))
+        }
+      }
+      mean(cs, na.rm = TRUE)
+    }
+
+    base_rhs <- "prox_daily_z + prox_buildings_z"
+    m_base <- tryCatch(
+      survival::clogit(stats::as.formula(paste0("used ~ ", base_rhs, " + strata(Nome_clean) + cluster(Nome_clean)")),
+                       data = df_s, method = "efron"),
+      error = function(e) NULL
+    )
+    if (!is.null(m_base)) {
+      aic_base <- stats::AIC(m_base)
+      c_base   <- eval_loo_c(base_rhs)
+      for (spec in list(
+        list(rhs = paste0(base_rhs, " + prox_daily_z:is_male"),
+             coef_nm = "prox_daily_z:is_male", lbl = "Daily food x Male (+1 df)"),
+        list(rhs = paste0(base_rhs, " + prox_buildings_z:is_male"),
+             coef_nm = "prox_buildings_z:is_male", lbl = "Buildings x Male (+1 df)"),
+        list(rhs = paste0(base_rhs, " + prox_daily_z:is_male + prox_buildings_z:is_male"),
+             coef_nm = NA_character_, lbl = "Daily food + Buildings x Male (+2 df)")
+      )) {
+        mi <- tryCatch(
+          survival::clogit(stats::as.formula(paste0("used ~ ", spec$rhs, " + strata(Nome_clean) + cluster(Nome_clean)")),
+                           data = df_s, method = "efron"),
+          error = function(e) NULL
+        )
+        if (is.null(mi)) next
+        daic <- round(stats::AIC(mi) - aic_base, 2)
+        dc   <- round(eval_loo_c(spec$rhs) - c_base, 3)
+        sm   <- summary(mi)$coefficients
+        if (!is.na(spec$coef_nm) && spec$coef_nm %in% rownames(sm)) {
+          est <- sm[spec$coef_nm, "coef"]
+          se  <- sm[spec$coef_nm, "robust se"]
+          pv  <- sm[spec$coef_nm, "Pr(>|z|)"]
+          est_str <- sprintf("RSS ratio=%.2f [%.2f, %.2f]", exp(est), exp(est - 1.96 * se), exp(est + 1.96 * se))
+          stat_str <- sprintf("z=%.2f", sm[spec$coef_nm, "z"])
+        } else {
+          lrt <- max(0, 2 * (mi$loglik[2] - m_base$loglik[2]))
+          pv  <- stats::pchisq(lrt, df = 2L, lower.tail = FALSE)
+          est_str <- sprintf("Joint +2 df vs base (C_CV=%.3f)", c_base + dc)
+          stat_str <- sprintf("LRT=%.2f", lrt)
+        }
+        fine_sex_rows[[length(fine_sex_rows) + 1L]] <<- tibble::tibble(
+          Window     = window_label,
+          Approach   = "2. Targeted clogit interaction",
+          Term       = spec$lbl,
+          n_dogs     = sprintf("%d (%d F, %d M)", n_f + n_m, n_f, n_m),
+          Estimate   = est_str,
+          Statistic  = stat_str,
+          p_value    = round(as.numeric(pv), 4),
+          Delta_AIC  = daic,
+          Delta_C_CV = dc
+        )
+      }
+    }
+  }
+}
+
+if (exists("rsf_corr_survey_df")) run_fine_sex_tests_s4(rsf_corr_survey_df, "Aligned (2024-2026)")
+if (exists("rsf_corr_full_df"))   run_fine_sex_tests_s4(rsf_corr_full_df,   "Full period (2023-2026)")
+
+fine_scale_sex_tbl <- if (length(fine_sex_rows) > 0L) dplyr::bind_rows(fine_sex_rows) else tibble::tibble()
+if (nrow(fine_scale_sex_tbl) > 0L) {
+  dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
+  utils::write.csv(fine_scale_sex_tbl, "out_csv/table_fine_scale_sex.csv", row.names = FALSE)
+}
+
+.stage_new_objs <- unique(c(.stage_new_objs, "rsf_mcp_fit_tbl", "rdh_n10_ols_tbl", "rsf_univ_kde_tbl", "fine_scale_sex_tbl"))
 save_stage_outputs("04_individual_rsf", .stage_new_objs)

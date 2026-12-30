@@ -1,0 +1,11 @@
+Window,Approach,Term,n_dogs,Estimate,Statistic,p_value,Delta_AIC,Delta_C_CV
+Aligned (2024-2026),1. Two-stage dog score (0 extra df),Daily food proximity (-z),"21 (11 F, 10 M)",F med=0.161 vs M med=0.605,U=67.0,0.4181,NA,NA
+Aligned (2024-2026),1. Two-stage dog score (0 extra df),Building proximity (-z),"21 (11 F, 10 M)",F med=0.556 vs M med=0.551,U=64.0,0.5495,NA,NA
+Aligned (2024-2026),2. Targeted clogit interaction,Daily food x Male (+1 df),"21 (11 F, 10 M)","RSS ratio=0.96 [0.42, 2.16]",z=-0.11,0.9153,1.79,-0.009
+Aligned (2024-2026),2. Targeted clogit interaction,Buildings x Male (+1 df),"21 (11 F, 10 M)","RSS ratio=1.00 [0.38, 2.59]",z=-0.01,0.9939,2,0.001
+Aligned (2024-2026),2. Targeted clogit interaction,Daily food + Buildings x Male (+2 df),"21 (11 F, 10 M)",Joint +2 df vs base (C_CV=0.603),LRT=0.22,0.8981,3.78,-0.006
+Full period (2023-2026),1. Two-stage dog score (0 extra df),Daily food proximity (-z),"39 (20 F, 19 M)",F med=0.262 vs M med=0.432,U=212.0,0.5458,NA,NA
+Full period (2023-2026),1. Two-stage dog score (0 extra df),Building proximity (-z),"39 (20 F, 19 M)",F med=0.637 vs M med=0.632,U=210.0,0.5838,NA,NA
+Full period (2023-2026),2. Targeted clogit interaction,Daily food x Male (+1 df),"39 (20 F, 19 M)","RSS ratio=1.01 [0.65, 1.58]",z=0.05,0.9633,1.98,-0.001
+Full period (2023-2026),2. Targeted clogit interaction,Buildings x Male (+1 df),"39 (20 F, 19 M)","RSS ratio=1.01 [0.39, 2.57]",z=0.01,0.9899,2,-0.001
+Full period (2023-2026),2. Targeted clogit interaction,Daily food + Buildings x Male (+2 df),"39 (20 F, 19 M)",Joint +2 df vs base (C_CV=0.685),LRT=0.02,0.9888,3.98,-0.002

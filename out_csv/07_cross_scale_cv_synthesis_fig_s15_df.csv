@@ -1,0 +1,25 @@
+Domain,Metric_Group,Label,Spec,rho_cv,rho_lo,rho_hi,kl_cv,r2_lik,r2_lik_cv
+A. Spatial Distribution,Unbinned units (Spearman rho_CV),"Local quadrats
+(NB, n = 52)",Food-only,0.5829397883531519,0.3625333413131074,0.7667480452769583,0.15443787737797873,0.3298782374011534,0.2657280058378282
+A. Spatial Distribution,Unbinned units (Spearman rho_CV),"Local quadrats
+(NB, n = 52)",Full primary,0.5295818530447387,0.2883878809026101,0.7061551483883952,0.03346254328571033,0.3595440139320498,0.06473473736006685
+A. Spatial Distribution,Unbinned units (Spearman rho_CV),"Local quadrats
+(Tweedie, n = 52)",Food-only,0.6400345171766493,0.4260335579975174,0.7999457574203352,-0.05987370117681162,0.3639804569616867,0
+A. Spatial Distribution,Unbinned units (Spearman rho_CV),"Local quadrats
+(Tweedie, n = 52)",Full primary,0.5619094620589564,0.327463655043374,0.733675456721587,-0.6409954815351167,0.4096927581079849,0
+A. Spatial Distribution,Unbinned units (Spearman rho_CV),"Matched buildings
+(<5 m, n = 67)",Food-only,0.05003924457512992,-0.22113566802801637,0.32114790213431876,-0.039502324565748426,0.19360588412356328,0
+A. Spatial Distribution,Unbinned units (Spearman rho_CV),"Matched buildings
+(<5 m, n = 67)",Full primary,0.027104528023254304,-0.2494294749760047,0.2910948283797096,-0.0751085446420106,0.19180573668919498,0
+A. Spatial Distribution,Binned suitability (10-bin Boyce),"Fine strip (aligned)
+(clogit, n = 21 dogs)",Food-only,-0.04242424242424242,-0.3575757575757575,0.5048263491018798,-0.016086901189777673,0.04180916212405483,0
+A. Spatial Distribution,Binned suitability (10-bin Boyce),"Fine strip (aligned)
+(clogit, n = 21 dogs)",Full primary,0.2848484848484848,-0.2006088294144213,0.6626170426112704,-0.008294515834693985,0.24262455469355848,0
+A. Spatial Distribution,Binned suitability (10-bin Boyce),"Fine strip (full)
+(clogit, n = 39 dogs)",Food-only,0.44242424242424233,-0.018335178270952778,0.7575757575757575,0.0627941547464966,0.13508631183459296,0.11802212603103135
+A. Spatial Distribution,Binned suitability (10-bin Boyce),"Fine strip (full)
+(clogit, n = 39 dogs)",Full primary,0.7696969696969695,0.5998936858201616,0.9636363636363636,0.2003210577448135,0.391197422182176,0.33011023868790046
+B. Individual Extent,Unbinned units (Spearman rho_CV),"95% MCP area
+(OLS, n = 24 dogs)",Full primary,-0.05913043478260868,-0.46648933888197697,0.2997078189396124,NA,0.23353041680496334,0
+B. Individual Extent,Unbinned units (Spearman rho_CV),"95% MCP area
+(OLS, n = 24 dogs)",Food-only,0.12869565217391302,-0.22182865735101268,0.4903274031905553,NA,0.17550105472716562,0

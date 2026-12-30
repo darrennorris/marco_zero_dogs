@@ -1,19 +1,20 @@
 # ==============================================================================
-# R/run_all.R — Master Reproducible Pipeline Driver (v36)
+# R/run_all.R — Master Reproducible Pipeline Driver (v44)
 # ==============================================================================
 # Usage:
-#   source("R/run_all.R")                  # Run all 6 stages from scratch
+#   source("R/run_all.R")                  # Run all 7 stages from scratch
 #   run_pipeline(stages = c(2, 6))         # Re-run only specific stages
 # ==============================================================================
 
-run_pipeline <- function(stages = 1:6) {
+run_pipeline <- function(stages = 1:7) {
   stage_scripts <- c(
     "1" = "R/01_data_and_spatial.R",
     "2" = "R/02_point_process.R",
     "3" = "R/03_quadrat_models.R",
     "4" = "R/04_individual_rsf.R",
     "5" = "R/05_building_models.R",
-    "6" = "R/06_individual_buildings.R"
+    "6" = "R/06_individual_buildings.R",
+    "7" = "R/07_cross_scale_cv_synthesis.R"
   )
   stage_labels <- c(
     "1" = "1. Data, Effort & Spatial Context",
@@ -21,7 +22,8 @@ run_pipeline <- function(stages = 1:6) {
     "3" = "3. Local Quadrat Models (80 x 80 m)",
     "4" = "4. Individual MCP & Fine-Scale Space Use",
     "5" = "5. Building-Level Tweedie & Bootstraps",
-    "6" = "6. Individual Building Use & Fidelity"
+    "6" = "6. Individual Building Use & Fidelity",
+    "7" = "7. Cross-Scale CV, Invariance & Fig. S15"
   )
 
   dir.create("out_rds", showWarnings = FALSE, recursive = TRUE)
@@ -165,12 +167,12 @@ run_pipeline <- function(stages = 1:6) {
   saveRDS(bench_full, bench_rds)
 
   # Export canonical manuscript metrics JSON for zero-drift QA (check_sync.py --metrics)
-  if (all(c("1", "2", "3", "4", "6") %in% as.character(stages)) || "6" %in% as.character(stages)) {
+  if (all(c("1", "2", "3", "4", "6") %in% as.character(stages)) || any(c("6", "7") %in% as.character(stages))) {
     tryCatch({
       .m_env <- new.env(parent = globalenv())
       source("R/00_helpers.R", local = .m_env)
       for (.st in c("01_data_and_spatial", "02_point_process", "03_quadrat_models",
-                    "04_individual_rsf", "05_building_models", "06_individual_buildings")) {
+                    "04_individual_rsf", "05_building_models", "06_individual_buildings", "07_cross_scale_cv_synthesis")) {
         .rds <- file.path("out_rds", paste0(.st, ".rds"))
         if (file.exists(.rds)) .m_env$load_stage_rds(.st, envir = .m_env)
       }
@@ -188,10 +190,10 @@ run_pipeline <- function(stages = 1:6) {
 
 # Run all stages automatically when sourced directly
 if (sys.nframe() == 0L || identical(getOption("run_all_auto", TRUE), TRUE)) {
-  run_pipeline(stages = 1:6)
+  run_pipeline(stages = 1:7)
 }
 
 # Render curated Supplemental Information S1 PDF (PeerJ submission):
-#   quarto render peerj_supplemental_analysis_v36.qmd --to pdf
+#   quarto render peerj_supplemental_analysis_v44.qmd --to pdf
 # Render full Supplemental Information S2 HTML (GitHub Pages):
 #   quarto render peerj_supplemental_analysis_git.qmd --to html
