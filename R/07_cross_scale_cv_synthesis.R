@@ -73,7 +73,7 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
 .stage_log <- capture.output({
   t_stage7_start <- proc.time()[["elapsed"]]
   cat("\n====================================================================\n")
-  cat("STAGE 7: CROSS-SCALE OUT-OF-SAMPLE CV & INVARIANCE AUDIT (v44)\n")
+  cat("STAGE 7: CROSS-SCALE OUT-OF-SAMPLE CV & INVARIANCE AUDIT (v49)\n")
   cat("====================================================================\n")
 
   set.seed(202607)
@@ -184,21 +184,64 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
     2 * sum(w * (term1 - term2 + term3), na.rm = TRUE)
   }
 
-  # Exact Tweedie log-density (uses tweedie::dtweedie if installed, else deviance-based)
+  # Exact Tweedie log-density matching glmmTMB prior weights: w_i * log f(y_i; mu_i, phi, p)
+  # Uses tweedie::dtweedie() with scalar phi/power when available, else exact Dunn & Smyth (2005)
+  # compound Poisson-Gamma series expansion (including the normalizing constant a(y, phi, p)).
+  tweedie_loglik_exact_series <- function(y, mu, phi, p) {
+    n <- length(y)
+    out <- numeric(n)
+    alpha <- (2 - p) / (1 - p)  # negative for 1 < p < 2
+    for (i in seq_len(n)) {
+      yi <- y[i]
+      mui <- mu[i]
+      if (!is.finite(yi) || !is.finite(mui) || mui <= 0 || !is.finite(phi) || phi <= 0) {
+        out[i] <- NA_real_
+        next
+      }
+      if (yi <= 0) {
+        out[i] <- -(mui^(2 - p)) / (phi * (2 - p))
+      } else {
+        log_z <- (-alpha) * log(yi) + alpha * log(p - 1) - (1 - alpha) * log(phi) - log(2 - p)
+        j_max <- max(1L, as.integer(round((yi^(2 - p)) / (phi * (2 - p)))))
+        log_wj <- function(j) j * log_z - lgamma(j + 1) - lgamma(-j * alpha)
+        lmax <- log_wj(j_max)
+        # Expand upward and downward from j_max until terms < exp(-37) of peak
+        j_hi <- j_max
+        while (j_hi < j_max + 2000L) {
+          val <- log_wj(j_hi + 1L)
+          if (val > lmax) lmax <- val
+          j_hi <- j_hi + 1L
+          if (val < lmax - 37) break
+        }
+        j_lo <- j_max
+        while (j_lo > 1L) {
+          val <- log_wj(j_lo - 1L)
+          if (val > lmax) lmax <- val
+          j_lo <- j_lo - 1L
+          if (val < lmax - 37) break
+        }
+        js <- seq.int(j_lo, j_hi)
+        lvals <- log_wj(js)
+        lmax <- max(lvals)
+        log_W <- lmax + log(sum(exp(lvals - lmax)))
+        base_ll <- (yi * (mui^(1 - p)) / (1 - p) - (mui^(2 - p)) / (2 - p)) / phi
+        out[i] <- base_ll + log_W - log(yi)
+      }
+    }
+    out
+  }
+
   tweedie_loglik_vec <- function(y, mu, phi, p, w = NULL) {
     mu <- pmax(mu, 1e-12)
     if (is.null(w)) w <- rep(1, length(y))
     if (requireNamespace("tweedie", quietly = TRUE)) {
       ll <- tryCatch({
-        d_val <- tweedie::dtweedie(y = y, mu = mu, phi = phi / w, power = p)
-        log(pmax(d_val, 1e-300))
+        d_val <- tweedie::dtweedie(y = y, mu = mu, phi = phi, power = p)
+        w * log(pmax(d_val, 1e-300))
       }, error = function(e) NULL)
       if (!is.null(ll) && all(is.finite(ll))) return(ll)
     }
-    term1 <- ifelse(y > 0, (y^(2 - p)) / ((1 - p) * (2 - p)), 0)
-    term2 <- (y * (mu^(1 - p))) / (1 - p)
-    term3 <- (mu^(2 - p)) / (2 - p)
-    -(w * (term1 - term2 + term3)) / phi
+    w * tweedie_loglik_exact_series(y = y, mu = mu, phi = phi, p = p)
   }
 
   get_tweedie_power <- function(m) {
@@ -245,9 +288,12 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
   t_sec1 <- proc.time()[["elapsed"]]
   cat("\n--- 1. Campus Medoid Point Processes (lppm & 2D ppm, exact Berman-Turner LOO CV) ---\n")
 
+  # Load spatial covariate rasters from Stage 1 (they are not re-saved inside 02_point_process.rds)
+  load_stage_subset("01_data_and_spatial", c(
+    "dist_daily_im", "dist_bldg_im", "dist_fw_im"
+  ))
   load_stage_subset("02_point_process", c(
-    "medoids_survey_lpp", "route_linnet", "dist_daily_im", "dist_bldg_im",
-    "dist_route_im", "dog_survey_cent_ppp",
+    "medoids_survey_lpp", "route_linnet", "dog_survey_cent_ppp",
     "lppm_null", "lppm_daily", "lppm_multi",
     "ppm_survey_null", "ppm_survey_daily", "ppm_survey_multi"
   ))
@@ -460,11 +506,11 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
         error = function(e) NULL
       )
     }
-    if ((!exists("ppm_survey_multi") || is.null(get0("ppm_survey_multi"))) && exists("dist_bldg_im") && exists("dist_route_im")) {
+    if ((!exists("ppm_survey_multi") || is.null(get0("ppm_survey_multi"))) && exists("dist_bldg_im") && exists("dist_fw_im")) {
       ppm_survey_multi <- tryCatch(
         spatstat.model::ppm(
-          dog_survey_cent_ppp ~ dist_daily_im + dist_bldg_im + dist_route_im,
-          covariates = list(dist_daily_im = dist_daily_im, dist_bldg_im = dist_bldg_im, dist_route_im = dist_route_im)
+          dog_survey_cent_ppp ~ dist_daily_im + dist_bldg_im + dist_fw_im,
+          covariates = list(dist_daily_im = dist_daily_im, dist_bldg_im = dist_bldg_im, dist_fw_im = dist_fw_im)
         ),
         error = function(e) NULL
       )
@@ -481,8 +527,8 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
       Domain = "A. Spatial Distribution / Intensity", Scale = "Individual / Campus 2D",
       Model = "2D medoid ppm (daily food only)", Spec = "Food-only",
       n_units = sprintf("%d medoids", n_2d), CV_Scheme = "In-sample (2D benchmark)",
-      Rho_CV_CI = "—", KL_CV_nats = round(kl_2d_d, 3), R2_lik_CV = NA_real_, R2_lik = round(r2_2d_d, 3),
-      GLM_D2 = "—", Notes = "In-sample KL/n and unit-invariant R2_lik (route-confounded 2D)"
+      Rho_CV_CI = "—", KL_CV_nats = NA_real_, R2_lik_CV = NA_real_, R2_lik = round(r2_2d_d, 3),
+      GLM_D2 = "—", Notes = sprintf("In-sample benchmark only (KL/n=%.3f nats; route-confounded 2D)", kl_2d_d)
     )
     if (exists("ppm_survey_multi") && !is.null(ppm_survey_multi)) {
       ll1_2d_m <- as.numeric(stats::logLik(ppm_survey_multi))
@@ -492,8 +538,8 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
         Domain = "A. Spatial Distribution / Intensity", Scale = "Individual / Campus 2D",
         Model = "2D medoid ppm (daily food + buildings + footways)", Spec = "Full primary",
         n_units = sprintf("%d medoids", n_2d), CV_Scheme = "In-sample (2D benchmark)",
-        Rho_CV_CI = "—", KL_CV_nats = round(kl_2d_m, 3), R2_lik_CV = NA_real_, R2_lik = round(r2_2d_m, 3),
-        GLM_D2 = "—", Notes = "In-sample KL/n and unit-invariant R2_lik (route-confounded 2D)"
+        Rho_CV_CI = "—", KL_CV_nats = NA_real_, R2_lik_CV = NA_real_, R2_lik = round(r2_2d_m, 3),
+        GLM_D2 = "—", Notes = sprintf("In-sample benchmark only (KL/n=%.3f nats; route-confounded 2D)", kl_2d_m)
       )
     }
   }
@@ -501,7 +547,7 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
   # Release all spatstat objects before entering Section 2
   rm(list = intersect(ls(), c(
     "medoids_survey_lpp", "route_linnet", "dist_daily_im", "dist_bldg_im",
-    "dist_route_im", "dog_survey_cent_ppp",
+    "dist_fw_im", "dog_survey_cent_ppp",
     "lppm_null", "lppm_daily", "lppm_multi",
     "ppm_survey_null", "ppm_survey_daily", "ppm_survey_multi"
   )))
@@ -539,18 +585,23 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
 
     # Cache intercept-only null glmmTMB fits once per family/response across folds
     fit_quadrat_null_cache <- function(formula_null, fam_obj, fam_type, y_col) {
-      m_null  <- glmmTMB::glmmTMB(formula_null, family = fam_obj, data = qdf)
-      ll0     <- as.numeric(stats::logLik(m_null))
-      mu_null <- as.numeric(stats::fitted(m_null))
+      m_null   <- glmmTMB::glmmTMB(formula_null, family = fam_obj, data = qdf)
+      ll0      <- as.numeric(stats::logLik(m_null))
+      mu_null  <- as.numeric(stats::fitted(m_null))
+      phi_null <- as.numeric(stats::sigma(m_null))
+      pw_null  <- if (fam_type == "tweedie") get_tweedie_power(m_null) else NA_real_
       rm(m_null)
-      ll0_folds <- vector("list", length(q_fold_ids))
+      ll0_folds  <- vector("list", length(q_fold_ids))
+      mu0_folds  <- vector("list", length(q_fold_ids))
       names(ll0_folds) <- as.character(q_fold_ids)
+      names(mu0_folds) <- as.character(q_fold_ids)
       for (fl in q_fold_ids) {
         tr <- qdf[q_folds != fl, , drop = FALSE]
         te <- qdf[q_folds == fl, , drop = FALSE]
         m0_k <- tryCatch(glmmTMB::glmmTMB(formula_null, family = fam_obj, data = tr), error = function(e) NULL)
         if (is.null(m0_k)) next
         mu_0 <- tryCatch(as.numeric(stats::predict(m0_k, newdata = te, type = "response")), error = function(e) rep(NA_real_, nrow(te)))
+        mu0_folds[[as.character(fl)]] <- mu_0
         if (fam_type == "nb2") {
           th_0 <- as.numeric(stats::sigma(m0_k))
           ll0_folds[[as.character(fl)]] <- stats::dnbinom(te[[y_col]], mu = pmax(mu_0, 1e-12), size = th_0, log = TRUE)
@@ -562,7 +613,8 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
         rm(m0_k)
       }
       invisible(gc(FALSE))
-      list(ll0 = ll0, mu_null = mu_null, ll0_folds = ll0_folds)
+      list(ll0 = ll0, mu_null = mu_null, phi_null = phi_null, pw_null = pw_null,
+           ll0_folds = ll0_folds, mu0_folds = mu0_folds)
     }
 
     run_quadrat_cv <- function(formula_full, null_cache, fam_obj, fam_type, y_col, model_label, spec_type, plot_label = NULL) {
@@ -576,14 +628,20 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
       mu_full <- as.numeric(stats::fitted(m_full))
       mu_null <- null_cache$mu_null
       k_par   <- length(glmmTMB::fixef(m_full)$cond)
+      ll_check_diff <- NA_real_
       if (fam_type == "nb2") {
         th <- as.numeric(stats::sigma(m_full))
         d_full <- nb2_deviance(y_all, mu_full, th)
         d_null <- nb2_deviance(y_all, mu_null, th)
       } else {
         pw <- get_tweedie_power(m_full)
+        phi_full <- as.numeric(stats::sigma(m_full))
         d_full <- tweedie_deviance(y_all, mu_full, pw)
         d_null <- tweedie_deviance(y_all, mu_null, pw)
+        # Verify exact in-sample Tweedie log-likelihood parity against glmmTMB::logLik()
+        ll1_chk <- sum(tweedie_loglik_vec(y_all, mu_full, phi_full, pw))
+        ll0_chk <- sum(tweedie_loglik_vec(y_all, mu_null, null_cache$phi_null, null_cache$pw_null))
+        ll_check_diff <- abs((ll1_chk - ll0_chk) - (ll1 - ll0))
       }
       rm(m_full)
       d2     <- if (is.finite(d_null) && d_null > 0) max(0, 1 - d_full / d_null) else NA_real_
@@ -592,6 +650,8 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
       # 10-fold spatial-block CV on effort-standardized rates (y / walkway_area_ha)
       obs_rate_cv  <- rep(NA_real_, n_q)
       pred_rate_cv <- rep(NA_real_, n_q)
+      mu_full_cv   <- rep(NA_real_, n_q)
+      mu_null_cv   <- rep(NA_real_, n_q)
       kl_cv_vec    <- rep(NA_real_, n_q)
 
       for (fl in q_fold_ids) {
@@ -599,6 +659,7 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
         te <- qdf[q_folds == fl, , drop = FALSE]
         idx_te <- which(q_folds == fl)
         ll_0_te <- null_cache$ll0_folds[[as.character(fl)]]
+        mu_0_te <- null_cache$mu0_folds[[as.character(fl)]]
         if (is.null(ll_0_te)) next
 
         mf_k <- tryCatch(glmmTMB::glmmTMB(formula_full, family = fam_obj, data = tr), error = function(e) NULL)
@@ -607,6 +668,8 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
         mu_f <- tryCatch(as.numeric(stats::predict(mf_k, newdata = te, type = "response")), error = function(e) rep(NA_real_, nrow(te)))
         obs_rate_cv[idx_te]  <- te[[y_col]] / te$walkway_area_ha
         pred_rate_cv[idx_te] <- mu_f / te$walkway_area_ha
+        mu_full_cv[idx_te]   <- mu_f
+        mu_null_cv[idx_te]   <- mu_0_te
 
         if (fam_type == "nb2") {
           th_f <- as.numeric(stats::sigma(mf_k))
@@ -622,13 +685,27 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
       }
       invisible(gc(FALSE))
 
+      d2_cv <- NA_real_
+      ok_cv <- is.finite(mu_full_cv) & is.finite(mu_null_cv)
+      if (any(ok_cv)) {
+        if (fam_type == "nb2") {
+          d_cv_f <- nb2_deviance(y_all[ok_cv], mu_full_cv[ok_cv], th)
+          d_cv_0 <- nb2_deviance(y_all[ok_cv], mu_null_cv[ok_cv], th)
+        } else {
+          d_cv_f <- tweedie_deviance(y_all[ok_cv], mu_full_cv[ok_cv], pw)
+          d_cv_0 <- tweedie_deviance(y_all[ok_cv], mu_null_cv[ok_cv], pw)
+        }
+        if (is.finite(d_cv_0) && d_cv_0 > 0) d2_cv <- 1 - d_cv_f / d_cv_0
+      }
+
       cor_res   <- boot_spearman_ci(obs_rate_cv, pred_rate_cv, B = 1000L, seed = 202L)
       kl_cv     <- mean(kl_cv_vec, na.rm = TRUE)
       r2_lik_cv <- calc_r2_lik_cv(kl_cv)
 
-      cat(sprintf("  %s: rho_CV=%s | r_CV=%.3f | KL_CV=%.3f nats | R2_lik_CV=%.3f | R2_lik=%.3f | D2=%.3f (adj=%.3f)\n",
+      chk_str <- if (is.finite(ll_check_diff)) sprintf(" [ll_chk=%.1e]", ll_check_diff) else ""
+      cat(sprintf("  %s: rho_CV=%s | r_CV=%.3f | KL_CV=%.3f nats | R2_lik_CV=%.3f | R2_lik=%.3f | D2=%.3f (adj=%.3f; D2_CV=%.3f)%s\n",
                   model_label, fmt_rho_ci(cor_res$rho, cor_res$lo, cor_res$hi),
-                  ifelse(is.finite(cor_res$r), cor_res$r, NA_real_), kl_cv, r2_lik_cv, r2_lik, d2, d2_adj))
+                  ifelse(is.finite(cor_res$r), cor_res$r, NA_real_), kl_cv, r2_lik_cv, r2_lik, d2, d2_adj, d2_cv, chk_str))
 
       out_row <- tibble::tibble(
         Domain     = "A. Spatial Distribution / Intensity",
@@ -642,7 +719,7 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
         R2_lik_CV  = round(r2_lik_cv, 3),
         R2_lik     = round(r2_lik, 3),
         GLM_D2     = sprintf("%.3f (adj %.3f)", d2, d2_adj),
-        Notes      = "Effort-standardized rates (y/E vs mu_hat/E); offset excluded from correlation"
+        Notes      = sprintf("Effort-standardized rates (y/E vs mu_hat/E); D2_CV=%.3f", d2_cv)
       )
       out_plot <- if (!is.null(plot_label)) {
         tibble::tibble(
@@ -738,23 +815,29 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
     # Cache intercept-only Tweedie null fits once per building dataset across folds
     fit_bldg_null_cache <- function(bdf, b_folds, f_null = All_rate ~ 1) {
       b_fold_ids <- sort(unique(b_folds))
-      m_null  <- glmmTMB::glmmTMB(f_null, family = glmmTMB::tweedie(link = "log"), weights = w_norm, data = bdf)
-      ll0     <- as.numeric(stats::logLik(m_null))
-      mu_null <- as.numeric(stats::fitted(m_null))
+      m_null   <- glmmTMB::glmmTMB(f_null, family = glmmTMB::tweedie(link = "log"), weights = w_norm, data = bdf)
+      ll0      <- as.numeric(stats::logLik(m_null))
+      mu_null  <- as.numeric(stats::fitted(m_null))
+      phi_null <- as.numeric(stats::sigma(m_null))
+      pw_null  <- get_tweedie_power(m_null)
       rm(m_null)
       ll0_folds <- vector("list", length(b_fold_ids))
+      mu0_folds <- vector("list", length(b_fold_ids))
       names(ll0_folds) <- as.character(b_fold_ids)
+      names(mu0_folds) <- as.character(b_fold_ids)
       for (fl in b_fold_ids) {
         tr <- bdf[b_folds != fl, , drop = FALSE]
         te <- bdf[b_folds == fl, , drop = FALSE]
         m0_k <- tryCatch(glmmTMB::glmmTMB(f_null, family = glmmTMB::tweedie(link = "log"), weights = w_norm, data = tr), error = function(e) NULL)
         if (is.null(m0_k)) next
         mu_0 <- tryCatch(as.numeric(stats::predict(m0_k, newdata = te, type = "response")), error = function(e) rep(NA_real_, nrow(te)))
+        mu0_folds[[as.character(fl)]] <- mu_0
         ll0_folds[[as.character(fl)]] <- tweedie_loglik_vec(te$All_rate, mu_0, as.numeric(stats::sigma(m0_k)), get_tweedie_power(m0_k), w = te$w_norm)
         rm(m0_k)
       }
       invisible(gc(FALSE))
-      list(ll0 = ll0, mu_null = mu_null, ll0_folds = ll0_folds)
+      list(ll0 = ll0, mu_null = mu_null, phi_null = phi_null, pw_null = pw_null,
+           ll0_folds = ll0_folds, mu0_folds = mu0_folds)
     }
 
     run_bldg_cv <- function(bdf, b_folds, null_cache, formula_full, model_label, spec_type, plot_label = NULL) {
@@ -767,43 +850,95 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
       ll0    <- null_cache$ll0
       r2_lik <- calc_r2_lik(ll1, ll0, n_b)
 
-      pw     <- get_tweedie_power(m_full)
-      d_full <- tweedie_deviance(bdf$All_rate, as.numeric(stats::fitted(m_full)), pw, w = bdf$w_norm)
-      d_null <- tweedie_deviance(bdf$All_rate, null_cache$mu_null, pw, w = bdf$w_norm)
-      k_par  <- length(glmmTMB::fixef(m_full)$cond)
+      pw       <- get_tweedie_power(m_full)
+      phi_full <- as.numeric(stats::sigma(m_full))
+      mu_full  <- as.numeric(stats::fitted(m_full))
+      d_full   <- tweedie_deviance(bdf$All_rate, mu_full, pw, w = bdf$w_norm)
+      d_null   <- tweedie_deviance(bdf$All_rate, null_cache$mu_null, pw, w = bdf$w_norm)
+      k_par    <- length(glmmTMB::fixef(m_full)$cond)
+      # Verify exact in-sample weighted Tweedie log-likelihood parity against glmmTMB::logLik()
+      ll1_chk  <- sum(tweedie_loglik_vec(bdf$All_rate, mu_full, phi_full, pw, w = bdf$w_norm))
+      ll0_chk  <- sum(tweedie_loglik_vec(bdf$All_rate, null_cache$mu_null, null_cache$phi_null, null_cache$pw_null, w = bdf$w_norm))
+      ll_check_diff <- abs((ll1_chk - ll0_chk) - (ll1 - ll0))
       rm(m_full)
       d2     <- if (is.finite(d_null) && d_null > 0) max(0, 1 - d_full / d_null) else NA_real_
       d2_adj <- if (is.finite(d2) && n_b > k_par) 1 - ((n_b - 1) / (n_b - k_par)) * (1 - d2) else NA_real_
 
-      obs_cv  <- rep(NA_real_, n_b)
-      pred_cv <- rep(NA_real_, n_b)
-      kl_vec  <- rep(NA_real_, n_b)
+      obs_cv        <- rep(NA_real_, n_b)
+      pred_cv       <- rep(NA_real_, n_b)
+      score_tie_cv  <- rep(NA_real_, n_b)
+      mu_null_cv    <- rep(NA_real_, n_b)
+      kl_vec        <- rep(NA_real_, n_b)
+      fold_rhos     <- numeric(0)
+      fold_aucs     <- numeric(0)
+      is_binary_mod <- (k_par == 2L && "has_food" %in% all.vars(formula_full))
 
       for (fl in b_fold_ids) {
         tr <- bdf[b_folds != fl, , drop = FALSE]
         te <- bdf[b_folds == fl, , drop = FALSE]
         idx_te  <- which(b_folds == fl)
         ll_0_te <- null_cache$ll0_folds[[as.character(fl)]]
+        mu_0_te <- null_cache$mu0_folds[[as.character(fl)]]
         if (is.null(ll_0_te)) next
 
         mf_k <- tryCatch(glmmTMB::glmmTMB(formula_full, family = glmmTMB::tweedie(link = "log"), weights = w_norm, data = tr), error = function(e) NULL)
         if (is.null(mf_k)) next
         mu_f <- tryCatch(as.numeric(stats::predict(mf_k, newdata = te, type = "response")), error = function(e) rep(NA_real_, nrow(te)))
-        obs_cv[idx_te]  <- te$All_rate
-        pred_cv[idx_te] <- mu_f
+        fe_k <- glmmTMB::fixef(mf_k)$cond
+
+        # Tie-preserving out-of-sample discrimination score (avoids leave-block-out
+        # intercept-shift anti-ranking of within-class ties across pooled folds):
+        #   - Binary food model: sign(beta_food_k) * I(has_food)
+        #   - Multi-class discrete model: reference-anchored linear predictor (log(mu_f) - beta_0_k)
+        if (is_binary_mod && length(fe_k) >= 2L) {
+          score_k <- sign(unname(fe_k[2L])) * as.numeric(te$has_food)
+        } else {
+          score_k <- round(log(pmax(mu_f, 1e-12)) - unname(fe_k[1L]), 6)
+        }
+
+        obs_cv[idx_te]       <- te$All_rate
+        pred_cv[idx_te]      <- mu_f
+        score_tie_cv[idx_te] <- score_k
+        mu_null_cv[idx_te]   <- mu_0_te
+
+        # Within-fold rank correlation & Mann-Whitney AUC for folds with >=2 predicted classes
+        if (length(unique(score_k[is.finite(score_k)])) >= 2L && stats::sd(te$All_rate, na.rm = TRUE) > 0) {
+          fold_rhos <- c(fold_rhos, suppressWarnings(stats::cor(te$All_rate, score_k, method = "spearman")))
+          if ("has_food" %in% names(te) && length(unique(te$has_food)) == 2L) {
+            y1 <- te$All_rate[as.logical(te$has_food)]
+            y0 <- te$All_rate[!as.logical(te$has_food)]
+            if (length(y1) > 0L && length(y0) > 0L) {
+              auc_k <- mean(vapply(y1, function(v) mean(v > y0) + 0.5 * mean(v == y0), numeric(1)))
+              fold_aucs <- c(fold_aucs, auc_k)
+            }
+          }
+        }
+
         ll_f_te <- tweedie_loglik_vec(te$All_rate, mu_f, as.numeric(stats::sigma(mf_k)), get_tweedie_power(mf_k), w = te$w_norm)
         kl_vec[idx_te] <- ll_f_te - ll_0_te
         rm(mf_k)
       }
       invisible(gc(FALSE))
 
-      cor_res   <- boot_spearman_ci(obs_cv, pred_cv, B = 1000L, seed = 303L)
+      d2_cv <- NA_real_
+      ok_cv <- is.finite(pred_cv) & is.finite(mu_null_cv)
+      if (any(ok_cv)) {
+        d_cv_f <- tweedie_deviance(bdf$All_rate[ok_cv], pred_cv[ok_cv], pw, w = bdf$w_norm[ok_cv])
+        d_cv_0 <- tweedie_deviance(bdf$All_rate[ok_cv], mu_null_cv[ok_cv], pw, w = bdf$w_norm[ok_cv])
+        if (is.finite(d_cv_0) && d_cv_0 > 0) d2_cv <- 1 - d_cv_f / d_cv_0
+      }
+
+      cor_res   <- boot_spearman_ci(obs_cv, score_tie_cv, B = 1000L, seed = 303L)
       kl_cv     <- mean(kl_vec, na.rm = TRUE)
       r2_lik_cv <- calc_r2_lik_cv(kl_cv)
+      wfold_rho <- if (length(fold_rhos) > 0L) mean(fold_rhos, na.rm = TRUE) else NA_real_
+      wfold_auc <- if (length(fold_aucs) > 0L) mean(fold_aucs, na.rm = TRUE) else NA_real_
 
-      cat(sprintf("  %s: rho_CV=%s | r_CV=%.3f | KL_CV=%.3f nats | R2_lik_CV=%.3f | R2_lik=%.3f | D2=%.3f (adj=%.3f)\n",
+      cat(sprintf("  %s: tie-preserved rho_CV=%s (within-fold rho=%.3f, AUC=%.3f) | KL_CV=%.3f nats | R2_lik_CV=%.3f | R2_lik=%.3f | D2=%.3f (adj=%.3f; D2_CV=%.3f) [ll_chk=%.1e]\n",
                   model_label, fmt_rho_ci(cor_res$rho, cor_res$lo, cor_res$hi),
-                  ifelse(is.finite(cor_res$r), cor_res$r, NA_real_), kl_cv, r2_lik_cv, r2_lik, d2, d2_adj))
+                  ifelse(is.finite(wfold_rho), wfold_rho, NA_real_),
+                  ifelse(is.finite(wfold_auc), wfold_auc, NA_real_),
+                  kl_cv, r2_lik_cv, r2_lik, d2, d2_adj, d2_cv, ll_check_diff))
 
       out_row <- tibble::tibble(
         Domain     = "A. Spatial Distribution / Intensity",
@@ -817,7 +952,10 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
         R2_lik_CV  = round(r2_lik_cv, 3),
         R2_lik     = round(r2_lik, 3),
         GLM_D2     = sprintf("%.3f (adj %.3f)", d2, d2_adj),
-        Notes      = "Strip-exposure-weighted Tweedie rate model (unit-level rank/point-biserial)"
+        Notes      = sprintf("Tie-preserving %s CV (within-fold rho=%.3f, AUC=%.3f; D2_CV=%.3f)",
+                             ifelse(is_binary_mod, "signed-class", "ref-anchored"),
+                             ifelse(is.finite(wfold_rho), wfold_rho, NA_real_),
+                             ifelse(is.finite(wfold_auc), wfold_auc, NA_real_), d2_cv)
       )
       out_plot <- if (!is.null(plot_label)) {
         tibble::tibble(
@@ -870,6 +1008,29 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
 
   load_stage_subset("04_individual_rsf", c("rsf_corr_survey_df", "rsf_corr_full_df", "hr_n10"))
 
+  # Unified within-dog stratified concordance helper applied identically to
+  # in-sample and LOO-dog linear predictors (both observation-weighted & dog-weighted).
+  calc_stratified_concordance <- function(df_c, lp_vec) {
+    dogs_u <- sort(unique(df_c$Nome_clean))
+    c_dog  <- rep(NA_real_, length(dogs_u))
+    n_u    <- rep(0L, length(dogs_u))
+    for (i in seq_along(dogs_u)) {
+      idx <- which(df_c$Nome_clean == dogs_u[i])
+      u_lp <- lp_vec[idx[df_c$used[idx] == 1L]]
+      a_lp <- lp_vec[idx[df_c$used[idx] == 0L]]
+      u_lp <- u_lp[is.finite(u_lp)]
+      a_lp <- a_lp[is.finite(a_lp)]
+      if (length(u_lp) == 0L || length(a_lp) == 0L) next
+      n_u[i]   <- length(u_lp)
+      c_dog[i] <- mean(vapply(u_lp, function(u) mean(u > a_lp) + 0.5 * mean(u == a_lp), numeric(1)))
+    }
+    ok <- is.finite(c_dog) & n_u > 0L
+    list(
+      c_obs = if (any(ok)) stats::weighted.mean(c_dog[ok], w = n_u[ok]) else NA_real_,
+      c_dog = if (any(ok)) mean(c_dog[ok]) else NA_real_
+    )
+  }
+
   run_clogit_loo <- function(df_rsf, rhs_terms, model_label, spec_type, plot_label = NULL, keep_lp = FALSE) {
     df_c <- as.data.frame(df_rsf)
     dogs <- sort(unique(df_c$Nome_clean))
@@ -881,7 +1042,11 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
     ll0_in <- m_full$loglik[1]
     ll1_in <- m_full$loglik[2]
     r2_lik <- calc_r2_lik(ll1_in, ll0_in, n_used)
-    c_in   <- as.numeric(summary(m_full)$concordance[1])
+    beta_in <- stats::coef(m_full)
+    lp_in   <- as.numeric(as.matrix(df_c[, names(beta_in), drop = FALSE]) %*% beta_in)
+    c_in_res <- calc_stratified_concordance(df_c, lp_in)
+    c_in     <- c_in_res$c_obs
+    c_in_dog <- c_in_res$c_dog
     rm(m_full)
 
     used_rel_all  <- numeric(0)
@@ -889,14 +1054,15 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
     used_dog_all  <- character(0)
     kl_obs_all    <- numeric(0)
     kl_dog_means  <- rep(NA_real_, n_dogs)
-    c_dog_vals    <- rep(NA_real_, n_dogs)
+    lp_cv_all     <- rep(NA_real_, nrow(df_c))
 
     dog_lp_list <- if (keep_lp) list() else NULL
 
     for (di in seq_along(dogs)) {
       d_id <- dogs[di]
-      tr <- df_c[df_c$Nome_clean != d_id, , drop = FALSE]
-      te <- df_c[df_c$Nome_clean == d_id, , drop = FALSE]
+      te_idx <- which(df_c$Nome_clean == d_id)
+      tr <- df_c[-te_idx, , drop = FALSE]
+      te <- df_c[te_idx, , drop = FALSE]
       m_d <- tryCatch(survival::clogit(f_cl, data = tr, method = "efron"), error = function(e) NULL)
       if (is.null(m_d)) next
       beta_d <- stats::coef(m_d)
@@ -905,8 +1071,9 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
 
       X_te <- as.matrix(te[, names(beta_d), drop = FALSE])
       lp   <- as.numeric(X_te %*% beta_d)
-      lp   <- lp - mean(lp[te$used == 0L], na.rm = TRUE)  # numerical stability (cancels in ratio)
-      w_te <- exp(pmin(pmax(lp, -20), 20))
+      lp_cv_all[te_idx] <- lp
+      lp_c <- lp - mean(lp[te$used == 0L], na.rm = TRUE)  # numerical stability (cancels in ratio)
+      w_te <- exp(pmin(pmax(lp_c, -20), 20))
 
       w_u <- w_te[te$used == 1L]
       w_a <- w_te[te$used == 0L]
@@ -920,9 +1087,6 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
       kl_obs_all       <- c(kl_obs_all, kl_d)
       kl_dog_means[di] <- mean(kl_d)
 
-      # Concordance on held-out dog: P(w_u > w_a) + 0.5 * P(w_u == w_a)
-      c_dog_vals[di] <- mean(vapply(w_u, function(wu) mean(wu > w_a) + 0.5 * mean(wu == w_a), numeric(1)))
-
       used_rel_all  <- c(used_rel_all, rel_u)
       avail_rel_all <- c(avail_rel_all, rel_a)
       used_dog_all  <- c(used_dog_all, rep(d_id, length(rel_u)))
@@ -932,11 +1096,13 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
     boyce_res <- calc_boyce_cv(used_rel_all, avail_rel_all, used_groups = used_dog_all, n_bins = 10L, B = 1000L, seed = 404L)
     kl_cv_obs <- mean(kl_obs_all, na.rm = TRUE)
     kl_cv_dog <- mean(kl_dog_means, na.rm = TRUE)
-    c_cv      <- mean(c_dog_vals, na.rm = TRUE)
+    c_cv_res  <- calc_stratified_concordance(df_c, lp_cv_all)
+    c_cv      <- c_cv_res$c_obs
+    c_cv_dog  <- c_cv_res$c_dog
 
-    cat(sprintf("  %s: Boyce rho_CV=%s | C_CV=%.3f (in=%.3f) | KL_CV=%.3f (dog-wt=%.3f) | R2_lik=%.3f\n",
+    cat(sprintf("  %s: Boyce rho_CV=%s | obs-wt C_CV=%.3f (in=%.3f) | dog-wt C_CV=%.3f (in=%.3f) | KL_CV=%.3f (dog-wt=%.3f) | R2_lik=%.3f\n",
                 model_label, fmt_rho_ci(boyce_res$rho, boyce_res$lo, boyce_res$hi),
-                c_cv, c_in, kl_cv_obs, kl_cv_dog, r2_lik))
+                c_cv, c_in, c_cv_dog, c_in_dog, kl_cv_obs, kl_cv_dog, r2_lik))
 
     out_row <- tibble::tibble(
       Domain     = "A. Spatial Distribution / Intensity",
@@ -950,7 +1116,8 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
       R2_lik_CV  = round(calc_r2_lik_cv(kl_cv_obs), 3),
       R2_lik     = round(r2_lik, 3),
       GLM_D2     = "—",
-      Notes      = sprintf("In-sample C=%.3f; dog-wt KL=%.3f", c_in, kl_cv_dog)
+      Notes      = sprintf("Obs-wt C_in=%.3f; dog-wt C_CV=%.3f (in=%.3f), KL=%.3f (R2_CV=%.1f%%)",
+                           c_in, c_cv_dog, c_in_dog, kl_cv_dog, 100 * calc_r2_lik_cv(kl_cv_dog))
     )
     out_plot <- if (!is.null(plot_label)) {
       tibble::tibble(
@@ -1107,13 +1274,17 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
     domain_b_rows[["mcp_rdh"]]   <- res_mcp_rdh$row
     plot_rows[["mcp_rdh"]]       <- res_mcp_rdh$plot
 
-    # Parsimonious food-building proportion model (join with Stage 6 per-dog tables)
+    # Parsimonious food-building proportion model (join with Stage 6 per-dog tables,
+    # applying the identical n_bldg_obs >= 2L filter used in Stage 6 Table S68 / Table 2D)
     if (exists("per_dog_bldg_full") && is.data.frame(per_dog_bldg_full) && "o_any" %in% names(per_dog_bldg_full)) {
+      pbf_cols <- intersect(c("Nome_clean", "o_any", "n_bldg_obs"), names(per_dog_bldg_full))
       j_full <- dplyr::inner_join(
         hr_n10 |> dplyr::select(Nome_clean, log_mcp95, log_nobs),
-        per_dog_bldg_full |> dplyr::select(Nome_clean, o_any),
+        per_dog_bldg_full |> dplyr::select(dplyr::all_of(pbf_cols)),
         by = "Nome_clean"
-      )
+      ) |>
+        dplyr::filter(!is.na(o_any))
+      if ("n_bldg_obs" %in% names(j_full)) j_full <- dplyr::filter(j_full, n_bldg_obs >= 2L)
       if (nrow(j_full) >= 8) {
         res_mcp_pfb_full <- run_ols_loo(j_full, log_mcp95 ~ o_any + log_nobs, "log_mcp95",
                                         "95% MCP OLS (food-building proportion, full period)", "Food-only", "95% MCP area\n(OLS, n = 24 dogs)")
@@ -1122,11 +1293,14 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
       }
     }
     if (exists("per_dog_bldg_survey") && is.data.frame(per_dog_bldg_survey) && "o_any" %in% names(per_dog_bldg_survey)) {
+      pbs_cols <- intersect(c("Nome_clean", "o_any", "n_bldg_obs"), names(per_dog_bldg_survey))
       j_surv <- dplyr::inner_join(
         hr_n10 |> dplyr::select(Nome_clean, log_mcp95, log_nobs),
-        per_dog_bldg_survey |> dplyr::select(Nome_clean, o_any),
+        per_dog_bldg_survey |> dplyr::select(dplyr::all_of(pbs_cols)),
         by = "Nome_clean"
-      )
+      ) |>
+        dplyr::filter(!is.na(o_any))
+      if ("n_bldg_obs" %in% names(j_surv)) j_surv <- dplyr::filter(j_surv, n_bldg_obs >= 2L)
       if (nrow(j_surv) >= 8) {
         res_mcp_pfb_surv <- run_ols_loo(j_surv, log_mcp95 ~ o_any + log_nobs, "log_mcp95",
                                         "95% MCP OLS (food-building proportion, aligned window)", "Food-only", NULL)
@@ -1221,7 +1395,7 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
 
     p_b <- ggplot2::ggplot(fig_s15_df, ggplot2::aes(x = rho_cv, y = Label, color = Spec, shape = Spec)) +
       ggplot2::geom_vline(xintercept = 0, linetype = "dashed", color = "grey45", linewidth = 0.6) +
-      ggplot2::geom_errorbar(ggplot2::aes(xmin = rho_lo, xmax = rho_hi), width = 0.18, position = pd, linewidth = 0.65, orientation = "y") +
+      ggplot2::geom_errorbar(ggplot2::aes(xmin = rho_lo, xmax = rho_hi), width = 0.18, position = pd, linewidth = 0.65, orientation = "y", show.legend = FALSE) +
       ggplot2::geom_point(size = 2.9, position = pd) +
       ggplot2::facet_grid(Metric_Group ~ ., scales = "free_y", space = "free_y") +
       ggplot2::scale_color_manual(values = pal_spec, name = "Model specification") +

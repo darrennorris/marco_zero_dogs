@@ -887,7 +887,7 @@ if (!is.null(rsf_univ_kde_tbl) && nrow(rsf_univ_kde_tbl) > 0) {
 }
 
 
-# Non-overfitting fine-scale (<=20 m survey strip) sex contrast tests (v44)
+# Non-overfitting fine-scale (<=20 m survey strip) sex contrast tests (v49)
 fine_sex_rows <- list()
 sex_lkp_s4 <- if (exists("hr_n5") && is.data.frame(hr_n5) && all(c("Nome_clean", "sex_final") %in% names(hr_n5))) {
   hr_n5 |>
