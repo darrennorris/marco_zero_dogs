@@ -1,0 +1,7 @@
+Model,Contrast,Delta_Beta,SE,IRR_Ratio,CI_95,z,p_value
+Aligned Surveyed Quadrats NB (n = 52),Daily food vs. Weekly stations,-0.535,0.297,0.585,"[0.327, 1.047]",-1.8,0.071
+Aligned Surveyed Quadrats NB (n = 52),Daily food vs. Inactive stations,-0.479,0.264,0.619,"[0.369, 1.039]",-1.82,0.069
+Aligned Surveyed Quadrats NB (n = 52),Daily food vs. Buildings,-0.602,0.259,0.548,"[0.330, 0.910]",-2.32,0.020
+Aligned Surveyed Quadrats Tweedie (n = 52),Daily food vs. Weekly stations,-1.228,0.399,0.293,"[0.134, 0.640]",-3.08,0.002
+Aligned Surveyed Quadrats Tweedie (n = 52),Daily food vs. Inactive stations,-0.701,0.336,0.496,"[0.257, 0.959]",-2.08,0.037
+Aligned Surveyed Quadrats Tweedie (n = 52),Daily food vs. Buildings,-1.327,0.328,0.265,"[0.139, 0.504]",-4.05,<0.001

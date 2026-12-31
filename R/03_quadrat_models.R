@@ -1227,5 +1227,82 @@ quadrat_diag_tbl <- dplyr::bind_rows(
   if (exists("nb_full_mem"))                    extract_quadrat_diag(nb_full_mem,                    model_data,                 "Full-Period NB (+ spatial MEM1-3, n=57)") else NULL
 )
 
-.stage_new_objs <- unique(c(.stage_new_objs, "quadrat_fit_tbl", "quadrat_diag_tbl"))
+
+# P2a Formal Wald slope contrasts (daily food vs. weekly, inactive, buildings) (v52)
+compute_wald_slope_contrasts <- function(mod, model_label) {
+  if (is.null(mod)) return(NULL)
+  tryCatch({
+    b <- glmmTMB::fixef(mod)$cond
+    V <- stats::vcov(mod)$cond
+    pairs <- list(
+      c("dist_daily_z", "dist_interm_z", "Daily food vs. Weekly stations"),
+      c("dist_daily_z", "dist_deact_z",  "Daily food vs. Inactive stations"),
+      c("dist_daily_z", "dist_buildings_z", "Daily food vs. Buildings")
+    )
+    dplyr::bind_rows(lapply(pairs, function(pr) {
+      t1 <- pr[1]; t2 <- pr[2]; lbl <- pr[3]
+      if (!(t1 %in% names(b)) || !(t2 %in% names(b))) return(NULL)
+      diff_b <- unname(b[t1] - b[t2])
+      se_d   <- sqrt(max(0, V[t1, t1] + V[t2, t2] - 2 * V[t1, t2]))
+      z_val  <- diff_b / se_d
+      p_val  <- 2 * stats::pnorm(-abs(z_val))
+      tibble::tibble(
+        Model = model_label,
+        Contrast = lbl,
+        Delta_Beta = round(diff_b, 3),
+        SE = round(se_d, 3),
+        IRR_Ratio = round(exp(diff_b), 3),
+        CI_95 = sprintf("[%.3f, %.3f]", exp(diff_b - 1.96 * se_d), exp(diff_b + 1.96 * se_d)),
+        z = round(z_val, 2),
+        p_value = ifelse(p_val < 0.001, "<0.001", sprintf("%.3f", p_val))
+      )
+    }))
+  }, error = function(e) NULL)
+}
+
+quadrat_slope_contrasts_tbl <- dplyr::bind_rows(
+  if (exists("nb_survey_corridor_nocat")) compute_wald_slope_contrasts(nb_survey_corridor_nocat, "Aligned Surveyed Quadrats NB (n = 52)") else NULL,
+  if (exists("tw_survey_corridor_nocat")) compute_wald_slope_contrasts(tw_survey_corridor_nocat, "Aligned Surveyed Quadrats Tweedie (n = 52)") else NULL
+)
+
+# Window-by-date split sensitivity (67 mapped-window dates vs. 48 unmapped dates vs. all 115 dates) (v52)
+quadrat_date_split_tbl <- NULL
+if (exists("sightings_campus") && exists("food_win_start") && exists("food_win_end") &&
+    exists("build_quadrat_dataset") && isTRUE(has_footways)) {
+  quadrat_date_split_tbl <- tryCatch({
+    s_in  <- sightings_campus |> dplyr::filter(date_clean >= food_win_start, date_clean <= food_win_end)
+    s_out <- sightings_campus |> dplyr::filter(date_clean < food_win_start | date_clean > food_win_end)
+    fit_split <- function(s_df, lbl) {
+      qd <- build_quadrat_dataset(s_df, corridor_only = TRUE)
+      if (is.null(qd) || nrow(qd) < 10L) return(NULL)
+      f_sp <- ind_dog ~ prov_intensity_z + dist_daily_z + dist_interm_z + dist_deact_z + dist_buildings_z + offset(log(walkway_area_ha))
+      m1 <- glmmTMB::glmmTMB(f_sp, family = glmmTMB::nbinom2, data = qd)
+      m0 <- glmmTMB::glmmTMB(ind_dog ~ 1 + offset(log(walkway_area_ha)), family = glmmTMB::nbinom2, data = qd)
+      cf <- summary(m1)$coefficients$cond
+      est <- cf["dist_daily_z", "Estimate"]
+      se  <- cf["dist_daily_z", "Std. Error"]
+      pv  <- cf["dist_daily_z", "Pr(>|z|)"]
+      r2l <- round(1 - exp(-2 * (as.numeric(stats::logLik(m1)) - as.numeric(stats::logLik(m0))) / nrow(qd)), 3)
+      tibble::tibble(
+        Subset = lbl,
+        n_dates = dplyr::n_distinct(s_df$date_clean),
+        n_quadrats = nrow(qd),
+        Daily_Food_IRR = round(exp(est), 3),
+        CI_95 = sprintf("[%.3f, %.3f]", exp(est - 1.96 * se), exp(est + 1.96 * se)),
+        p_value = ifelse(pv < 0.001, "<0.001", sprintf("%.3f", pv)),
+        R2_lik = r2l
+      )
+    }
+    dplyr::bind_rows(
+      fit_split(s_in,  "Mapped food-survey window (Oct 2024–Jan 2026)"),
+      fit_split(s_out, "Outside food-mapping window (pre/post dates)"),
+      fit_split(sightings_campus, "Full monitoring period (all dates combined)")
+    )
+  }, error = function(e) {
+    message("  [Stage 3] Quadrat date-split sensitivity failed: ", conditionMessage(e))
+    NULL
+  })
+}
+
+.stage_new_objs <- unique(c(.stage_new_objs, "quadrat_fit_tbl", "quadrat_diag_tbl", "quadrat_slope_contrasts_tbl", "quadrat_date_split_tbl"))
 save_stage_outputs("03_quadrat_models", .stage_new_objs)

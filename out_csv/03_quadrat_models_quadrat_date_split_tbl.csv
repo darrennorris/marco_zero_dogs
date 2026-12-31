@@ -1,0 +1,4 @@
+Subset,n_dates,n_quadrats,Daily_Food_IRR,CI_95,p_value,R2_lik
+Mapped food-survey window (Oct 2024–Jan 2026),67,52,0.529,"[0.370, 0.757]",<0.001,0.36
+Outside food-mapping window (pre/post dates),48,52,1.028,"[0.682, 1.549]",0.894,0.054
+Full monitoring period (all dates combined),115,52,0.923,"[0.645, 1.320]",0.660,0.079

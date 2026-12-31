@@ -1,0 +1,3 @@
+Model,Ratio_per_100m,Response_Quantity
+"Fine survey strip (clogit, full period, n = 39 dogs)","0.30 [0.16, 0.55]",Relative selection strength (RSS)
+"Fine survey strip (clogit, aligned, n = 21 dogs)","0.38 [0.13, 1.11]",Relative selection strength (RSS)

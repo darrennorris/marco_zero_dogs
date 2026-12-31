@@ -132,31 +132,39 @@ L_inhom_dogs_survey <- envelope(
   r = r_seq,
   nsim = 399,
   correction = "trans",
+  savefuns = TRUE,
   verbose = FALSE
 )
 
-cat("\n--- Composite DCLF test (nsim = 399) conditioned on provisioning intensity (KDE) ppm ---\n")
-dclf_survey_food <- spatstat.explore::dclf.test(
-  ppm_survey_food, Linhom, rinterval = c(0, 90), nsim = 399,
-  correction = "trans", verbose = FALSE
-)
-print(dclf_survey_food)
-
-cat("\n--- Composite DCLF test (nsim = 399) conditioned on daily-food distance ppm ---\n")
-dclf_survey_daily <- spatstat.explore::dclf.test(
-  ppm_survey_daily, Linhom, rinterval = c(0, 90), nsim = 399,
-  correction = "trans", verbose = FALSE
-)
-print(dclf_survey_daily)
-
-if (!is.null(ppm_survey_multi)) {
-  cat("\n--- Composite DCLF test (nsim = 399) conditioned on multivariable ppm (daily food + buildings + footways) ---\n")
+# Reuse the 399 saved functions from L_inhom_dogs_survey for best_ppm to avoid 399 duplicate simulations
+if (!is.null(ppm_survey_multi) && identical(best_ppm_label, "multivariable (daily-food + buildings + footways) ppm")) {
+  cat("\n--- Composite DCLF test (nsim = 399) conditioned on multivariable ppm (reusing saved envelope) ---\n")
   dclf_survey_multi <- spatstat.explore::dclf.test(
-    ppm_survey_multi, Linhom, rinterval = c(0, 90), nsim = 399,
-    correction = "trans", verbose = FALSE
+    L_inhom_dogs_survey, rinterval = c(0, 90), verbose = FALSE
   )
   print(dclf_survey_multi)
+  cat("\n--- Composite DCLF test (nsim = 399) conditioned on daily-food distance ppm ---\n")
+  dclf_survey_daily <- spatstat.explore::dclf.test(
+    ppm_survey_daily, Linhom, rinterval = c(0, 90), nsim = 399,
+    correction = "trans", verbose = FALSE
+  )
+  print(dclf_survey_daily)
+} else {
+  cat("\n--- Composite DCLF test (nsim = 399) conditioned on daily-food distance ppm (reusing saved envelope) ---\n")
+  dclf_survey_daily <- spatstat.explore::dclf.test(
+    L_inhom_dogs_survey, rinterval = c(0, 90), verbose = FALSE
+  )
+  print(dclf_survey_daily)
+  if (!is.null(ppm_survey_multi)) {
+    cat("\n--- Composite DCLF test (nsim = 399) conditioned on multivariable ppm (daily food + buildings + footways) ---\n")
+    dclf_survey_multi <- spatstat.explore::dclf.test(
+      ppm_survey_multi, Linhom, rinterval = c(0, 90), nsim = 399,
+      correction = "trans", verbose = FALSE
+    )
+    print(dclf_survey_multi)
+  }
 }
+invisible(gc(FALSE))
 
 # Formal S1/S2 verification tables for 2D ppm AIC, slopes, and 2D composite DCLF tests
 ppm_2d_models <- list(
@@ -290,28 +298,70 @@ if (has_footways && !is.null(footways_lines) && nrow(footways_lines) > 0) {
       )
     }
 
+    # Cross-platform parallel envelope helper using spatstat::pool.envelope()
+    # Caps at 4 workers to keep peak RAM low (<2 GB) while cutting Stage 2b runtime ~4-8x
+    run_parallel_linnet_env <- function(obj, fun, nsim_total, r_vec, funargs = NULL, seed = 2026L) {
+      n_phys <- tryCatch(parallel::detectCores(logical = FALSE), error = function(e) 1L)
+      if (is.na(n_phys) || n_phys < 2L) n_phys <- 1L
+      n_workers <- max(1L, min(n_phys - 1L, 4L, nsim_total))
+      run_serial <- function() {
+        if (is.null(funargs)) {
+          spatstat.explore::envelope(obj, fun = fun, r = r_vec, nsim = nsim_total, savefuns = TRUE, verbose = FALSE)
+        } else {
+          spatstat.explore::envelope(obj, fun = fun, funargs = funargs, r = r_vec, nsim = nsim_total, savefuns = TRUE, verbose = FALSE)
+        }
+      }
+      if (n_workers <= 1L) return(run_serial())
+      chunks <- as.integer(table(cut(seq_len(nsim_total), breaks = n_workers, labels = FALSE)))
+      tryCatch({
+        cl <- parallel::makeCluster(n_workers)
+        on.exit(try(parallel::stopCluster(cl), silent = TRUE), add = TRUE)
+        parallel::clusterSetRNGStream(cl, iseed = seed)
+        invisible(parallel::clusterEvalQ(cl, {
+          suppressPackageStartupMessages({
+            library(spatstat.geom)
+            library(spatstat.explore)
+            library(spatstat.linnet)
+          })
+          NULL
+        }))
+        env_parts <- parallel::parLapply(cl, chunks, function(k_sim, .obj, .fun, .r, .fa) {
+          if (is.null(.fa)) {
+            spatstat.explore::envelope(.obj, fun = .fun, r = .r, nsim = k_sim, savefuns = TRUE, verbose = FALSE)
+          } else {
+            spatstat.explore::envelope(.obj, fun = .fun, funargs = .fa, r = .r, nsim = k_sim, savefuns = TRUE, verbose = FALSE)
+          }
+        }, .obj = obj, .fun = fun, .r = r_vec, .fa = funargs)
+        out <- do.call(spatstat.explore::pool, env_parts)
+        rm(env_parts); invisible(gc(FALSE))
+        out
+      }, error = function(e) {
+        cat("NOTE: Parallel linnet envelope fell back to serial (", conditionMessage(e), ").\n")
+        run_serial()
+      })
+    }
+
     # Explicit homogeneous CSR tests along the survey-route network (linearK DCLF, nsim = 199, r = 0-90 m)
-    env_linnet_csr_full <- spatstat.explore::envelope(
+    env_linnet_csr_full <- run_parallel_linnet_env(
       medoids_full_lpp,
       fun = spatstat.linnet::linearK,
-      r = seq(0, 90, by = 2),
-      nsim = 199,
-      savefuns = TRUE,
-      verbose = FALSE
+      nsim_total = 199L,
+      r_vec = seq(0, 90, by = 2),
+      seed = 20261L
     )
     dclf_linnet_csr_full <- spatstat.explore::dclf.test(
       env_linnet_csr_full,
       rinterval = c(0, 90),
       verbose = FALSE
     )
+    invisible(gc(FALSE))
 
-    env_linnet_csr_survey <- spatstat.explore::envelope(
+    env_linnet_csr_survey <- run_parallel_linnet_env(
       medoids_survey_lpp,
       fun = spatstat.linnet::linearK,
-      r = seq(0, 90, by = 2),
-      nsim = 199,
-      savefuns = TRUE,
-      verbose = FALSE
+      nsim_total = 199L,
+      r_vec = seq(0, 90, by = 2),
+      seed = 20262L
     )
     dclf_linnet_csr_survey <- spatstat.explore::dclf.test(
       env_linnet_csr_survey,
@@ -374,18 +424,21 @@ best_lppm_name <- NULL
 if (linnet_ready) {
   tryCatch({
     # Fit balanced 5-model linear-network point-process candidate set
-    lppm_null  <- spatstat.linnet::lppm(medoids_survey_lpp ~ 1)
+    # Use eps = 2 m linear-network quadrature spacing (2.5x finer than 5 m covariate rasters)
+    # to prevent excessive dummy-point allocation during 399 composite update=TRUE refits
+    lppm_eps_m <- 2
+    lppm_null  <- spatstat.linnet::lppm(medoids_survey_lpp ~ 1, eps = lppm_eps_m)
     lppm_food  <- spatstat.linnet::lppm(medoids_survey_lpp ~ food_im,
-                                        covariates = list(food_im = prov_intensity_im))
+                                        covariates = list(food_im = prov_intensity_im), eps = lppm_eps_m)
     lppm_daily <- spatstat.linnet::lppm(medoids_survey_lpp ~ dist_daily_im,
-                                        covariates = list(dist_daily_im = dist_daily_im))
+                                        covariates = list(dist_daily_im = dist_daily_im), eps = lppm_eps_m)
     lppm_bldg_only <- NULL
     lppm_multi     <- NULL
     if (exists("dist_bldg_im") && !is.null(dist_bldg_im)) {
       lppm_bldg_only <- spatstat.linnet::lppm(medoids_survey_lpp ~ dist_bldg_im,
-                                              covariates = list(dist_bldg_im = dist_bldg_im))
+                                              covariates = list(dist_bldg_im = dist_bldg_im), eps = lppm_eps_m)
       lppm_multi     <- spatstat.linnet::lppm(medoids_survey_lpp ~ dist_daily_im + dist_bldg_im,
-                                              covariates = list(dist_daily_im = dist_daily_im, dist_bldg_im = dist_bldg_im))
+                                              covariates = list(dist_daily_im = dist_daily_im, dist_bldg_im = dist_bldg_im), eps = lppm_eps_m)
     }
 
     lppm_models <- list(
@@ -454,29 +507,28 @@ if (linnet_ready && !is.null(best_lppm)) {
     # Explicit logging of whether composite refitted test (update = TRUE) executed cleanly (nsim = 399)
     linnet_update_used <- TRUE
     env_linnet_inhom <- tryCatch(
-      spatstat.explore::envelope(
+      run_parallel_linnet_env(
         best_lppm,
         fun = spatstat.linnet::linearKinhom,
+        nsim_total = 399L,
+        r_vec = seq(0, 90, by = 2),
         funargs = list(lambda = best_lppm, update = TRUE),
-        r = seq(0, 90, by = 2),
-        nsim = 399,
-        savefuns = TRUE,
-        verbose = FALSE
+        seed = 20263L
       ),
       error = function(e) {
         linnet_update_used <<- FALSE
         cat("NOTE: linearKinhom update = TRUE failed (", conditionMessage(e), "); fell back to update = FALSE.\n")
-        spatstat.explore::envelope(
+        run_parallel_linnet_env(
           best_lppm,
           fun = spatstat.linnet::linearKinhom,
+          nsim_total = 399L,
+          r_vec = seq(0, 90, by = 2),
           funargs = list(lambda = best_lppm, update = FALSE),
-          r = seq(0, 90, by = 2),
-          nsim = 399,
-          savefuns = TRUE,
-          verbose = FALSE
+          seed = 20263L
         )
       }
     )
+    invisible(gc(FALSE))
     cat(sprintf("linearKinhom DCLF execution log: update = %s | nsim = 399\n", linnet_update_used))
 
     dclf_linnet <- spatstat.explore::dclf.test(
@@ -578,5 +630,60 @@ ppm_fit_tbl <- dplyr::bind_rows(
   } else NULL
 )
 
-.stage_new_objs <- unique(c(.stage_new_objs, "ppm_fit_tbl", "ppm_2d_aic_tbl", "ppm_2d_coef_tbl", "dclf_2d_tbl"))
+
+# Full-period linear-network lppm sensitivity (n = 78 medoids) for window-by-scale completeness (v52)
+lppm_full_period_tbl <- NULL
+if (exists("medoids_full_lpp") && exists("dist_daily_im") && !is.null(medoids_full_lpp)) {
+  lppm_full_period_tbl <- tryCatch({
+    m0 <- spatstat.linnet::lppm(medoids_full_lpp ~ 1, eps = 2)
+    m1 <- spatstat.linnet::lppm(medoids_full_lpp ~ dist_daily_im, covariates = list(dist_daily_im = dist_daily_im), eps = 2)
+    m2 <- if (exists("dist_bldg_im") && !is.null(dist_bldg_im)) {
+      spatstat.linnet::lppm(medoids_full_lpp ~ dist_daily_im + dist_bldg_im,
+                            covariates = list(dist_daily_im = dist_daily_im, dist_bldg_im = dist_bldg_im), eps = 2)
+    } else NULL
+    n_pts <- spatstat.geom::npoints(medoids_full_lpp)
+    ll0 <- as.numeric(stats::logLik(m0))
+    extract_row <- function(mod, lbl) {
+      if (is.null(mod)) return(NULL)
+      ll1 <- as.numeric(stats::logLik(mod))
+      r2_lik <- round(1 - exp(-2 * (ll1 - ll0) / n_pts), 3)
+      b_vec  <- stats::coef(mod)
+      se_vec <- tryCatch(sqrt(diag(stats::vcov(mod))), error = function(e) rep(NA_real_, length(b_vec)))
+      idx <- which(names(b_vec) == "dist_daily_im")
+      if (length(idx) == 1L && is.finite(b_vec[idx]) && is.finite(se_vec[idx]) && se_vec[idx] > 0) {
+        est <- as.numeric(b_vec[idx])
+        se  <- as.numeric(se_vec[idx])
+        ci_txt <- sprintf("[%.4f, %.4f]", est - 1.96 * se, est + 1.96 * se)
+        z_val  <- est / se
+        p_val  <- 2 * stats::pnorm(-abs(z_val))
+        est_txt <- sprintf("%.4f", est)
+        p_txt   <- ifelse(p_val < 0.001, "<0.001", sprintf("%.3f", p_val))
+      } else {
+        est_txt <- "—"; ci_txt <- "—"; p_txt <- "—"
+      }
+      tibble::tibble(
+        Model = lbl,
+        n_medoids = n_pts,
+        k = length(stats::coef(mod)),
+        AIC = round(stats::AIC(mod), 1),
+        Daily_Food_Slope_per_m = est_txt,
+        CI_95 = ci_txt,
+        p_value = p_txt,
+        R2_lik = r2_lik
+      )
+    }
+    out <- dplyr::bind_rows(
+      extract_row(m0, "Full-period route Null (CSR)"),
+      extract_row(m1, "Full-period route Daily-food only"),
+      extract_row(m2, "Full-period route Daily food + Buildings")
+    )
+    out$Delta_AIC <- round(out$AIC - min(out$AIC, na.rm = TRUE), 1)
+    out
+  }, error = function(e) {
+    message("  [Stage 2] Full-period lppm sensitivity failed: ", conditionMessage(e))
+    NULL
+  })
+}
+
+.stage_new_objs <- unique(c(.stage_new_objs, "ppm_fit_tbl", "ppm_2d_aic_tbl", "ppm_2d_coef_tbl", "dclf_2d_tbl", "lppm_full_period_tbl"))
 save_stage_outputs("02_point_process", .stage_new_objs)

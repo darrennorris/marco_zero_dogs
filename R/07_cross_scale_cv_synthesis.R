@@ -1334,7 +1334,177 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
   # ==========================================================================
   # 6. ASSEMBLE REBUILT TABLE S73 & TABLE S76 (INVARIANCE VERIFICATION)
   # ==========================================================================
-  cross_scale_cv_tbl   <- dplyr::bind_rows(c(domain_a_rows, domain_b_rows))
+  cross_scale_cv_tbl   <- dplyr::bind_rows(c(domain_a_rows, domain_b_rows)) |>
+    dplyr::mutate(
+      Spec = dplyr::case_when(
+        grepl("^Matched buildings", Model) & Spec == "Food-only"    ~ "Primary (food presence)",
+        grepl("^Matched buildings", Model) & Spec == "Full primary" ~ "Additive source-type",
+        TRUE ~ Spec
+      )
+    )
+
+  # Tables S81-S83: Reviewer-requested synthesis & verification tables (v53)
+  # Explicitly load required upstream objects since Sections 1-5 release them between blocks.
+  load_stage_subset("02_point_process",  c("lppm_daily"))
+  load_stage_subset("03_quadrat_models", c("nb_survey_corridor_nocat", "model_data_survey_corridor"))
+  load_stage_subset("04_individual_rsf", c("rsf_clogit_corr_full", "rsf_clogit_corr_survey",
+                                           "rsf_corr_full_df", "rsf_corr_survey_df"))
+  load_stage_subset("05_building_models", c("res_bldg_survey"))
+  load_stage_subset("01_data_and_spatial", c("sightings_campus", "buildings_utm",
+                                             "food_win_start", "food_win_end", "consec_steps"))
+
+  # Table S81: Common per-100 m farther from daily food ratio comparison across scales
+  common_100m_ratio_tbl <- tryCatch({
+    rows_100m <- list()
+    if (exists("lppm_daily") && !is.null(lppm_daily)) {
+      b_vec  <- stats::coef(lppm_daily)
+      se_vec <- sqrt(diag(stats::vcov(lppm_daily)))
+      if ("dist_daily_im" %in% names(b_vec)) {
+        b  <- as.numeric(b_vec["dist_daily_im"])
+        se <- as.numeric(se_vec["dist_daily_im"])
+        rows_100m[["lppm"]] <- tibble::tibble(
+          Model = "Campus route medoids (lppm, aligned, n = 41)",
+          Ratio_per_100m = sprintf("%.2f [%.2f, %.2f]", exp(100 * b), exp(100 * (b - 1.96 * se)), exp(100 * (b + 1.96 * se))),
+          Response_Quantity = "Medoid intensity on route network"
+        )
+      }
+    }
+    if (exists("nb_survey_corridor_nocat") && exists("model_data_survey_corridor") && !is.null(nb_survey_corridor_nocat)) {
+      cf <- summary(nb_survey_corridor_nocat)$coefficients$cond
+      sd_d <- stats::sd(model_data_survey_corridor$dist_daily_food_m, na.rm = TRUE)
+      if ("dist_daily_z" %in% rownames(cf) && is.finite(sd_d) && sd_d > 0) {
+        b  <- cf["dist_daily_z", "Estimate"] * (100 / sd_d)
+        se <- cf["dist_daily_z", "Std. Error"] * (100 / sd_d)
+        rows_100m[["quad_nb"]] <- tibble::tibble(
+          Model = "Local quadrats (NB GLM, aligned, n = 52)",
+          Ratio_per_100m = sprintf("%.2f [%.2f, %.2f]", exp(b), exp(b - 1.96 * se), exp(b + 1.96 * se)),
+          Response_Quantity = "Unique dogs per survey-strip area"
+        )
+      }
+    }
+    if (exists("rsf_clogit_corr_full") && exists("rsf_corr_full_df") && !is.null(rsf_clogit_corr_full)) {
+      cf <- summary(rsf_clogit_corr_full)$coefficients
+      sd_d <- stats::sd(rsf_corr_full_df$dist_daily_food_m, na.rm = TRUE)
+      se_col <- if ("robust se" %in% colnames(cf)) "robust se" else "se(coef)"
+      if ("prox_daily_z" %in% rownames(cf) && is.finite(sd_d) && sd_d > 0) {
+        b  <- -cf["prox_daily_z", "coef"] * (100 / sd_d)
+        se <- cf["prox_daily_z", se_col] * (100 / sd_d)
+        rows_100m[["cl_full"]] <- tibble::tibble(
+          Model = "Fine survey strip (clogit, full period, n = 39 dogs)",
+          Ratio_per_100m = sprintf("%.2f [%.2f, %.2f]", exp(b), exp(b - 1.96 * se), exp(b + 1.96 * se)),
+          Response_Quantity = "Relative selection strength (RSS)"
+        )
+      }
+    }
+    if (exists("rsf_clogit_corr_survey") && exists("rsf_corr_survey_df") && !is.null(rsf_clogit_corr_survey)) {
+      cf <- summary(rsf_clogit_corr_survey)$coefficients
+      sd_d <- stats::sd(rsf_corr_survey_df$dist_daily_food_m, na.rm = TRUE)
+      se_col <- if ("robust se" %in% colnames(cf)) "robust se" else "se(coef)"
+      if ("prox_daily_z" %in% rownames(cf) && is.finite(sd_d) && sd_d > 0) {
+        b  <- -cf["prox_daily_z", "coef"] * (100 / sd_d)
+        se <- cf["prox_daily_z", se_col] * (100 / sd_d)
+        rows_100m[["cl_surv"]] <- tibble::tibble(
+          Model = "Fine survey strip (clogit, aligned, n = 21 dogs)",
+          Ratio_per_100m = sprintf("%.2f [%.2f, %.2f]", exp(b), exp(b - 1.96 * se), exp(b + 1.96 * se)),
+          Response_Quantity = "Relative selection strength (RSS)"
+        )
+      }
+    }
+    out <- dplyr::bind_rows(rows_100m)
+    cat(sprintf("  [Stage 7] common_100m_ratio_tbl rows: %d\n", nrow(out)))
+    out
+  }, error = function(e) {
+    message("  [Stage 7] common_100m_ratio_tbl failed: ", conditionMessage(e))
+    NULL
+  })
+
+  # Table S82: Summary of the 18 food-associated buildings (overall, female, male rates & source type)
+  food_buildings_18_tbl <- tryCatch({
+    if (exists("res_bldg_survey") && !is.null(res_bldg_survey$bldg_counts)) {
+      bc <- res_bldg_survey$bldg_counts
+      out <- bc |>
+        dplyr::filter(has_food) |>
+        dplyr::mutate(
+          Source_Type = dplyr::case_when(
+            has_perm_outlet & has_dw_comm_feeder ~ "Both (Permanent + Community)",
+            has_perm_outlet                      ~ "Permanent food outlet",
+            TRUE                                 ~ "Community feeding station"
+          ),
+          Footprint_m2 = round(bldg_area_m2, 0),
+          Overall_Rate = round(All_rate, 3),
+          Female_Rate  = if ("Female_rate" %in% names(bc)) round(Female_rate, 3) else NA_real_,
+          Male_Rate    = if ("Male_rate"   %in% names(bc)) round(Male_rate, 3)   else NA_real_
+        ) |>
+        dplyr::arrange(dplyr::desc(Overall_Rate)) |>
+        dplyr::select(building_id, Source_Type, Footprint_m2, Overall_Rate, Female_Rate, Male_Rate)
+      cat(sprintf("  [Stage 7] food_buildings_18_tbl rows: %d\n", nrow(out)))
+      out
+    } else NULL
+  }, error = function(e) {
+    message("  [Stage 7] food_buildings_18_tbl failed: ", conditionMessage(e))
+    NULL
+  })
+
+  # Table S83: Manuscript descriptive summary metrics verification table
+  manuscript_summary_metrics_tbl <- tryCatch({
+    rows_s0 <- list()
+    if (exists("sightings_campus") && exists("buildings_utm") && !is.null(buildings_utm)) {
+      dogs_sf <- sightings_campus |> dplyr::filter(`espécie` == "Canis familiaris")
+      d_bldg <- as.numeric(sf::st_distance(dogs_sf, sf::st_union(buildings_utm)))
+      rows_s0[["bldg_5m"]] <- tibble::tibble(
+        Metric = "Dog sightings within 5 m of a campus building",
+        Value  = sprintf("%.1f%% (%d / %d)", 100 * mean(d_bldg <= 5), sum(d_bldg <= 5), length(d_bldg)),
+        Scope  = "All focal non-juvenile dog sightings (2023–2026)"
+      )
+      rows_s0[["bldg_med"]] <- tibble::tibble(
+        Metric = "Median sighting distance to nearest building",
+        Value  = sprintf("%.1f m (IQR %.1f–%.1f m)", stats::median(d_bldg), stats::quantile(d_bldg, 0.25), stats::quantile(d_bldg, 0.75)),
+        Scope  = "All focal non-juvenile dog sightings (2023–2026)"
+      )
+    }
+    if (exists("sightings_campus") && exists("food_win_start") && exists("food_win_end")) {
+      dogs_all <- sightings_campus |> dplyr::filter(`espécie` == "Canis familiaris")
+      n_tot <- dplyr::n_distinct(dogs_all$Nome_clean)
+      n_in  <- dplyr::n_distinct((dogs_all |> dplyr::filter(date_clean >= food_win_start, date_clean <= food_win_end))$Nome_clean)
+      n_not <- n_tot - n_in
+      rows_s0[["not_resighted"]] <- tibble::tibble(
+        Metric = "Cataloged dogs with no sighting during food-mapping window",
+        Value  = sprintf("%d of %d (%.1f%%)", n_not, n_tot, 100 * n_not / n_tot),
+        Scope  = sprintf("Focal cataloged cohort (n = %d)", n_tot)
+      )
+    }
+    if (exists("consec_steps") && !is.null(consec_steps) && "step_m" %in% names(consec_steps)) {
+      d_r <- consec_steps$step_m
+      rows_s0[["reloc_med"]] <- tibble::tibble(
+        Metric = "Median consecutive relocation distance",
+        Value  = sprintf("%.1f m (IQR %.1f–%.1f m; %.1f%% <= 50 m)", stats::median(d_r, na.rm = TRUE), stats::quantile(d_r, 0.25, na.rm = TRUE), stats::quantile(d_r, 0.75, na.rm = TRUE), 100 * mean(d_r <= 50, na.rm = TRUE)),
+        Scope  = sprintf("Resighted dogs (%d consecutive pairs)", nrow(consec_steps))
+      )
+    }
+    if (exists("model_data_survey_corridor") && !is.null(model_data_survey_corridor)) {
+      qd <- model_data_survey_corridor
+      if (all(c("dist_human_food_m", "dist_daily_feeder_m") %in% names(qd))) {
+        rows_s0[["pole_r"]] <- tibble::tibble(
+          Metric = "Quadrat distance correlation: permanent outlets vs. daily community stations",
+          Value  = sprintf("r = %.3f", stats::cor(qd$dist_human_food_m, qd$dist_daily_feeder_m, use = "complete.obs")),
+          Scope  = sprintf("Surveyed quadrats (n = %d)", nrow(qd))
+        )
+      }
+    }
+    out <- dplyr::bind_rows(rows_s0)
+    cat(sprintf("  [Stage 7] manuscript_summary_metrics_tbl rows: %d\n", nrow(out)))
+    out
+  }, error = function(e) {
+    message("  [Stage 7] manuscript_summary_metrics_tbl failed: ", conditionMessage(e))
+    NULL
+  })
+
+  rm(list = intersect(c("lppm_daily", "nb_survey_corridor_nocat", "model_data_survey_corridor",
+                        "rsf_clogit_corr_full", "rsf_clogit_corr_survey", "rsf_corr_full_df",
+                        "rsf_corr_survey_df", "res_bldg_survey", "sightings_campus",
+                        "buildings_utm", "consec_steps"), ls()))
+  invisible(gc(FALSE))
+
   invariance_check_tbl <- dplyr::bind_rows(inv_rows)
 
   utils::write.csv(cross_scale_cv_tbl,   "out_csv/table_s73_cross_scale_cv.csv",   row.names = FALSE)
@@ -1396,10 +1566,11 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
     p_b <- ggplot2::ggplot(fig_s15_df, ggplot2::aes(x = rho_cv, y = Label, color = Spec, shape = Spec)) +
       ggplot2::geom_vline(xintercept = 0, linetype = "dashed", color = "grey45", linewidth = 0.6) +
       ggplot2::geom_errorbar(ggplot2::aes(xmin = rho_lo, xmax = rho_hi), width = 0.18, position = pd, linewidth = 0.65, orientation = "y", show.legend = FALSE) +
-      ggplot2::geom_point(size = 2.9, position = pd) +
+      ggplot2::geom_point(size = 3.0, position = pd) +
       ggplot2::facet_grid(Metric_Group ~ ., scales = "free_y", space = "free_y") +
       ggplot2::scale_color_manual(values = pal_spec, name = "Model specification") +
       ggplot2::scale_shape_manual(values = shp_spec, name = "Model specification") +
+      ggplot2::guides(color = "none", shape = "none") +
       ggplot2::scale_x_continuous(limits = c(-0.75, 1.05), breaks = seq(-0.5, 1.0, 0.25)) +
       ggplot2::labs(
         title = "(B) Out-of-sample rank correlation (unbinned vs. 10-bin Boyce)",
@@ -1476,6 +1647,9 @@ stage7_objs <- c(
   "invariance_check_tbl",
   "fig_s15_df",
   "cv_summary_metrics",
+  "common_100m_ratio_tbl",
+  "food_buildings_18_tbl",
+  "manuscript_summary_metrics_tbl",
   "07_cross_scale_cv_synthesis_console_log"
 )
 save_stage_outputs("07_cross_scale_cv_synthesis", stage7_objs)

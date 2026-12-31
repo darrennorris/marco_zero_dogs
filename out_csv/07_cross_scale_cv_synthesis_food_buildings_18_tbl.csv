@@ -1,0 +1,19 @@
+building_id,Source_Type,Footprint_m2,Overall_Rate,Female_Rate,Male_Rate
+BLDG_035,Both (Permanent + Community),406,1.904,0.866,0.866
+BLDG_101,Community feeding station,522,1.378,0.689,0.689
+BLDG_041,Community feeding station,763,1.327,0.531,0.796
+BLDG_009,Community feeding station,753,1.286,0.429,0.858
+BLDG_047,Permanent food outlet,520,1.132,0.485,0.647
+BLDG_049,Community feeding station,1307,1.064,0.304,0.608
+BLDG_042,Community feeding station,1009,0.773,0.442,0.331
+BLDG_019,Both (Permanent + Community),1672,0.697,0.299,0.398
+BLDG_066,Community feeding station,819,0.632,0.379,0.253
+BLDG_036,Community feeding station,445,0.554,0.369,0.185
+BLDG_053,Both (Permanent + Community),1406,0.511,0.307,0.204
+BLDG_050,Community feeding station,151,0.488,0.244,0.244
+BLDG_060,Community feeding station,589,0.391,0,0.391
+BLDG_023,Permanent food outlet,1486,0.25,0.125,0.125
+BLDG_027,Community feeding station,938,0.239,0.119,0.119
+BLDG_056,Community feeding station,1089,0,0,0
+BLDG_086,Community feeding station,296,0,0,0
+BLDG_102,Community feeding station,349,0,0,0

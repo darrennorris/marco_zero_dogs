@@ -1,0 +1,4 @@
+Model,n_medoids,k,AIC,Daily_Food_Slope_per_m,CI_95,p_value,R2_lik,Delta_AIC
+Full-period route Null (CSR),78,1,837.3,—,—,—,0,33.7
+Full-period route Daily-food only,78,2,805.5,-0.0181,"[-0.0248, -0.0114]",<0.001,0.352,1.9
+Full-period route Daily food + Buildings,78,3,803.6,-0.0159,"[-0.0227, -0.0091]",<0.001,0.384,0

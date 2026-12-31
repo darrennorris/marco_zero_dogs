@@ -897,9 +897,20 @@ if (length(png_lin) > 0) {
 \clearpage
 :::
 
+```{r table-s24b-lppm-full}
+#| echo: !expr knitr::is_html_output()
+#| results: asis
+if (exists("lppm_full_period_tbl") && !is.null(lppm_full_period_tbl) && nrow(lppm_full_period_tbl) > 0) {
+  render_s1_tbl(
+    lppm_full_period_tbl,
+    "Full-period linear-network point-process (lppm) sensitivity on all n = 78 campus medoids for window-by-scale completeness."
+  )
+}
+```
+
 ## 3. Local Quadrat Scale (80 × 80 m): Survey-Strip Models (*n* = `r M$n_survey_quadrats`) and Sensitivity Checks
 
-This section evaluates local dog aggregation at the 80 × 80 m quadrat scale during the temporally aligned food-mapping window (October 2024–January 2026; Manuscript Tables 3A–3B and Figure 3). Primary inference uses the *n* = `r M$n_survey_quadrats` survey-strip quadrats (>0.05 ha of ≤20 m survey strip) for both unique dog counts (negative binomial GLMM with survey-strip-area offset) and individual-weighted relative use (Tweedie log-link GLM), alongside disaggregated models separating permanent campus outlets (*n* = `r M$n_perm_outlets`) from daily community feeding stations (*n* = `r M$n_daily_comm_stations`). Section 3.1 presents exploratory distribution and survey-strip sliver diagnostics; Section 3.2 provides predictor standardization scales, domain-harmonization and disaggregated quadrat models, route-effort checks, temporal-reliability subsets, building-proximity summaries, and sex-stratified GLMMs.
+This section evaluates local dog aggregation at the 80 × 80 m quadrat scale during the temporally aligned food-mapping window (October 2024–January 2026; Manuscript Tables 3A–3B and Figure 3). Primary inference uses the *n* = `r M$n_survey_quadrats` survey-strip quadrats (>0.05 ha of ≤20 m survey strip) for both unique dog counts (negative binomial GLM with survey-strip-area offset) and individual-weighted relative use (Tweedie log-link GLM), alongside disaggregated models separating permanent campus outlets (*n* = `r M$n_perm_outlets`) from daily community feeding stations (*n* = `r M$n_daily_comm_stations`). Section 3.1 presents exploratory distribution and survey-strip sliver diagnostics; Section 3.2 provides predictor standardization scales, domain-harmonization and disaggregated quadrat models, route-effort checks, temporal-reliability subsets, building-proximity summaries, and sex-stratified GLMMs.
 
 ### 3.1 Exploratory Distribution (Tweedie Justification) & Survey-Strip Sliver Diagnostics
 
@@ -908,7 +919,7 @@ This section evaluates local dog aggregation at the 80 × 80 m quadrat scale dur
 #| echo: !expr knitr::is_html_output()
 #| fig-width: 10.5
 #| fig-height: 4.5
-#| fig-cap: !expr 'fmt_fig_cap("Exploratory distribution of quadrat-level dog relative abundance (dogs / km route) before and after excluding short-route boundary slivers (< 20 m), illustrating zero-inflation and right skew motivating Tweedie GLMMs.")'
+#| fig-cap: !expr 'fmt_fig_cap("Exploratory distribution of quadrat-level dog relative abundance (dogs / km route) before and after excluding short-route boundary slivers (< 20 m), illustrating zero-inflation and right skew motivating Tweedie GLMs.")'
 
 if (exists("eda_survey") && nrow(eda_survey) > 0) {
   outlier_idx <- which.max(eda_survey$rate_all_km)
@@ -1091,6 +1102,23 @@ if (exists("glm_sex_prop") || exists("glm_sex_prop_survey")) {
 ::: {.content-visible when-format="pdf"}
 \clearpage
 :::
+
+```{r table-s36b-quadrat-contrasts-datesplit}
+#| echo: !expr knitr::is_html_output()
+#| results: asis
+if (exists("quadrat_slope_contrasts_tbl") && !is.null(quadrat_slope_contrasts_tbl) && nrow(quadrat_slope_contrasts_tbl) > 0) {
+  render_s1_tbl(
+    quadrat_slope_contrasts_tbl,
+    "Formal Wald linear contrasts comparing the aligned daily-food slope against weekly stations, inactive stations, and buildings in the n = 52 surveyed-quadrat models."
+  )
+}
+if (exists("quadrat_date_split_tbl") && !is.null(quadrat_date_split_tbl) && nrow(quadrat_date_split_tbl) > 0) {
+  render_s1_tbl(
+    quadrat_date_split_tbl,
+    "Quadrat-scale negative binomial GLM daily-food IRR split by survey dates (mapped food-survey window vs. unmapped pre/post dates vs. all monitoring dates combined)."
+  )
+}
+```
 
 ## 4. Individual-Scale Diurnal Space Use (MCP & Unique Quadrats Used) and Fine-Scale Survey-Strip Space-Use Models
 
@@ -1490,7 +1518,7 @@ if (exists("opt3_summary_tbl")) {
   )
 }
 if (exists("opt3_pure_tbl")) {
-  cat("\n\n*Note on dual-source buildings and individual food-source generalism:* Three matched campus buildings contained both a permanent food outlet and an adjacent community feeding station (compared with 2 permanent-only and 13 community-only buildings). Table S72 therefore separates dogs recorded exclusively at those 3 dual-source buildings from dogs recorded across distinct buildings of different food-source types, clarifying how much apparent generalism reflects movement among separate food sources versus co-located resources at shared buildings. At the building-rate level, because only 2 permanent-only and 3 dual-source buildings exist, source-specific separation relies on the additive Tweedie model in Table S59 (estimating the permanent-outlet effect over and above community stations) rather than underpowered four-way building-class splits.\n\n")
+  cat("\n\n*Note on dual-source buildings and individual food-source generalism:* Three matched campus buildings contained both a permanent food outlet and an adjacent community feeding station (compared with 2 permanent-only and 13 community-only buildings). Table S75 therefore separates dogs recorded exclusively at those 3 dual-source buildings from dogs recorded across distinct buildings of different food-source types, clarifying how much apparent generalism reflects movement among separate food sources versus co-located resources at shared buildings. At the building-rate level, because only 2 permanent-only and 3 dual-source buildings exist, source-specific separation relies on the additive Tweedie model in Table S62 (estimating the permanent-outlet effect over and above community stations) rather than underpowered four-way building-class splits.\n\n")
   render_s1_tbl(
     opt3_pure_tbl,
     caption = "Breakdown of food-building users into pure community-only, pure permanent-only, dual-source-buildings-only, and mixed-across-distinct-buildings individuals",
@@ -2824,7 +2852,7 @@ if (is_html) {
 
 ## 7. Cross-Scale Invariance Audits & Out-of-Sample Predictive Synthesis
 
-This section reports automated coordinate-unit and choice-set invariance audits for the Stage 7 cross-scale metrics (`R/07_cross_scale_cv_synthesis.R`; Table S77) alongside the two-panel out-of-sample predictive alignment and KL information-gain summary across spatial scales and individual space-use extent (Figure S15).
+This section reports automated coordinate-unit and choice-set invariance audits for the Stage 7 cross-scale metrics (`R/07_cross_scale_cv_synthesis.R`; Table S80) alongside the two-panel out-of-sample predictive alignment and KL information-gain summary across spatial scales and individual space-use extent (Figure S15).
 
 ```{r}
 #| label: stage07-invariance-tbl
@@ -2848,5 +2876,30 @@ if (exists("invariance_check_tbl") && is.data.frame(invariance_check_tbl) && nro
 fig_s15_path <- file.path(fig_dir, "Figure_S15_cross_scale_cv.png")
 if (file.exists(fig_s15_path)) {
   knitr::include_graphics(fig_s15_path)
+}
+```
+
+### 7.5 Cross-Scale Common-Metric Comparison, Building Hotspots, and Descriptive Verification
+
+```{r table-s81-s83-synthesis-verification}
+#| echo: !expr knitr::is_html_output()
+#| results: asis
+if (exists("common_100m_ratio_tbl") && !is.null(common_100m_ratio_tbl) && nrow(common_100m_ratio_tbl) > 0) {
+  render_s1_tbl(
+    common_100m_ratio_tbl,
+    "Daily-food distance slopes expressed on a common per-100 m farther scale across spatial distribution models (note that response quantities and covariate sets differ across scales)."
+  )
+}
+if (exists("food_buildings_18_tbl") && !is.null(food_buildings_18_tbl) && nrow(food_buildings_18_tbl) > 0) {
+  render_s1_tbl(
+    food_buildings_18_tbl,
+    "Summary of the 18 food-associated campus buildings ordered by aligned overall dog sighting rate (unique dogs/km/survey day), with female and male rates and mapped food-source category."
+  )
+}
+if (exists("manuscript_summary_metrics_tbl") && !is.null(manuscript_summary_metrics_tbl) && nrow(manuscript_summary_metrics_tbl) > 0) {
+  render_s1_tbl(
+    manuscript_summary_metrics_tbl,
+    "Verification summary of manuscript descriptive spatial and temporal metrics (sighting proximity to buildings, food-mapping window resighting coverage, consecutive relocation distances, and quadrat resource correlations)."
+  )
 }
 ```
