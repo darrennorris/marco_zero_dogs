@@ -301,11 +301,11 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
   # Refit lightweight lppm objects locally if dropped by Stage 2 save_stage_outputs()
   if (exists("medoids_survey_lpp") && exists("dist_daily_im")) {
     if (!exists("lppm_null") || is.null(get0("lppm_null"))) {
-      lppm_null <- tryCatch(spatstat.linnet::lppm(medoids_survey_lpp ~ 1), error = function(e) NULL)
+      lppm_null <- tryCatch(spatstat.linnet::lppm(medoids_survey_lpp ~ 1, eps = 2), error = function(e) NULL)
     }
     if (!exists("lppm_daily") || is.null(get0("lppm_daily"))) {
       lppm_daily <- tryCatch(
-        spatstat.linnet::lppm(medoids_survey_lpp ~ dist_daily_im, covariates = list(dist_daily_im = dist_daily_im)),
+        spatstat.linnet::lppm(medoids_survey_lpp ~ dist_daily_im, covariates = list(dist_daily_im = dist_daily_im), eps = 2),
         error = function(e) NULL
       )
     }
@@ -313,7 +313,7 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
       lppm_multi <- tryCatch(
         spatstat.linnet::lppm(
           medoids_survey_lpp ~ dist_daily_im + dist_bldg_im,
-          covariates = list(dist_daily_im = dist_daily_im, dist_bldg_im = dist_bldg_im)
+          covariates = list(dist_daily_im = dist_daily_im, dist_bldg_im = dist_bldg_im), eps = 2
         ),
         error = function(e) NULL
       )
@@ -454,6 +454,20 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
     domain_a_rows[["lppm_daily"]] <- res_lppm_daily$row
     plot_rows[["lppm_daily"]]     <- res_lppm_daily$plot
 
+    row_100m_lppm <- tryCatch({
+      b_vec  <- stats::coef(lppm_daily)
+      se_vec <- sqrt(diag(stats::vcov(lppm_daily)))
+      if ("dist_daily_im" %in% names(b_vec)) {
+        b  <- as.numeric(b_vec["dist_daily_im"])
+        se <- as.numeric(se_vec["dist_daily_im"])
+        tibble::tibble(
+          Model = "Campus route medoids (lppm, aligned, n = 41)",
+          Ratio_per_100m = sprintf("%.2f [%.2f, %.2f]", exp(100 * b), exp(100 * (b - 1.96 * se)), exp(100 * (b + 1.96 * se))),
+          Response_Quantity = "Medoid intensity on route network"
+        )
+      } else NULL
+    }, error = function(e) NULL)
+
     if (exists("lppm_multi") && !is.null(lppm_multi)) {
       res_lppm_multi <- run_lppm_loo(
         lppm_multi, ~ dist_daily_im + dist_bldg_im,
@@ -467,8 +481,8 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
     tryCatch({
       med_km  <- spatstat.geom::rescale(medoids_survey_lpp, 1000, "km")
       cov_km  <- spatstat.geom::rescale(dist_daily_im, 1000, "km")
-      m0_km   <- spatstat.linnet::lppm(med_km ~ 1)
-      m1_km   <- spatstat.linnet::lppm(med_km ~ dist_daily_im, covariates = list(dist_daily_im = cov_km))
+      m0_km   <- spatstat.linnet::lppm(med_km ~ 1, eps = 0.002)
+      m1_km   <- spatstat.linnet::lppm(med_km ~ dist_daily_im, covariates = list(dist_daily_im = cov_km), eps = 0.002)
       ll0_m   <- as.numeric(stats::logLik(lppm_null))
       ll1_m   <- as.numeric(stats::logLik(lppm_daily))
       ll0_km  <- as.numeric(stats::logLik(m0_km))
@@ -757,6 +771,46 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
                                     "Quadrat Tweedie (5-predictor primary)", "Full primary", "Local quadrats\n(Tweedie, n = 52)")
     rm(nc_tw)
 
+    row_100m_quad_nb <- tryCatch({
+      m_nb_100m <- glmmTMB::glmmTMB(f_nb_full, family = glmmTMB::nbinom2, data = model_data_survey_corridor)
+      cf <- summary(m_nb_100m)$coefficients$cond
+      sd_d <- stats::sd(model_data_survey_corridor$dist_daily_food_m, na.rm = TRUE)
+      if ("dist_daily_z" %in% rownames(cf) && is.finite(sd_d) && sd_d > 0) {
+        b  <- cf["dist_daily_z", "Estimate"] * (100 / sd_d)
+        se <- cf["dist_daily_z", "Std. Error"] * (100 / sd_d)
+        tibble::tibble(
+          Model = "Local quadrats (NB GLM, aligned, n = 52)",
+          Ratio_per_100m = sprintf("%.2f [%.2f, %.2f]", exp(b), exp(b - 1.96 * se), exp(b + 1.96 * se)),
+          Response_Quantity = "Unique dogs per survey-strip area"
+        )
+      } else NULL
+    }, error = function(e) NULL)
+
+    row_100m_quad_tw <- tryCatch({
+      m_tw_100m <- glmmTMB::glmmTMB(f_tw_full, family = glmmTMB::tweedie(link = "log"), data = model_data_survey_corridor)
+      cf <- summary(m_tw_100m)$coefficients$cond
+      sd_d <- stats::sd(model_data_survey_corridor$dist_daily_food_m, na.rm = TRUE)
+      if ("dist_daily_z" %in% rownames(cf) && is.finite(sd_d) && sd_d > 0) {
+        b  <- cf["dist_daily_z", "Estimate"] * (100 / sd_d)
+        se <- cf["dist_daily_z", "Std. Error"] * (100 / sd_d)
+        tibble::tibble(
+          Model = "Local quadrats (Tweedie GLM, aligned, n = 52)",
+          Ratio_per_100m = sprintf("%.2f [%.2f, %.2f]", exp(b), exp(b - 1.96 * se), exp(b + 1.96 * se)),
+          Response_Quantity = "Individual-weighted relative use"
+        )
+      } else NULL
+    }, error = function(e) NULL)
+
+    row_s0_pole_r <- tryCatch({
+      if (all(c("dist_human_food_m", "dist_daily_feeder_m") %in% names(model_data_survey_corridor))) {
+        tibble::tibble(
+          Metric = "Quadrat distance correlation: permanent outlets vs. daily community stations",
+          Value  = sprintf("r = %.3f", stats::cor(model_data_survey_corridor$dist_human_food_m, model_data_survey_corridor$dist_daily_feeder_m, use = "complete.obs")),
+          Scope  = sprintf("Surveyed quadrats (n = %d)", nrow(model_data_survey_corridor))
+        )
+      } else NULL
+    }, error = function(e) NULL)
+
     domain_a_rows[["q_nb_food"]] <- res_q_nb_food$row
     domain_a_rows[["q_nb_full"]] <- res_q_nb_full$row
     domain_a_rows[["q_tw_food"]] <- res_q_tw_food$row
@@ -996,6 +1050,28 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
     }
   }
 
+  food_buildings_18_tbl <- tryCatch({
+    if (exists("res_bldg_survey") && !is.null(res_bldg_survey$bldg_counts)) {
+      bc <- res_bldg_survey$bldg_counts
+      out <- bc |>
+        dplyr::filter(has_food) |>
+        dplyr::mutate(
+          Source_Type = dplyr::case_when(
+            has_perm_outlet & has_dw_comm_feeder ~ "Both (Permanent + Community)",
+            has_perm_outlet                      ~ "Permanent food outlet",
+            TRUE                                 ~ "Community feeding station"
+          ),
+          Footprint_m2 = round(bldg_area_m2, 0),
+          Overall_Rate = round(All_rate, 3),
+          Female_Rate  = if ("Female_rate" %in% names(bc)) round(Female_rate, 3) else NA_real_,
+          Male_Rate    = if ("Male_rate"   %in% names(bc)) round(Male_rate, 3)   else NA_real_
+        ) |>
+        dplyr::arrange(dplyr::desc(Overall_Rate)) |>
+        dplyr::select(building_id, Source_Type, Footprint_m2, Overall_Rate, Female_Rate, Male_Rate)
+      cat(sprintf("  [Stage 7] food_buildings_18_tbl rows: %d\n", nrow(out)))
+      out
+    } else NULL
+  }, error = function(e) NULL)
   rm(list = intersect(ls(), c("predios_classified", "res_bldg_survey", "res_bldg_full", "cent_lookup")))
   invisible(gc(FALSE))
   cat(sprintf("  [Section 3 completed in %.1fs]\n", proc.time()[["elapsed"]] - t_sec3))
@@ -1203,6 +1279,41 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
     }, error = function(e) cat("  Choice-set invariance check warning:", conditionMessage(e), "\n"))
   }
 
+  row_100m_cl_full <- tryCatch({
+    if (exists("rsf_corr_full_df") && !is.null(rsf_corr_full_df)) {
+      m_cf <- survival::clogit(used ~ prov_intensity_z + prox_daily_z + prox_interm_z + prox_deact_z + prox_buildings_z + strata(Nome_clean) + cluster(Nome_clean), data = rsf_corr_full_df, method = "efron")
+      cf <- summary(m_cf)$coefficients
+      sd_d <- stats::sd(rsf_corr_full_df$dist_daily_food_m, na.rm = TRUE)
+      se_col <- if ("robust se" %in% colnames(cf)) "robust se" else "se(coef)"
+      if ("prox_daily_z" %in% rownames(cf) && is.finite(sd_d) && sd_d > 0) {
+        b  <- -cf["prox_daily_z", "coef"] * (100 / sd_d)
+        se <- cf["prox_daily_z", se_col] * (100 / sd_d)
+        tibble::tibble(
+          Model = "Fine survey strip (clogit, full period, n = 39 dogs)",
+          Ratio_per_100m = sprintf("%.2f [%.2f, %.2f]", exp(b), exp(b - 1.96 * se), exp(b + 1.96 * se)),
+          Response_Quantity = "Relative selection strength (RSS)"
+        )
+      } else NULL
+    } else NULL
+  }, error = function(e) NULL)
+
+  row_100m_cl_surv <- tryCatch({
+    if (exists("rsf_corr_survey_df") && !is.null(rsf_corr_survey_df)) {
+      m_cs <- survival::clogit(used ~ prov_intensity_z + prox_daily_z + prox_interm_z + prox_deact_z + prox_buildings_z + strata(Nome_clean) + cluster(Nome_clean), data = rsf_corr_survey_df, method = "efron")
+      cf <- summary(m_cs)$coefficients
+      sd_d <- stats::sd(rsf_corr_survey_df$dist_daily_food_m, na.rm = TRUE)
+      se_col <- if ("robust se" %in% colnames(cf)) "robust se" else "se(coef)"
+      if ("prox_daily_z" %in% rownames(cf) && is.finite(sd_d) && sd_d > 0) {
+        b  <- -cf["prox_daily_z", "coef"] * (100 / sd_d)
+        se <- cf["prox_daily_z", se_col] * (100 / sd_d)
+        tibble::tibble(
+          Model = "Fine survey strip (clogit, aligned, n = 21 dogs)",
+          Ratio_per_100m = sprintf("%.2f [%.2f, %.2f]", exp(b), exp(b - 1.96 * se), exp(b + 1.96 * se)),
+          Response_Quantity = "Relative selection strength (RSS)"
+        )
+      } else NULL
+    } else NULL
+  }, error = function(e) NULL)
   rm(list = intersect(ls(), c("rsf_corr_survey_df", "rsf_corr_full_df")))
   invisible(gc(FALSE))
   cat(sprintf("  [Section 4 completed in %.1fs]\n", proc.time()[["elapsed"]] - t_sec4))
@@ -1343,109 +1454,20 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
       )
     )
 
-  # Tables S81-S83: Reviewer-requested synthesis & verification tables (v53)
-  # Explicitly load required upstream objects since Sections 1-5 release them between blocks.
-  load_stage_subset("02_point_process",  c("lppm_daily"))
-  load_stage_subset("03_quadrat_models", c("nb_survey_corridor_nocat", "model_data_survey_corridor"))
-  load_stage_subset("04_individual_rsf", c("rsf_clogit_corr_full", "rsf_clogit_corr_survey",
-                                           "rsf_corr_full_df", "rsf_corr_survey_df"))
-  load_stage_subset("05_building_models", c("res_bldg_survey"))
+  # Tables S81-S83: Assemble pre-captured cross-scale ratios & load only tiny 01_data_and_spatial.rds (1.75 MB)
+  common_100m_ratio_tbl <- dplyr::bind_rows(Filter(Negate(is.null), list(
+    if (exists("row_100m_lppm"))    row_100m_lppm    else NULL,
+    if (exists("row_100m_quad_nb")) row_100m_quad_nb else NULL,
+    if (exists("row_100m_quad_tw")) row_100m_quad_tw else NULL,
+    if (exists("row_100m_cl_full")) row_100m_cl_full else NULL,
+    if (exists("row_100m_cl_surv")) row_100m_cl_surv else NULL
+  )))
+  cat(sprintf("  [Stage 7] common_100m_ratio_tbl rows: %d\n", nrow(common_100m_ratio_tbl)))
+
+  if (!exists("food_buildings_18_tbl")) food_buildings_18_tbl <- NULL
+
   load_stage_subset("01_data_and_spatial", c("sightings_campus", "buildings_utm",
                                              "food_win_start", "food_win_end", "consec_steps"))
-
-  # Table S81: Common per-100 m farther from daily food ratio comparison across scales
-  common_100m_ratio_tbl <- tryCatch({
-    rows_100m <- list()
-    if (exists("lppm_daily") && !is.null(lppm_daily)) {
-      b_vec  <- stats::coef(lppm_daily)
-      se_vec <- sqrt(diag(stats::vcov(lppm_daily)))
-      if ("dist_daily_im" %in% names(b_vec)) {
-        b  <- as.numeric(b_vec["dist_daily_im"])
-        se <- as.numeric(se_vec["dist_daily_im"])
-        rows_100m[["lppm"]] <- tibble::tibble(
-          Model = "Campus route medoids (lppm, aligned, n = 41)",
-          Ratio_per_100m = sprintf("%.2f [%.2f, %.2f]", exp(100 * b), exp(100 * (b - 1.96 * se)), exp(100 * (b + 1.96 * se))),
-          Response_Quantity = "Medoid intensity on route network"
-        )
-      }
-    }
-    if (exists("nb_survey_corridor_nocat") && exists("model_data_survey_corridor") && !is.null(nb_survey_corridor_nocat)) {
-      cf <- summary(nb_survey_corridor_nocat)$coefficients$cond
-      sd_d <- stats::sd(model_data_survey_corridor$dist_daily_food_m, na.rm = TRUE)
-      if ("dist_daily_z" %in% rownames(cf) && is.finite(sd_d) && sd_d > 0) {
-        b  <- cf["dist_daily_z", "Estimate"] * (100 / sd_d)
-        se <- cf["dist_daily_z", "Std. Error"] * (100 / sd_d)
-        rows_100m[["quad_nb"]] <- tibble::tibble(
-          Model = "Local quadrats (NB GLM, aligned, n = 52)",
-          Ratio_per_100m = sprintf("%.2f [%.2f, %.2f]", exp(b), exp(b - 1.96 * se), exp(b + 1.96 * se)),
-          Response_Quantity = "Unique dogs per survey-strip area"
-        )
-      }
-    }
-    if (exists("rsf_clogit_corr_full") && exists("rsf_corr_full_df") && !is.null(rsf_clogit_corr_full)) {
-      cf <- summary(rsf_clogit_corr_full)$coefficients
-      sd_d <- stats::sd(rsf_corr_full_df$dist_daily_food_m, na.rm = TRUE)
-      se_col <- if ("robust se" %in% colnames(cf)) "robust se" else "se(coef)"
-      if ("prox_daily_z" %in% rownames(cf) && is.finite(sd_d) && sd_d > 0) {
-        b  <- -cf["prox_daily_z", "coef"] * (100 / sd_d)
-        se <- cf["prox_daily_z", se_col] * (100 / sd_d)
-        rows_100m[["cl_full"]] <- tibble::tibble(
-          Model = "Fine survey strip (clogit, full period, n = 39 dogs)",
-          Ratio_per_100m = sprintf("%.2f [%.2f, %.2f]", exp(b), exp(b - 1.96 * se), exp(b + 1.96 * se)),
-          Response_Quantity = "Relative selection strength (RSS)"
-        )
-      }
-    }
-    if (exists("rsf_clogit_corr_survey") && exists("rsf_corr_survey_df") && !is.null(rsf_clogit_corr_survey)) {
-      cf <- summary(rsf_clogit_corr_survey)$coefficients
-      sd_d <- stats::sd(rsf_corr_survey_df$dist_daily_food_m, na.rm = TRUE)
-      se_col <- if ("robust se" %in% colnames(cf)) "robust se" else "se(coef)"
-      if ("prox_daily_z" %in% rownames(cf) && is.finite(sd_d) && sd_d > 0) {
-        b  <- -cf["prox_daily_z", "coef"] * (100 / sd_d)
-        se <- cf["prox_daily_z", se_col] * (100 / sd_d)
-        rows_100m[["cl_surv"]] <- tibble::tibble(
-          Model = "Fine survey strip (clogit, aligned, n = 21 dogs)",
-          Ratio_per_100m = sprintf("%.2f [%.2f, %.2f]", exp(b), exp(b - 1.96 * se), exp(b + 1.96 * se)),
-          Response_Quantity = "Relative selection strength (RSS)"
-        )
-      }
-    }
-    out <- dplyr::bind_rows(rows_100m)
-    cat(sprintf("  [Stage 7] common_100m_ratio_tbl rows: %d\n", nrow(out)))
-    out
-  }, error = function(e) {
-    message("  [Stage 7] common_100m_ratio_tbl failed: ", conditionMessage(e))
-    NULL
-  })
-
-  # Table S82: Summary of the 18 food-associated buildings (overall, female, male rates & source type)
-  food_buildings_18_tbl <- tryCatch({
-    if (exists("res_bldg_survey") && !is.null(res_bldg_survey$bldg_counts)) {
-      bc <- res_bldg_survey$bldg_counts
-      out <- bc |>
-        dplyr::filter(has_food) |>
-        dplyr::mutate(
-          Source_Type = dplyr::case_when(
-            has_perm_outlet & has_dw_comm_feeder ~ "Both (Permanent + Community)",
-            has_perm_outlet                      ~ "Permanent food outlet",
-            TRUE                                 ~ "Community feeding station"
-          ),
-          Footprint_m2 = round(bldg_area_m2, 0),
-          Overall_Rate = round(All_rate, 3),
-          Female_Rate  = if ("Female_rate" %in% names(bc)) round(Female_rate, 3) else NA_real_,
-          Male_Rate    = if ("Male_rate"   %in% names(bc)) round(Male_rate, 3)   else NA_real_
-        ) |>
-        dplyr::arrange(dplyr::desc(Overall_Rate)) |>
-        dplyr::select(building_id, Source_Type, Footprint_m2, Overall_Rate, Female_Rate, Male_Rate)
-      cat(sprintf("  [Stage 7] food_buildings_18_tbl rows: %d\n", nrow(out)))
-      out
-    } else NULL
-  }, error = function(e) {
-    message("  [Stage 7] food_buildings_18_tbl failed: ", conditionMessage(e))
-    NULL
-  })
-
-  # Table S83: Manuscript descriptive summary metrics verification table
   manuscript_summary_metrics_tbl <- tryCatch({
     rows_s0 <- list()
     if (exists("sightings_campus") && exists("buildings_utm") && !is.null(buildings_utm)) {
@@ -1481,15 +1503,8 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
         Scope  = sprintf("Resighted dogs (%d consecutive pairs)", nrow(consec_steps))
       )
     }
-    if (exists("model_data_survey_corridor") && !is.null(model_data_survey_corridor)) {
-      qd <- model_data_survey_corridor
-      if (all(c("dist_human_food_m", "dist_daily_feeder_m") %in% names(qd))) {
-        rows_s0[["pole_r"]] <- tibble::tibble(
-          Metric = "Quadrat distance correlation: permanent outlets vs. daily community stations",
-          Value  = sprintf("r = %.3f", stats::cor(qd$dist_human_food_m, qd$dist_daily_feeder_m, use = "complete.obs")),
-          Scope  = sprintf("Surveyed quadrats (n = %d)", nrow(qd))
-        )
-      }
+    if (exists("row_s0_pole_r") && !is.null(row_s0_pole_r)) {
+      rows_s0[["pole_r"]] <- row_s0_pole_r
     }
     out <- dplyr::bind_rows(rows_s0)
     cat(sprintf("  [Stage 7] manuscript_summary_metrics_tbl rows: %d\n", nrow(out)))
@@ -1498,11 +1513,7 @@ dir.create("out_csv", showWarnings = FALSE, recursive = TRUE)
     message("  [Stage 7] manuscript_summary_metrics_tbl failed: ", conditionMessage(e))
     NULL
   })
-
-  rm(list = intersect(c("lppm_daily", "nb_survey_corridor_nocat", "model_data_survey_corridor",
-                        "rsf_clogit_corr_full", "rsf_clogit_corr_survey", "rsf_corr_full_df",
-                        "rsf_corr_survey_df", "res_bldg_survey", "sightings_campus",
-                        "buildings_utm", "consec_steps"), ls()))
+  rm(list = intersect(c("sightings_campus", "buildings_utm", "consec_steps"), ls()))
   invisible(gc(FALSE))
 
   invariance_check_tbl <- dplyr::bind_rows(inv_rows)

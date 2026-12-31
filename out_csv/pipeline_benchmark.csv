@@ -7,5 +7,5 @@
 "5. Building-Level Tweedie & Bootstraps","R/05_building_models.R","",60.9,1.02,653.9,1322.4,25.46
 "6a. RDS Load & Per-Dog Building Prep","R/06_individual_buildings.R","a",15.7,0.26,1748.3,1861.7,NA
 "6b. 10,000-Rep Bootstraps, Fidelity & Specialization","R/06_individual_buildings.R","b",409.8,6.83,1515.6,2721,0.02
-"7. Cross-Scale CV, Invariance & Fig. S15","R/07_cross_scale_cv_synthesis.R","",232.6,3.88,1878.1,4648.2,0.01
-"Total / Peak","All stages","",3993.2,66.55,3370,5158,153.77
+"7. Cross-Scale CV, Invariance & Fig. S15","R/07_cross_scale_cv_synthesis.R","",203.1,3.38,350.7,1046.7,0.01
+"Total / Peak","All stages","",3963.7,66.06,3370,5158,153.77

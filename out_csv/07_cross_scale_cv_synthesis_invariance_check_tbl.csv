@@ -1,3 +1,3 @@
 Check,Metric_Tested,Baseline_Value,Perturbed_Value,Max_Abs_Diff,Status
-Coordinate-unit invariance (lppm daily food: m vs. km),Unit-invariant R2_lik & KL gain (vs. legacy McFadden R2),"R2_lik=0.5596, KL=0.4101 (McFadden=0.0684)","R2_lik=0.5596, KL=0.4101 (McFadden=-0.4507)",R2_lik: 2.1e-12; KL: 2.4e-12,PASS
+Coordinate-unit invariance (lppm daily food: m vs. km),Unit-invariant R2_lik & KL gain (vs. legacy McFadden R2),"R2_lik=0.5602, KL=0.4107 (McFadden=0.0685)","R2_lik=0.5602, KL=0.4107 (McFadden=-0.4513)",R2_lik: 2.1e-12; KL: 2.4e-12,PASS
 Choice-set (m) invariance (full-period strip clogit: m=20 vs. m=50 validation),Boyce rho_CV & out-of-sample KL gain (nats),"rho_CV=0.770, KL_CV=0.2003","rho_CV=0.770, KL_CV=0.1970",rho: 0.000; KL: 0.0033,PASS

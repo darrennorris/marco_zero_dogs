@@ -1,3 +1,6 @@
 Model,Ratio_per_100m,Response_Quantity
+"Campus route medoids (lppm, aligned, n = 41)","0.07 [0.02, 0.19]",Medoid intensity on route network
+"Local quadrats (NB GLM, aligned, n = 52)","0.24 [0.11, 0.54]",Unique dogs per survey-strip area
+"Local quadrats (Tweedie GLM, aligned, n = 52)","0.08 [0.03, 0.22]",Individual-weighted relative use
 "Fine survey strip (clogit, full period, n = 39 dogs)","0.30 [0.16, 0.55]",Relative selection strength (RSS)
 "Fine survey strip (clogit, aligned, n = 21 dogs)","0.38 [0.13, 1.11]",Relative selection strength (RSS)
