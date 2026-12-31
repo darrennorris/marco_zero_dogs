@@ -1,6 +1,6 @@
 ---
 title: "Supplemental Information S2: Free-Roaming Dogs Aggregate Near Anthropogenic Food While Observed Daytime Space-Use Extent Remains Unexplained"
-subtitle: "Supplemental Information S2 — Pipeline Version v57"
+subtitle: "Supplemental Information S2 — Pipeline Version v58"
 author: "Bruno Eduardo Prata Souza, Fernanda Michalski, Darren Norris"
 date: today
 format:
@@ -158,7 +158,11 @@ clean_s1_labels <- function(df) {
     v <- gsub("B\\.Fis[ií]ca", "Physics Building", v)
     v <- gsub("B\\.Medicina", "Medicine Building", v)
     v <- gsub("B\\.Fisioterapia", "Physiotherapy Building", v)
-    v <- gsub("B\\.Ci[eê]ncias Ambientais", "Environmental Sciences Building", v)
+    v <- gsub("B\\.\\s*Ci[eê]ncias Ambientais", "Environmental Sciences Building", v)
+    v <- gsub("B\\.\\s*Ci[eê]ncias Biol[oó]gicas", "Biological Sciences Building", v)
+    v <- gsub("\\bage_classAdulto\\b", "Age class (Adult)", v)
+    v <- gsub("\\bage_classIdoso\\b", "Age class (Senior)", v)
+    v <- gsub("\\bage_classAdolescente\\b", "Age class (Subadult)", v)
     v <- gsub("B\\.([A-ZÁÉÍÓÚÂÊÔÃÕÇ])", "Bldg. \\1", v)
     v <- gsub("\\bpeso_z\\b", "Body mass (z)", v)
     v <- gsub("\\bsex_finalMale\\b", "Male sex", v)
@@ -177,13 +181,14 @@ clean_s1_labels <- function(df) {
     v <- gsub("\\bprox_buildings_z\\b", "Proximity to campus buildings (z)", v)
     v <- gsub("\\bprox_footway_z\\b", "Proximity to survey route (z)", v)
     v <- gsub("\\bprox_human_food_z\\b", "Proximity to permanent outlets (z)", v)
+    v <- gsub("\\bprox_daily_feeder_z\\b", "Proximity to daily community stations (z)", v)
     df[[nm]] <- v
   }
   # Clean Portuguese / legacy column names
   cn <- names(df)
   cn <- gsub("^recurso_clean$", "Food Status", cn)
   cn <- gsub("^zona$", "Zone", cn)
-  cn <- gsub("^predio$", "Building", cn)
+  cn <- gsub("^[Pp]redio$", "Building", cn)
   cn <- gsub("^Centroids_In_Window$", "Medoids_In_Window", cn)
   cn <- gsub("^Centroids In Window$", "Medoids In Window", cn)
   cn <- gsub("^Desativada$", "Inactive", cn)
@@ -201,7 +206,7 @@ clean_s1_labels <- function(df) {
 # - Automatically strips redundant hard-coded "Table S..." prefixes (LaTeX auto-numbers Table S1, S2, ...)
 # - Suppresses repeated Model/Period/Check/Domain/Panel + AIC cells inside multi-row model blocks
 # - Places \addlinespace strictly between model blocks (never arbitrarily every 5 rows)
-render_s1_tbl <- function(df, caption = NULL, digits = 3, wide = FALSE, landscape = FALSE, col_names = NULL) {
+render_s1_tbl <- function(df, caption = NULL, digits = 3, wide = FALSE, landscape = FALSE, col_names = NULL, already_landscape = FALSE) {
   if (is.null(df) || !is.data.frame(df) || nrow(df) == 0) return(invisible(NULL))
   df <- clean_s1_labels(df)
   if (!is.null(caption) && nzchar(caption)) {
@@ -339,7 +344,7 @@ print_clean_log <- function(log_vec, strip_table_patterns = character(0)) {
 
 ## Overview
 
-This reproducible Quarto report (**Supplemental Information S2 (v57)**) accompanies our *PeerJ* manuscript (*`r M$manuscript_title`*) and the curated submission PDF (**Supplemental Information S1**, compiled from `peerj_supplemental_analysis_v57.qmd`). Hosted live at <https://darrennorris.github.io/marco_zero_dogs/> from the open repository <https://github.com/darrennorris/marco_zero_dogs>, it renders directly from the pre-computed analysis bundles (`out_rds/01`–`07.rds`) and tabular exports (`out_csv/*.csv`) produced by `R/run_all.R`, including interactive `mapview` QA maps, complete diagnostic logs, `sessionInfo()`, and standalone 300-DPI publication figure scripts.
+This reproducible Quarto report (**Supplemental Information S2 (v58)**) accompanies our *PeerJ* manuscript (*`r M$manuscript_title`*) and the curated submission PDF (**Supplemental Information S1**, compiled from `peerj_supplemental_analysis_v58.qmd`). Hosted live at <https://darrennorris.github.io/marco_zero_dogs/> from the open repository <https://github.com/darrennorris/marco_zero_dogs>, it renders directly from the pre-computed analysis bundles (`out_rds/01`–`07.rds`) and tabular exports (`out_csv/*.csv`) produced by `R/run_all.R`, including interactive `mapview` QA maps, complete diagnostic logs, `sessionInfo()`, and standalone 300-DPI publication figure scripts.
 
 ```{r}
 #| label: list-exported-files
@@ -502,9 +507,9 @@ if (exists("effort_bias_joint_tbl")) {
 ```
 
 
-### 1.0 Supplemental Methods: GIS Geometry, Provisioning Weighting, and Building-Matching Details
+### 1.0 Supplemental Methods: GIS Geometry, Provisioning Weighting, and Joint Range Restriction Details
 
-To keep the main-text Methods concise while preserving full analytical reproducibility, granular GIS, weighting, and matching specifications are consolidated here:
+To keep the main-text Methods concise while preserving full analytical reproducibility, granular GIS, weighting, and joint range restriction specifications are consolidated here:
 
 - **GIS layers and route-network geometry:** Base campus layers (26.18 ha surveyed area after 5 m zone buffering, 103 campus-wide building polygons including 85 intersecting Zones 1 and 2, and pedestrian footways) were derived from OpenStreetMap, field-validated, and merged with mobile GPS tracks into a deduplicated 6.43 km footway network in SIRGAS 2000 / UTM zone 22S (`EPSG:31982`). Open-access ground-floor corridors and covered entrances were retained as accessible space coded as 0 m. Distance covariates were evaluated on a 5 m raster grid matching handheld GPS precision and verified against exact vector Euclidean distances (`sf::st_distance()`; Table S32). For linear-network point-process (`lppm`) modeling, the 6.43 km deduplicated footway layer was simplified at 1 m tolerance to a 6.07 km network (381 vertices, 370 segments; minimum segment length 1.11 m).
 - **Provisioning-intensity weighting and exclusions:** Co-located same-day station records within ~1.1 m were collapsed. At the visit level, daily observations received 30 active days/month, weekly observations 4.3, and inactive observations 0, then averaged across visits per station (yielding 12.87–30.0 days/month among daily-classified community stations, mean 27.4; Tables S3, S7). Single-survey daily stations (8/15) therefore received 30.0 days/month, whereas multi-survey stations whose status fluctuated across visits scored lower. Permanent campus food outlets received an analytical weight of 30.0 bowl-days/month (matching single-bowl daily stations and below one multi-bowl building at 47.2), so the 50 m Diggle-corrected Gaussian kernel density estimate (KDE) indexes local station frequency–density rather than caloric throughput. One off-campus overpass outlet, 1 monthly food singleton, 1 monthly water singleton, and 8 unknown-frequency food records were excluded consistently across all analyses. Water-station provisioning intensity correlated strongly with food provisioning intensity across quadrats (Pearson `r if (exists("model_data") && all(c("prov_intensity_z", "water_intensity_z") %in% names(model_data))) sprintf("r = %.3f", stats::cor(model_data$prov_intensity_z, model_data$water_intensity_z, use = "complete.obs")) else "r = 0.861"`) and was excluded from multivariable models to prevent collinearity.
@@ -1078,7 +1083,7 @@ if (exists("quadrat_date_split_tbl") && !is.null(quadrat_date_split_tbl) && nrow
 
 ## 4. Individual-Scale Diurnal Space Use (MCP & Unique Quadrats Used) and Fine-Scale Survey-Strip Space-Use Models
 
-This section combines the individual-scale ranging and unique-quadrats-used tests at the individual scale (Table 2; Figure 2) with the fine-scale daytime space-use models (Table 4; Figure 5). Minimum convex polygon (95% and 50% MCP) regressions and 1,000-resample case bootstraps test whether diurnal space use area scales with local *k* = 3 food dispersion, provisioning intensity, sex, or body mass after controlling for sighting count (`log_nobs`).
+This section combines the individual-scale space-use extent and unique-quadrats-used tests (Table 2; Figure 2) with the fine-scale daytime space-use models (Table 4; Figure 5). Minimum convex polygon (95% and 50% MCP) regressions and 1,000-resample case bootstraps test whether diurnal space use area scales with local *k* = 3 food dispersion, provisioning intensity, sex, or body mass after controlling for sighting count (`log_nobs`).
 
 **Sample-size funnel for individual-level MCP and fine-scale space-use models (`r M$n_dogs_cataloged` → `r M$n_dogs_in_window` → `r M$n_dogs_rsf_full` dogs):** Of the `r M$n_dogs_cataloged` cataloged non-juvenile dogs matched to standardized sightings, `r M$n_dogs_outside_only` dog was recorded exclusively outside the `r M$study_area_ha` ha surveyed study window, leaving `r M$n_dogs_in_window` inside-window dogs (`r M$n_sightings_in_window` sightings). Because each dog's conditional-logistic space-use model samples 1:20 available points inside that individual's buffered 95% MCP (`MCP + 50 m`), inclusion requires ≥ 5 inside-window sightings, ≥ 5 distinct coordinate locations, and a non-zero 95% MCP area (`hr_n5` cohort). In total, `r M$n_dogs_excluded_rsf` infrequently sighted dogs did not meet this threshold (accounting for only `r M$n_sightings_excluded_rsf` of `r M$n_sightings_in_window` sightings, or `r M$pct_sightings_excluded`), leaving **`r M$n_dogs_rsf_full` dogs (`r M$n_sightings_rsf_full_area` sightings; `r M$pct_sightings_retained` of inside-window sightings)** in the full surveyed-area space-use model. Restricting used and available locations to the ≤20 m survey strip removes `r M$n_sightings_off_strip` off-strip sightings while retaining all **`r M$n_dogs_rsf_full_strip` dogs (`r M$n_sightings_rsf_full_strip` sightings)** in the primary Full-Period Survey-Strip space-use model, and **`r M$n_dogs_rsf_aligned` dogs (`r M$n_sightings_rsf_aligned_strip` sightings)** within the temporally aligned Food-Mapping Window (with a companion ≥ 3 survey-sighting sensitivity check retaining `r M$n_dogs_rsf_aligned_ge3` dogs and `r M$n_sightings_rsf_aligned_ge3` sightings). Predictor standardization scales and KDE-omission and inverse-observation-weighting sensitivity checks follow the primary space-use table.
 
@@ -1258,24 +1263,24 @@ if (exists("fine_scale_sex_tbl") && is.data.frame(fine_scale_sex_tbl) && nrow(fi
 }
 ```
 
-## 5. Building-Perimeter Scale (<5 m): Joint Area & Strip-Exposure Matching, Effort-Standardized Bootstrap, & Tweedie Rate Models
+## 5. Building-Perimeter Scale (<5 m): Joint Range Restriction, Effort-Standardized Bootstrap, & Tweedie Rate Models
 
-This section evaluates building-perimeter dog aggregation (<5 m from campus building footprints; Manuscript Table 3C and Figure 4) in the same effort-standardized units as Figure 3 (**unique dogs / km / survey day**). To avoid confounding food presence with building size or survey effort, campus buildings without mapped food are restricted to the ≤20 m survey strip and jointly matched to the overlapping ranges of with-food buildings on **both** footprint area (`m^2`) and local strip-equivalent exposure inside each building's 20 m buffer (`walkway_area_ha / 4.0`, mirroring the 40 m survey-strip conversion in Figure 3; verified by back-to-back histograms and two-sample Kolmogorov–Smirnov tests in Section 5.1). Section 5.2 reports matched-sample rate summaries, 10,000-replicate matched-sample bootstraps, and lean Tweedie log-link rate-ratio models weighted by mean-1 normalized survey-strip area (`w_norm`); Section 5.3 prints the full building-level diagnostic log, and Section 5.4 reports individual-level building use, fidelity, and food-source generalism (Stage 6).
+This section evaluates building-perimeter dog aggregation (<5 m from campus building footprints; Manuscript Table 3C and Figure 4) in the same effort-standardized units as Figure 3 (**unique dogs / km / survey day**). To avoid confounding food presence with building size or survey effort, campus buildings without mapped food are restricted to the ≤20 m survey strip and restricted to the overlapping ranges of with-food buildings on **both** footprint area (`m^2`) and local strip-equivalent exposure inside each building's 20 m buffer (`walkway_area_ha / 4.0`, mirroring the 40 m survey-strip conversion in Figure 3; verified by back-to-back histograms and two-sample Kolmogorov–Smirnov tests in Section 5.1). Section 5.2 reports matched-sample rate summaries, 10,000-replicate matched-sample bootstraps, and lean Tweedie log-link rate-ratio models weighted by mean-1 normalized survey-strip area (`w_norm`); Section 5.3 prints the full building-level diagnostic log, and Section 5.4 reports individual-level building use, fidelity, and food-source generalism (Stage 6).
 
-### 5.1 Building Footprint Area & Strip-Exposure Matching (`Hmisc::histbackback`)
+### 5.1 Building Footprint Area & Strip-Exposure Joint Range Restriction (`Hmisc::histbackback`)
 
 ```{r}
 #| label: stage05-histbackback-plot
 #| echo: !expr knitr::is_html_output()
 #| fig-width: 8.5
 #| fig-height: 5.8
-#| fig-cap: !expr 'fmt_fig_cap("Density-scaled back-to-back histogram (Hmisc::histbackback, probability = TRUE) comparing building footprint area distributions between buildings with and without nearby mapped food sources after joint area- and strip-exposure matching.")'
+#| fig-cap: !expr 'fmt_fig_cap("Density-scaled back-to-back histogram (Hmisc::histbackback, probability = TRUE) comparing building footprint area distributions between buildings with and without nearby mapped food sources after joint area- and strip-exposure range restriction.")'
 
 has_hmisc <- requireNamespace("Hmisc", quietly = TRUE)
 
 plot_bldg_histbackback <- function(val_wo, val_w, brks, ks_prop_res, ks_raw_res,
                                    ylab_txt = "Building footprint area (m^2)",
-                                   main_txt = "Building Area Matching: Density Back-to-Back Histogram (Joint Area & Effort Filtered)") {
+                                   main_txt = "Building Area Support: Density Back-to-Back Histogram (Joint Range Restriction)") {
     op <- par(mar = c(5.2, 5.2, 4.2, 2.0))
     on.exit(par(op), add = TRUE)
     if (has_hmisc) {
@@ -1337,7 +1342,7 @@ if (exists("area_without_matched") && exists("area_with") && exists("area_brks")
 #| echo: !expr knitr::is_html_output()
 #| fig-width: 8.5
 #| fig-height: 5.8
-#| fig-cap: !expr 'fmt_fig_cap("Density-scaled back-to-back histogram (Hmisc::histbackback, probability = TRUE) comparing local strip-equivalent exposure inside 20 m building buffers (walkway_area_ha / 4.0, km) between buildings with and without nearby mapped food sources after joint area- and effort-range matching.")'
+#| fig-cap: !expr 'fmt_fig_cap("Density-scaled back-to-back histogram (Hmisc::histbackback, probability = TRUE) comparing local strip-equivalent exposure inside 20 m building buffers (walkway_area_ha / 4.0, km) between buildings with and without nearby mapped food sources after joint area- and strip-exposure range restriction.")'
 
 if (exists("effort_without_matched") && exists("effort_with") && exists("effort_brks")) {
   kse_p <- if (exists("ks_effort_hist_props")) ks_effort_hist_props else NULL
@@ -1345,7 +1350,7 @@ if (exists("effort_without_matched") && exists("effort_with") && exists("effort_
   plot_bldg_histbackback(
     effort_without_matched, effort_with, effort_brks, kse_p, kse_r,
     ylab_txt = "Strip-equivalent exposure inside 20 m buffer (km)",
-    main_txt = "Building Effort Matching: Density Back-to-Back Histogram (Joint Area & Effort Filtered)"
+    main_txt = "Building Strip-Exposure Support: Density Back-to-Back Histogram (Joint Range Restriction)"
   )
 }
 ```
@@ -1359,7 +1364,7 @@ if (exists("effort_without_matched") && exists("effort_with") && exists("effort_
 
 boot_cols <- c("Period", "Group", "n Bldgs", "% Incr.", "Obs. Rate", "Boot Rate", "Boot 95% CI", "Subsamp. CI", "p (Rate)", "Obs. Pool", "Boot Pool", "Pool 95% CI", "p (Pool)")
 if (exists("bldg_area_summary")) {
-  render_s1_tbl(bldg_area_summary, caption = "Building footprint area summary (m²) before and after joint area- and strip-exposure matching", digits = 1, wide = TRUE)
+  render_s1_tbl(bldg_area_summary, caption = "Building footprint area summary (m²) before and after joint area- and strip-exposure range restriction", digits = 1, wide = TRUE)
 }
 if (exists("bldg_effort_summary")) {
   render_s1_tbl(bldg_effort_summary, caption = "Local strip-equivalent exposure inside 20 m building buffers (walkway_area_ha / 4.0, km) before and after joint range restriction", digits = 4, wide = TRUE)
