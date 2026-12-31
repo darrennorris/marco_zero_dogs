@@ -17,7 +17,7 @@ import sys
 import zipfile
 
 
-CANONICAL_TITLE = "Anthropogenic Food Anchors Local Aggregation but Leaves Individual Space-Use Extent Unexplained in Free-Roaming Dogs"
+CANONICAL_TITLE = "Free-Roaming Dogs Aggregate Near Anthropogenic Food While Observed Daytime Space-Use Extent Remains Unexplained"
 
 def check_r_balance(code: str, label: str):
     stack = []

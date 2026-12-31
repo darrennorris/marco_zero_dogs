@@ -1,5 +1,5 @@
 ---
-title: "Supplemental Information S1: Anthropogenic Food Anchors Local Aggregation but Leaves Individual Space-Use Extent Unexplained in Free-Roaming Dogs"
+title: "Supplemental Information S1: Free-Roaming Dogs Aggregate Near Anthropogenic Food While Observed Daytime Space-Use Extent Remains Unexplained"
 author: "Bruno Eduardo Prata Souza, Fernanda Michalski, Darren Norris"
 date: today
 format:
@@ -463,6 +463,20 @@ print_clean_log <- function(log_vec, strip_table_patterns = character(0)) {
 
 This curated **Supplemental Information S1** provides all non-redundant supplemental statistical tables, diagnostic summaries, and supplemental figures (**Figs. S1–S15**) supporting our *PeerJ* manuscript (*`r M$manuscript_title`*). To keep this submission document concise, raw R console logs, `sessionInfo()`, and interactive `mapview` QA maps are hosted in the companion open repository (<https://github.com/darrennorris/marco_zero_dogs>) and rendered live as **Supplemental Information S2 (HTML)** at <https://darrennorris.github.io/marco_zero_dogs/> via `peerj_supplemental_analysis_git.qmd`.
 
+### Prediction-to-Supplement Navigation Index
+
+| Objective / Prediction | Pipeline Stage | Scale & Prespecified Test | Primary S1/S2 Section & Tables |
+| :--- | :---: | :--- | :--- |
+| **Obj. 1 / P1a** | 1, 2 | Daytime site fidelity (ICCs) & route-network medoid clustering (`lppm`) | Sections 1 & 2 (Tables S13, S18–S25; Figs. S3–S4) |
+| **Obj. 1 / P1b** | 6 | Individual food-building selection (<5 m), fidelity & generalism | Section 5.3 (Tables S69–S76; Fig. S9) |
+| **Obj. 1 / P1c** | 4 | Individual daytime 95% MCP space-use extent & RDH / trait scaling | Section 4 (Tables S40–S43, S48, S53) |
+| **Obj. 2 / P2a** | 3 | Local 80 × 80 m quadrat gradients (NB & Tweedie; mapped vs. unmapped) | Section 3 (Tables S26–S39; Figs. S5–S6) |
+| **Obj. 2 / P2b** | 5 | Local <5 m building-perimeter sighting rates (joint range restriction) | Section 5 (Tables S57–S68) |
+| **Obj. 3 / P3** | 4 | Fine-scale <=20 m survey-strip conditional logistic space-use models | Section 4 (Tables S44–S56) |
+| **Cross-Scale CV** | 7 | Out-of-sample predictive alignment, invariance audits & verification | Section 7 (Tables S77–S83; Fig. S15) |
+
+: {tbl-colwidths="[18, 12, 42, 28]"}
+
 ### Computational Runtime and Memory Summary
 
 ```{r}
@@ -589,7 +603,7 @@ if (exists("unique_dog_sex_tbl")) {
   render_s1_tbl(unique_dog_sex_tbl, caption = "Individual-level sex breakdown of unique non-juvenile dogs inside the 26.18 ha surveyed area (n = 78)", digits = 1)
 }
 if (exists("icc_sens_tbl")) {
-  render_s1_tbl(icc_sens_tbl, caption = "Spatial repeatability (Easting/Northing ICC) temporal-autocorrelation sensitivity: all resighted sightings vs. >=7-day thinned intervals and monthly dog centroids", digits = 3)
+  render_s1_tbl(icc_sens_tbl, caption = "Spatial repeatability (Easting/Northing ICC) temporal-autocorrelation sensitivity: all resighted sightings vs. >=7-day thinned intervals and monthly dog centroids (n = 57 resighted dogs with 1,070 sightings yield 1,070 - 57 = 1,013 consecutive relocation pairs)", digits = 3)
 }
 if (exists("effort_bias_uni_tbl")) {
   render_s1_tbl(effort_bias_uni_tbl, caption = "Sampling-effort bias diagnostics (univariate Spearman, Pearson, and negative binomial GLM tests across full period n = 114, excluding 2 pilot peaks n = 112, and food-mapping window)", digits = 3, wide = TRUE)
@@ -609,8 +623,8 @@ if (exists("effort_bias_joint_tbl")) {
 To keep the main-text Methods concise while preserving full analytical reproducibility, granular GIS, weighting, and matching specifications are consolidated here:
 
 - **GIS layers and route-network geometry:** Base campus layers (26.18 ha surveyed area after 5 m zone buffering, 103 campus-wide building polygons including 85 intersecting Zones 1 and 2, and pedestrian footways) were derived from OpenStreetMap, field-validated, and merged with mobile GPS tracks into a deduplicated 6.43 km footway network in SIRGAS 2000 / UTM zone 22S (`EPSG:31982`). Open-access ground-floor corridors and covered entrances were retained as accessible space coded as 0 m. Distance covariates were evaluated on a 5 m raster grid matching handheld GPS precision and verified against exact vector Euclidean distances (`sf::st_distance()`; Table S32). For linear-network point-process (`lppm`) modeling, the 6.43 km deduplicated footway layer was simplified at 1 m tolerance to a 6.07 km network (381 vertices, 370 segments; minimum segment length 1.11 m).
-- **Provisioning-intensity weighting and exclusions:** Co-located same-day station records within ~1.1 m were collapsed. At the visit level, daily observations received 30 active days/month, weekly observations 4.3, and inactive observations 0, then averaged across visits per station (yielding 12.87–30.0 days/month among daily-classified community stations, mean 27.4; Tables S3, S7). Single-survey daily stations (8/15) therefore received 30.0 days/month, whereas multi-survey stations whose status fluctuated across visits scored lower. Permanent campus food outlets received an analytical weight of 30.0 bowl-days/month (matching single-bowl daily stations and below one multi-bowl building at 47.2), so the 50 m Diggle-corrected Gaussian kernel density estimate (KDE) indexes local station frequency–density rather than caloric throughput. One off-campus overpass outlet, 1 monthly food singleton, 1 monthly water singleton, and 8 unknown-frequency food records were excluded consistently across all analyses.
-- **Building-perimeter matching and strip-exposure standardization:** Across the 85 building polygons intersecting the surveyed area, all 6 permanent outlets (max 0.00 m) and 39 active community stations (15 daily, 24 weekly; max 4.70 m) joined to 18 food-associated buildings (13 community-only, 2 permanent-only, 3 both). From the remaining 67 food-free polygons, range matching excluded 2 buildings >20 m from walked routes, 7 outside the food-building footprint-area range (150.9–1,671.6 m²), and 9 outside the local strip-exposure range (0.0551–0.1500 km), retaining 49 matched food-free buildings (67 matched buildings total; Tables S57–S59). Inside each building's 20 m buffer, survey-strip area was converted to strip-equivalent route length as `walkway_area_ha / 4.0 ha km⁻¹` (1 km of 40 m survey strip = 4.0 ha), and cumulative unique dogs were divided by local strip-equivalent length and survey days (67 aligned; 115 full period) to yield effort-standardized cumulative sighting rates (unique dogs/km/survey day).
+- **Provisioning-intensity weighting and exclusions:** Co-located same-day station records within ~1.1 m were collapsed. At the visit level, daily observations received 30 active days/month, weekly observations 4.3, and inactive observations 0, then averaged across visits per station (yielding 12.87–30.0 days/month among daily-classified community stations, mean 27.4; Tables S3, S7). Single-survey daily stations (8/15) therefore received 30.0 days/month, whereas multi-survey stations whose status fluctuated across visits scored lower. Permanent campus food outlets received an analytical weight of 30.0 bowl-days/month (matching single-bowl daily stations and below one multi-bowl building at 47.2), so the 50 m Diggle-corrected Gaussian kernel density estimate (KDE) indexes local station frequency–density rather than caloric throughput. One off-campus overpass outlet, 1 monthly food singleton, 1 monthly water singleton, and 8 unknown-frequency food records were excluded consistently across all analyses. Water-station provisioning intensity correlated strongly with food provisioning intensity across quadrats (Pearson `r if (exists("model_data") && all(c("prov_intensity_z", "water_intensity_z") %in% names(model_data))) sprintf("r = %.3f", stats::cor(model_data$prov_intensity_z, model_data$water_intensity_z, use = "complete.obs")) else "r = 0.861"`) and was excluded from multivariable models to prevent collinearity.
+- **Building-perimeter joint range restriction and strip-exposure standardization:** Across the 85 building polygons intersecting the surveyed area, all 6 permanent outlets (max 0.00 m) and 39 active community stations (15 daily, 24 weekly; max 4.70 m) joined to 18 food-associated buildings (13 community-only, 2 permanent-only, 3 both). From the remaining 67 food-free polygons, joint range restriction excluded 2 buildings >20 m from walked routes, 7 outside the food-building footprint-area range (150.9–1,671.6 m²), and 9 outside the local strip-exposure range (0.0551–0.1500 km), retaining 49 matched food-free buildings (67 matched buildings total; post-restriction strip-exposure balance remained borderline at KS p = 0.052, SMD = 0.58; Tables S57–S59). Inside each building's 20 m buffer, survey-strip area was converted to strip-equivalent route length as `walkway_area_ha / 4.0` (where 1 km of 40 m survey strip equals 4.0 ha, i.e., 4.0 ha/km), and cumulative unique dogs were divided by local strip-equivalent length and survey days (67 aligned; 115 full period) to yield effort-standardized cumulative sighting rates (unique dogs/km/survey day).
 
 ### 1.1 Exploratory Spatial Distribution of Food-Availability Frequency Groups
 
@@ -1401,10 +1415,10 @@ if (exists("bldg_area_summary")) {
   render_s1_tbl(bldg_area_summary, caption = "Building footprint area summary (m²) before and after joint area- and strip-exposure matching", digits = 1, wide = TRUE)
 }
 if (exists("bldg_effort_summary")) {
-  render_s1_tbl(bldg_effort_summary, caption = "Local strip-equivalent exposure inside 20 m building buffers (walkway_area_ha / 4.0, km) before and after joint matching", digits = 4, wide = TRUE)
+  render_s1_tbl(bldg_effort_summary, caption = "Local strip-equivalent exposure inside 20 m building buffers (walkway_area_ha / 4.0, km) before and after joint range restriction", digits = 4, wide = TRUE)
 }
 if (exists("ks_summary_tbl")) {
-  render_s1_tbl(ks_summary_tbl, caption = "Two-sample Kolmogorov-Smirnov tests of building footprint area and strip-exposure distributions", digits = 4, wide = TRUE)
+  render_s1_tbl(ks_summary_tbl, caption = "Two-sample Kolmogorov-Smirnov tests of building footprint area and strip-exposure distributions (post-restriction strip-exposure standardized mean difference SMD = 0.58)", digits = 4, wide = TRUE)
 }
 if (exists("res_bldg_survey") && is.list(res_bldg_survey)) {
   if (!is.null(res_bldg_survey$summary_tbl)) {
@@ -2466,7 +2480,7 @@ if (file.exists(.fig3_path)) knitr::include_graphics(.fig3_path)
 .fig_cache_path <- file.path(fig_dir, "Figure_2.png")
 if (!file.exists(.fig_cache_path) || isTRUE(REGENERATE_FIGURES)) {
   # ==============================================================================
-  # FIGURE 2: Two-Panel Individual Food-Building Selection (P1a) & Ranging (P1b)
+  # FIGURE 2: Two-Panel Individual Food-Building Selection (P1b) & Daytime Space-Use Extent (P1c)
   # Single unified bottom Sex legend; exported to figures/Figure_2.png at 300 DPI.
   # ==============================================================================
   if (!exists("pal_sex")) pal_sex <- c("Female" = "#D55E00", "Male" = "#0072B2")
@@ -2579,7 +2593,7 @@ if (!file.exists(.fig_cache_path) || isTRUE(REGENERATE_FIGURES)) {
     dpi      = 300,
     bg       = "white"
   )
-  if (is_html) cat("Saved Figure_2.png (2-panel P1a + P1b) to:", fig_dir, "\n")
+  if (is_html) cat("Saved Figure_2.png (2-panel P1b + P1c) to:", fig_dir, "\n")
   invisible(gc(FALSE))
 }
 if (file.exists(.fig_cache_path)) knitr::include_graphics(.fig_cache_path)
@@ -2899,7 +2913,7 @@ if (exists("food_buildings_18_tbl") && !is.null(food_buildings_18_tbl) && nrow(f
 if (exists("manuscript_summary_metrics_tbl") && !is.null(manuscript_summary_metrics_tbl) && nrow(manuscript_summary_metrics_tbl) > 0) {
   render_s1_tbl(
     manuscript_summary_metrics_tbl,
-    "Verification summary of manuscript descriptive spatial and temporal metrics (sighting proximity to buildings, food-mapping window resighting coverage, consecutive relocation distances, and quadrat resource correlations).",
+    "Verification summary of manuscript descriptive spatial and temporal metrics (sighting proximity to buildings, food-mapping window resighting coverage, consecutive relocation distances across 1,013 sequential pairs from 57 resighted dogs [1,070 - 57], and quadrat resource correlations).",
     wide = TRUE
   )
 }
