@@ -1,5 +1,5 @@
 # Canonical manuscript title (single source of truth across code, QMDs, and manuscript_metrics.json)
-MANUSCRIPT_TITLE <- "Scale-Dependent Associations Between Anthropogenic Food Sources and Free-Roaming Dog Space Use on an Amazonian University Campus"
+MANUSCRIPT_TITLE <- "Anthropogenic Food Anchors Local Aggregation but Leaves Individual Space-Use Extent Unexplained in Free-Roaming Dogs"
 
 # ==============================================================================
 # 00_helpers.R — Packages, Global Options, and RDS/CSV Persistence Helpers

@@ -17,7 +17,7 @@ import sys
 import zipfile
 
 
-CANONICAL_TITLE = "Scale-Dependent Associations Between Anthropogenic Food Sources and Free-Roaming Dog Space Use on an Amazonian University Campus"
+CANONICAL_TITLE = "Anthropogenic Food Anchors Local Aggregation but Leaves Individual Space-Use Extent Unexplained in Free-Roaming Dogs"
 
 def check_r_balance(code: str, label: str):
     stack = []

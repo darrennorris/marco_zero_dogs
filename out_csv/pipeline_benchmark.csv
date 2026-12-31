@@ -1,11 +1,11 @@
 "Stage","Script","Substage","Elapsed_s","Elapsed_min","Post_RAM_MB","Peak_RAM_MB","RDS_MB"
-"1. Data, Effort & Spatial Context","R/01_data_and_spatial.R","",101.4,1.69,358.4,609.6,1.75
-"2a. 2D Point-Process & Network Setup","R/02_point_process.R","a",276.6,4.61,3370,4488.8,NA
-"2b. Linear-Network CSR, lppm & DCLF Envelopes","R/02_point_process.R","b",2519.2,41.99,3355.6,5158,55.61
-"3. Local Quadrat Models (80 x 80 m)","R/03_quadrat_models.R","",82.2,1.37,421.1,701.8,7.92
-"4. Individual MCP & Fine-Scale Space Use","R/04_individual_rsf.R","",294.8,4.91,352.5,1008.8,63
-"5. Building-Level Tweedie & Bootstraps","R/05_building_models.R","",60.9,1.02,653.9,1322.4,25.46
-"6a. RDS Load & Per-Dog Building Prep","R/06_individual_buildings.R","a",15.7,0.26,1748.3,1861.7,NA
-"6b. 10,000-Rep Bootstraps, Fidelity & Specialization","R/06_individual_buildings.R","b",409.8,6.83,1515.6,2721,0.02
-"7. Cross-Scale CV, Invariance & Fig. S15","R/07_cross_scale_cv_synthesis.R","",203.1,3.38,350.7,1046.7,0.01
-"Total / Peak","All stages","",3963.7,66.06,3370,5158,153.77
+"1. Data, Effort & Spatial Context","R/01_data_and_spatial.R","",111.9,1.86,366.8,640.3,1.75
+"2a. 2D Point-Process & Network Setup","R/02_point_process.R","a",90,1.5,395.9,662.7,NA
+"2b. Linear-Network CSR, lppm & DCLF Envelopes","R/02_point_process.R","b",2093.9,34.9,389.9,684,55.62
+"3. Local Quadrat Models (80 x 80 m)","R/03_quadrat_models.R","",86,1.43,429.5,716,8.03
+"4. Individual MCP & Fine-Scale Space Use","R/04_individual_rsf.R","",263.6,4.39,435.4,1356.7,63.12
+"5. Building-Level Tweedie & Bootstraps","R/05_building_models.R","",55.5,0.93,657.9,1356.6,25.6
+"6a. RDS Load & Per-Dog Building Prep","R/06_individual_buildings.R","a",13.1,0.22,1756.5,1954.6,NA
+"6b. 10,000-Rep Bootstraps, Fidelity & Specialization","R/06_individual_buildings.R","b",332.9,5.55,1522.3,2887.6,0.02
+"7. Cross-Scale CV, Invariance & Fig. S15","R/07_cross_scale_cv_synthesis.R","",102.7,1.71,432.8,2400.2,0.01
+"Total / Peak","All stages","",3149.6,52.49,1756.5,2887.6,154.15

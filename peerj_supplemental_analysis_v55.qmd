@@ -1,5 +1,5 @@
 ---
-title: "Supplemental Information S1: Scale-Dependent Associations Between Anthropogenic Food Sources and Free-Roaming Dog Space Use on an Amazonian University Campus"
+title: "Supplemental Information S1: Anthropogenic Food Anchors Local Aggregation but Leaves Individual Space-Use Extent Unexplained in Free-Roaming Dogs"
 author: "Bruno Eduardo Prata Souza, Fernanda Michalski, Darren Norris"
 date: today
 format:
@@ -1458,7 +1458,7 @@ if (exists("p1a_overall_tbl")) {
     dplyr::select(Period, Min_Obs, Benchmark, Group, n_dogs, Obs_Mean, Excess_Mean, Excess_CI95, Manly_w_Mean, Pct_Above_Pi, Wilcox_p)
   render_s1_tbl(
     p1a_s1_sub,
-    caption = "Individual-level non-parametric food-building selection (P1a; <5 m of 67 jointly matched buildings): observed mean proportion, excess over matched availability, 10,000-replicate bootstrap 95% CI, Manly selection ratio w, percentage of dogs above availability, and one-sample Wilcoxon signed-rank p-value (all dogs, females, and males)",
+    caption = "Individual-level non-parametric food-building selection (P1b; <5 m of 67 jointly matched buildings): observed mean proportion, excess over matched availability, 10,000-replicate bootstrap 95% CI, Manly selection ratio w, percentage of dogs above availability, and one-sample Wilcoxon signed-rank p-value (all dogs, females, and males)",
     digits = 3,
     wide = TRUE,
     already_landscape = TRUE
@@ -1480,7 +1480,7 @@ if (exists("p1a_sex_comp_tbl")) {
     dplyr::select(Period, Min_Obs, Benchmark, n_Male, n_Female, Male_Excess, Female_Excess, Diff_Mean_M_F, Diff_Mean_CI95, MW_W, MW_p)
   render_s1_tbl(
     p1a_sex_s1,
-    caption = "Between-sex comparison (Male vs. Female) of individual excess food-building use (P1a): two-sample Mann-Whitney U tests and 10,000-replicate stratified bootstrap 95% CIs on Male minus Female excess proportion",
+    caption = "Between-sex comparison (Male vs. Female) of individual excess food-building use (P1b): two-sample Mann-Whitney U tests and 10,000-replicate stratified bootstrap 95% CIs on Male minus Female excess proportion",
     digits = 3,
     wide = TRUE
   )
@@ -1488,7 +1488,7 @@ if (exists("p1a_sex_comp_tbl")) {
 if (exists("p1b_parsimonious_tbl")) {
   render_s1_tbl(
     p1b_parsimonious_tbl,
-    caption = "Parsimonious two-predictor individual space-use extent models (P1b): log(95% MCP) regressed on proportion of food-building sightings or unique matched buildings visited, controlling for log(n_obs), alongside non-parametric Spearman rank correlations",
+    caption = "Parsimonious two-predictor individual space-use extent models (P1c): log(95% MCP) regressed on proportion of food-building sightings or unique matched buildings visited, controlling for log(n_obs), alongside non-parametric Spearman rank correlations",
     digits = 3,
     wide = TRUE
   )

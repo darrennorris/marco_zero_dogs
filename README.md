@@ -1,4 +1,4 @@
-# Scale-Dependent Associations Between Anthropogenic Food Sources and Free-Roaming Dog Space Use on an Amazonian University Campus
+# Anthropogenic Food Anchors Local Aggregation but Leaves Individual Space-Use Extent Unexplained in Free-Roaming Dogs
 
 [![DOI](https://zenodo.org/badge/github/1509323556.svg)](https://doi.org/10.5281/zenodo.25610948)
 
@@ -37,7 +37,7 @@ marco_zero_dogs/
 ├── out_rds/                           # Analysis-ready stage bundles (01_data_and_spatial.rds – 06_individual_buildings.rds)
 ├── out_csv/                           # Machine-readable tabular model outputs and diagnostics (243 CSV files)
 ├── figures/                           # Exported 300-DPI publication and supplemental PNG figures
-├── peerj_supplemental_analysis_v54.qmd # Curated Supplemental Information S1 PDF (PeerJ submission)
+├── peerj_supplemental_analysis_v55.qmd # Curated Supplemental Information S1 PDF (PeerJ submission)
 ├── peerj_supplemental_analysis_git.qmd # Full Supplemental Information S2 HTML (GitHub Pages)
 ├── _quarto.yml                        # Quarto HTML output configuration for GitHub Pages
 ├── .github/workflows/publish.yml      # GitHub Actions workflow auto-rendering index.html to gh-pages
@@ -57,7 +57,7 @@ quarto render peerj_supplemental_analysis_git.qmd --to html
 To compile the PDF version locally (requires LaTeX / tinytex with xelatex):
 
 ```Bash
-quarto render peerj_supplemental_analysis_v54.qmd --to pdf
+quarto render peerj_supplemental_analysis_v55.qmd --to pdf
 ```
 
 2. Reproduce Statistical Analyses Directly From Analysis-Ready Inputs (Stages 2–6)    
@@ -85,7 +85,7 @@ source("R/07_cross_scale_cv_synthesis.R")
 (Stage 1, R/01_data_and_spatial.R, requires the unshared raw monitoring files and is skipped during public reproduction.)
 
 ### Zero-Drift Metrics Export & Full QA Gate
-Running `R/run_all.R` (or rendering `peerj_supplemental_analysis_v54.qmd`) automatically writes `out_rds/manuscript_metrics.json`. After rendering S1 HTML and PDF, run:
+Running `R/run_all.R` (or rendering `peerj_supplemental_analysis_v55.qmd`) automatically writes `out_rds/manuscript_metrics.json`. After rendering S1 HTML and PDF, run:
 ```bash
-python3 check_sync.py --version v54 --docx PeerJ_Manuscript_UNIFAP_Free_Roaming_Dogs_v129_ReviewConsensusSync.docx --html peerj_supplemental_analysis_v54.html --pdf peerj_supplemental_analysis_v54.pdf --metrics out_rds/manuscript_metrics.json
+python3 check_sync.py --version v55 --docx PeerJ_Manuscript_UNIFAP_Free_Roaming_Dogs_v129_ReviewConsensusSync.docx --html peerj_supplemental_analysis_v55.html --pdf peerj_supplemental_analysis_v55.pdf --metrics out_rds/manuscript_metrics.json
 ```

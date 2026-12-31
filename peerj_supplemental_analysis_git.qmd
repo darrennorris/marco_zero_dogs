@@ -1,6 +1,6 @@
 ---
-title: "Supplemental Information S2: Scale-Dependent Associations Between Anthropogenic Food Sources and Free-Roaming Dog Space Use on an Amazonian University Campus"
-subtitle: "Supplemental Information S2 — Pipeline Version v54"
+title: "Supplemental Information S2: Anthropogenic Food Anchors Local Aggregation but Leaves Individual Space-Use Extent Unexplained in Free-Roaming Dogs"
+subtitle: "Supplemental Information S2 — Pipeline Version v55"
 author: "Bruno Eduardo Prata Souza, Fernanda Michalski, Darren Norris"
 date: today
 format:
@@ -339,7 +339,7 @@ print_clean_log <- function(log_vec, strip_table_patterns = character(0)) {
 
 ## Overview
 
-This reproducible Quarto report (**Supplemental Information S2 (v54)**) accompanies our *PeerJ* manuscript (*`r M$manuscript_title`*) and the curated submission PDF (**Supplemental Information S1**, compiled from `peerj_supplemental_analysis_v54.qmd`). Hosted live at <https://darrennorris.github.io/marco_zero_dogs/> from the open repository <https://github.com/darrennorris/marco_zero_dogs>, it renders directly from the pre-computed analysis bundles (`out_rds/01`–`07.rds`) and tabular exports (`out_csv/*.csv`) produced by `R/run_all.R`, including interactive `mapview` QA maps, complete diagnostic logs, `sessionInfo()`, and standalone 300-DPI publication figure scripts.
+This reproducible Quarto report (**Supplemental Information S2 (v55)**) accompanies our *PeerJ* manuscript (*`r M$manuscript_title`*) and the curated submission PDF (**Supplemental Information S1**, compiled from `peerj_supplemental_analysis_v55.qmd`). Hosted live at <https://darrennorris.github.io/marco_zero_dogs/> from the open repository <https://github.com/darrennorris/marco_zero_dogs>, it renders directly from the pre-computed analysis bundles (`out_rds/01`–`07.rds`) and tabular exports (`out_csv/*.csv`) produced by `R/run_all.R`, including interactive `mapview` QA maps, complete diagnostic logs, `sessionInfo()`, and standalone 300-DPI publication figure scripts.
 
 ```{r}
 #| label: list-exported-files
@@ -1404,13 +1404,13 @@ print_clean_log(`05_building_models_console_log`, strip_table_patterns = c("Tabl
 #| echo: !expr knitr::is_html_output()
 #| results: asis
 if (exists("p1a_overall_tbl")) {
-  render_s1_tbl(p1a_overall_tbl, caption = "Individual-level non-parametric food-building selection (P1a; <5 m of 67 jointly matched buildings) across all sighting thresholds, benchmarks, and sexes", digits = 3, wide = TRUE)
+  render_s1_tbl(p1a_overall_tbl, caption = "Individual-level non-parametric food-building selection (P1b; <5 m of 67 jointly matched buildings) across all sighting thresholds, benchmarks, and sexes", digits = 3, wide = TRUE)
 }
 if (exists("p1a_sex_comp_tbl")) {
-  render_s1_tbl(p1a_sex_comp_tbl, caption = "Between-sex comparison (Male vs. Female) of individual excess food-building use (P1a): Mann-Whitney U tests and 10,000-replicate stratified bootstrap 95% CIs", digits = 3, wide = TRUE)
+  render_s1_tbl(p1a_sex_comp_tbl, caption = "Between-sex comparison (Male vs. Female) of individual excess food-building use (P1b): Mann-Whitney U tests and 10,000-replicate stratified bootstrap 95% CIs", digits = 3, wide = TRUE)
 }
 if (exists("p1b_parsimonious_tbl")) {
-  render_s1_tbl(p1b_parsimonious_tbl, caption = "Parsimonious two-predictor individual space-use extent models (P1b) and Spearman rank correlations", digits = 3, wide = TRUE)
+  render_s1_tbl(p1b_parsimonious_tbl, caption = "Parsimonious two-predictor individual space-use extent models (P1c) and Spearman rank correlations", digits = 3, wide = TRUE)
 }
 if (exists("opt2_overlap_tbl")) {
   render_s1_tbl(opt2_overlap_tbl, caption = "Individual primary-building fidelity, Shannon effective number of buildings exp(H'), and cross-building overlap", digits = 3, wide = TRUE)
