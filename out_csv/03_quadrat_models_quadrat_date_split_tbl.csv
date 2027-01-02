@@ -1,4 +1,6 @@
-Subset,n_dates,n_quadrats,Daily_Food_IRR,CI_95,p_value,R2_lik
-Mapped food-survey window (Oct 2024–Jan 2026),67,52,0.529,"[0.370, 0.757]",<0.001,0.36
-Outside food-mapping window (pre/post dates),48,52,1.028,"[0.682, 1.549]",0.894,0.054
-Full monitoring period (all dates combined),115,52,0.923,"[0.645, 1.320]",0.660,0.079
+Subset,Dates,Dog sightings,Unique dogs,Quadrats,Combined daily food IRR [95% CI],p (daily),R2_lik (daily),Permanent outlets alone IRR [95% CI],p (perm.),R2_lik (perm.)
+Mapped food-survey window (Oct 2024–Jan 2026),67,600,41,52,"0.529 [0.370, 0.757]",<0.001,0.36,"0.714 [0.534, 0.955]",0.023,0.127
+Unmapped dates combined (pre + post),48,491,55,52,"1.028 [0.682, 1.549]",0.894,0.054,"0.941 [0.677, 1.308]",0.719,0.026
+Unmapped pre-mapping dates (Aug 2023–Oct 2024),23,276,34,52,"0.970 [0.469, 2.007]",0.935,0.028,"1.012 [0.624, 1.641]",0.961,0
+Unmapped post-mapping dates (Jan–Nov 2026),25,215,26,52,"0.937 [0.641, 1.369]",0.737,0.179,"0.787 [0.571, 1.087]",0.146,0.134
+Full monitoring period (all dates combined),115,1091,78,52,"0.923 [0.645, 1.320]",0.660,0.079,"0.882 [0.662, 1.175]",0.391,0.051

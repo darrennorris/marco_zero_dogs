@@ -1,5 +1,5 @@
 ---
-title: "Supplemental Information S1: Free-Roaming Dogs Aggregate Near Anthropogenic Food While Observed Daytime Space-Use Extent Remains Unexplained"
+title: "Supplemental Information S1: Free-Roaming Dogs Aggregate Near Anthropogenic Resources While Observed Daytime Space-Use Extent Remains Unexplained in a Human-Subsidized Landscape"
 author: "Bruno Eduardo Prata Souza, Fernanda Michalski, Darren Norris"
 date: today
 format:
@@ -466,7 +466,7 @@ print_clean_log <- function(log_vec, strip_table_patterns = character(0)) {
 
 ## Overview
 
-This curated **Supplemental Information S1** provides all non-redundant supplemental statistical tables, diagnostic summaries, and supplemental figures (**Figs. S1–S15**) supporting our *PeerJ* manuscript (*`r M$manuscript_title`*). To keep this submission document concise, raw R console logs, `sessionInfo()`, and interactive `mapview` QA maps are hosted in the companion open repository (<https://github.com/darrennorris/marco_zero_dogs>) and rendered live as **Supplemental Information S2 (HTML)** at <https://darrennorris.github.io/marco_zero_dogs/> via `peerj_supplemental_analysis_git.qmd`.
+This curated **Supplemental Information S1** provides all non-redundant supplemental statistical tables, diagnostic summaries, and supplemental figures (**Figs. S1–S17**) supporting our *PeerJ* manuscript (*`r M$manuscript_title`*). To keep this submission document concise, raw R console logs, `sessionInfo()`, and interactive `mapview` QA maps are hosted in the companion open repository (<https://github.com/darrennorris/marco_zero_dogs>) and rendered live as **Supplemental Information S2 (HTML)** at <https://darrennorris.github.io/marco_zero_dogs/> via `peerj_supplemental_analysis_git.qmd`.
 
 ### Prediction-to-Supplement Navigation Index
 
@@ -478,7 +478,7 @@ This curated **Supplemental Information S1** provides all non-redundant suppleme
 | **Obj. 2 / P2a** | 3 | Local 80 × 80 m quadrat gradients (NB & Tweedie; mapped vs. unmapped) | Section 3 (Tables S26–S39; Figs. S5–S6) |
 | **Obj. 2 / P2b** | 5 | Local <5 m building-perimeter sighting rates (joint range restriction) | Section 5 (Tables S57–S68) |
 | **Obj. 3 / P3** | 4 | Fine-scale <=20 m survey-strip conditional logistic space-use models | Section 4 (Tables S44–S56) |
-| **Cross-Scale CV** | 7 | Out-of-sample predictive alignment, invariance audits & verification | Section 7 (Tables S77–S83; Fig. S15) |
+| **Cross-Scale CV** | 7 | Out-of-sample predictive alignment, invariance audits & verification | Section 7 (Tables S77–S85; Figs. S15–S17) |
 
 : {tbl-colwidths="[18, 12, 42, 28]"}
 
@@ -1134,7 +1134,8 @@ if (exists("quadrat_slope_contrasts_tbl") && !is.null(quadrat_slope_contrasts_tb
 if (exists("quadrat_date_split_tbl") && !is.null(quadrat_date_split_tbl) && nrow(quadrat_date_split_tbl) > 0) {
   render_s1_tbl(
     quadrat_date_split_tbl,
-    "Quadrat-scale negative binomial GLM daily-food IRR split by survey dates (mapped food-survey window vs. unmapped pre/post dates vs. all monitoring dates combined)."
+    "Quadrat-scale negative binomial GLM IRRs split by survey dates (mapped window, combined unmapped dates, pre-mapping 2023–2024, post-mapping 2026, and full period), contrasting combined daily food against permanent outlets alone.",
+    wide = TRUE
   )
 }
 ```
@@ -2925,5 +2926,51 @@ if (exists("manuscript_summary_metrics_tbl") && !is.null(manuscript_summary_metr
     "Verification summary of manuscript descriptive spatial and temporal metrics (sighting proximity to buildings, food-mapping window resighting coverage, consecutive relocation distances across 1,013 sequential pairs from 57 resighted dogs [1,070 - 57], and quadrat resource correlations).",
     wide = TRUE
   )
+}
+```
+::: {.content-visible when-format="pdf"}
+\clearpage
+:::
+
+### 7.6 Analytic Scale Dependence (40–160 m Grains, Shifted Origins) and 9-Cluster Leave-One-Cluster-Out Sensitivity
+
+To evaluate analytic scale dependence (Modifiable Areal Unit Problem: grain and zonation) and test the permanent-outlet versus daily-community-station slope difference on a common physical distance unit, we refit Tweedie log-link models of aligned dog-days per strip-equivalent km (`dog_days_km = dog_days / (walkway_area_ha / 4.0)`) across seven grid grains (`40, 60, 80, 100, 120, 140, 160 m`) and 25 systematic shifted origins (`5 x 5` lattice at `0, 0.2g, 0.4g, 0.6g, 0.8g` in x and y). Distance predictors (`d_perm`, `d_comm`, `d_bldg`; omitting `d_inactive`, which was non-significant in primary 80 m models) are expressed per 50 m farther (`dist_m / 50`) so the Wald linear contrast $\exp(\beta_{\text{perm}} - \beta_{\text{comm}})$ directly quantifies the ratio of rate ratios per 50 m (values $<1$ indicate steeper falloff with distance from permanent outlets than from daily community stations). Provisioning intensity (`prov_intensity_z`) is excluded from the primary contrast model and added at 80 m as a sensitivity check. Coarse grains where any origin has fewer than five cells per parameter (`min EPV < 5`) are flagged with an asterisk (`*`), and Table S84 reports the number of converged models (`Valid (of 25)`) per grain. Because the 21 daily food sources form nine spatial clusters at 10 m (Table S9), we also rerun the 80 m contrast leaving out one cluster at a time.
+
+```{r table-s84-s85-quadrat-scale-loco}
+#| echo: !expr knitr::is_html_output()
+#| results: asis
+if (exists("quadrat_scale_summary_tbl") && !is.null(quadrat_scale_summary_tbl) && nrow(quadrat_scale_summary_tbl) > 0) {
+  render_s1_tbl(
+    quadrat_scale_summary_tbl,
+    "Analytic scale dependence of permanent-outlet versus daily-community-station distance slopes (per 50 m farther) and their Wald ratio of rate ratios across 40–160 m quadrat grains and 25 systematic shifted origins (5 x 5 lattice; Tweedie log-link on aligned dog-days per strip-equivalent km; * indicates min EPV < 5 across origins), plus an 80 m sensitivity check adding provisioning intensity.",
+    wide = TRUE
+  )
+}
+if (exists("quadrat_loco_tbl") && !is.null(quadrat_loco_tbl) && nrow(quadrat_loco_tbl) > 0) {
+  render_s1_tbl(
+    quadrat_loco_tbl,
+    "Leave-one-cluster-out (LOCO) sensitivity of the 80 m permanent-minus-community Tweedie contrast (per 50 m farther) across the nine 10 m spatial clusters of daily food sources (Table S9).",
+    wide = TRUE
+  )
+}
+```
+
+```{r stage03-fig-s16}
+#| echo: !expr knitr::is_html_output()
+#| fig-cap: !expr 'fmt_fig_cap("Forest plot of per-50 m rate ratios for permanent outlets, daily community stations, and the permanent-to-community ratio of rate ratios across 40–160 m quadrat grains and 25 systematic shifted origins (5 x 5 lattice; Tweedie log-link on aligned dog-days per strip-equivalent km). Filled points show the base origin (0, 0) with 95% CIs; open points show the 24 shifted origins; shaded bars show the 25-origin range.")'
+#| out-width: "100%"
+fig_s16_file <- file.path(fig_dir, "Figure_S16_quadrat_scale_forest.png")
+if (file.exists(fig_s16_file)) {
+  knitr::include_graphics(fig_s16_file)
+}
+```
+
+```{r stage03-fig-s17}
+#| echo: !expr knitr::is_html_output()
+#| fig-cap: !expr 'fmt_fig_cap("Analytic scale dependence across 40–160 m quadrat grains showing (A) per-50 m effect sizes (permanent outlets, daily community stations, and permanent-to-community ratio of rate ratios) and (B) likelihood-based variation explained (R2_lik, %). Filled points show well-powered grains (all 25 origins EPV >= 5) across the 5 x 5 shifted-origin lattice; open points in the shaded region show converged low-EPV coarse grains (min EPV < 5). LOESS smooths and 95% variation intervals are fit strictly to EPV >= 5 grains; dotted vertical line marks the primary 80 m grain.")'
+#| out-width: "100%"
+fig_s17_file <- file.path(fig_dir, "Figure_S17_quadrat_scale_curves.png")
+if (file.exists(fig_s17_file)) {
+  knitr::include_graphics(fig_s17_file)
 }
 ```

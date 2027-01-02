@@ -30,7 +30,7 @@ This file is the canonical contract for all manuscript drafts (`.docx`), Quarto 
 
 ## 2. Manuscript Writing & Framing Guardrails (*PeerJ* Urban Ecology)
 
-1. **Title:** Exact canonical title (locked across manuscript, `R/00_helpers.R` `MANUSCRIPT_TITLE`, S1/S2 QMDs, `README.md`, `manuscript_metrics.json`, and `check_sync.py`; never alter unless explicitly changed by the author): *Free-Roaming Dogs Aggregate Near Anthropogenic Food While Observed Daytime Space-Use Extent Remains Unexplained* (111 characters; ≤ 250 characters).
+1. **Title:** Exact canonical title (locked across manuscript, `R/00_helpers.R` `MANUSCRIPT_TITLE`, S1/S2 QMDs, `README.md`, `manuscript_metrics.json`, and `check_sync.py`; never alter unless explicitly changed by the author): *Free-Roaming Dogs Aggregate Near Anthropogenic Resources While Observed Daytime Space-Use Extent Remains Unexplained in a Human-Subsidized Landscape* (148 characters; ≤ 250 characters).
 2. **Abstract:** Strictly **< 500 words and < 3,000 characters with spaces** (*PeerJ* hard limit). Zero diagnostic *p*-values (e.g., matching balance `p = 0.052`), zero minor exclusion counts, and zero sensitivity-model caveats. Lead with the four ecological findings and tropical campus management takeaways.
 3. **Introduction:** Bridge global urban ecology (predictable anthropogenic food subsidies + Global South tropical heat/built shade) → Amazonian/Brazilian gap → crisp ecological predictions (save operational boundaries for Methods) → local/regional/global significance bridge. Maintain strong ecological/One Health reference balance (≥ 50% of references).
 4. **Materials & Methods:**

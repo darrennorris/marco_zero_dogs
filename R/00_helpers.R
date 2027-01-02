@@ -1,5 +1,5 @@
 # Canonical manuscript title (single source of truth across code, QMDs, and manuscript_metrics.json)
-MANUSCRIPT_TITLE <- "Free-Roaming Dogs Aggregate Near Anthropogenic Food While Observed Daytime Space-Use Extent Remains Unexplained"
+MANUSCRIPT_TITLE <- "Free-Roaming Dogs Aggregate Near Anthropogenic Resources While Observed Daytime Space-Use Extent Remains Unexplained in a Human-Subsidized Landscape"
 
 # ==============================================================================
 # 00_helpers.R — Packages, Global Options, and RDS/CSV Persistence Helpers

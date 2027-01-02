@@ -1265,37 +1265,69 @@ quadrat_slope_contrasts_tbl <- dplyr::bind_rows(
   if (exists("tw_survey_corridor_nocat")) compute_wald_slope_contrasts(tw_survey_corridor_nocat, "Aligned Surveyed Quadrats Tweedie (n = 52)") else NULL
 )
 
-# Window-by-date split sensitivity (67 mapped-window dates vs. 48 unmapped dates vs. all 115 dates) (v52)
+# Window-by-date split sensitivity: mapped window vs. unmapped combined vs. pre-mapping (2023-2024) vs. post-mapping (2026) vs. full period,
+# contrasting combined daily food against permanent outlets alone (v61)
 quadrat_date_split_tbl <- NULL
 if (exists("sightings_campus") && exists("food_win_start") && exists("food_win_end") &&
     exists("build_quadrat_dataset") && isTRUE(has_footways)) {
   quadrat_date_split_tbl <- tryCatch({
-    s_in  <- sightings_campus |> dplyr::filter(date_clean >= food_win_start, date_clean <= food_win_end)
-    s_out <- sightings_campus |> dplyr::filter(date_clean < food_win_start | date_clean > food_win_end)
+    s_in   <- sightings_campus |> dplyr::filter(date_clean >= food_win_start, date_clean <= food_win_end)
+    s_out  <- sightings_campus |> dplyr::filter(date_clean < food_win_start | date_clean > food_win_end)
+    s_pre  <- sightings_campus |> dplyr::filter(date_clean < food_win_start)
+    s_post <- sightings_campus |> dplyr::filter(date_clean > food_win_end)
+
     fit_split <- function(s_df, lbl) {
+      if (is.null(s_df) || nrow(s_df) == 0L) return(NULL)
       qd <- build_quadrat_dataset(s_df, corridor_only = TRUE)
       if (is.null(qd) || nrow(qd) < 10L) return(NULL)
-      f_sp <- ind_dog ~ prov_intensity_z + dist_daily_z + dist_interm_z + dist_deact_z + dist_buildings_z + offset(log(walkway_area_ha))
-      m1 <- glmmTMB::glmmTMB(f_sp, family = glmmTMB::nbinom2, data = qd)
-      m0 <- glmmTMB::glmmTMB(ind_dog ~ 1 + offset(log(walkway_area_ha)), family = glmmTMB::nbinom2, data = qd)
-      cf <- summary(m1)$coefficients$cond
-      est <- cf["dist_daily_z", "Estimate"]
-      se  <- cf["dist_daily_z", "Std. Error"]
-      pv  <- cf["dist_daily_z", "Pr(>|z|)"]
-      r2l <- round(1 - exp(-2 * (as.numeric(stats::logLik(m1)) - as.numeric(stats::logLik(m0))) / nrow(qd)), 3)
+
+      n_dates_sub <- dplyr::n_distinct(s_df$date_clean)
+      dog_rows <- s_df |> dplyr::filter(espécie == "Canis familiaris")
+      n_dog_sight <- nrow(dog_rows)
+      n_dog_uniq  <- dplyr::n_distinct(dog_rows$Nome_clean)
+
+      fit_nb_term <- function(fml, term_name) {
+        tryCatch({
+          m1 <- glmmTMB::glmmTMB(fml, family = glmmTMB::nbinom2, data = qd)
+          m0 <- glmmTMB::glmmTMB(ind_dog ~ 1 + offset(log(walkway_area_ha)), family = glmmTMB::nbinom2, data = qd)
+          cf <- summary(m1)$coefficients$cond
+          est <- cf[term_name, "Estimate"]
+          se  <- cf[term_name, "Std. Error"]
+          pv  <- cf[term_name, "Pr(>|z|)"]
+          r2l <- max(0, round(1 - exp(-2 * (as.numeric(stats::logLik(m1)) - as.numeric(stats::logLik(m0))) / nrow(qd)), 3))
+          list(
+            irr_ci = sprintf("%.3f [%.3f, %.3f]", exp(est), exp(est - 1.96 * se), exp(est + 1.96 * se)),
+            p_str  = ifelse(is.na(pv), "NA", ifelse(pv < 0.001, "<0.001", sprintf("%.3f", pv))),
+            r2l    = r2l
+          )
+        }, error = function(e) list(irr_ci = "NA", p_str = "NA", r2l = NA_real_))
+      }
+
+      f_daily <- ind_dog ~ prov_intensity_z + dist_daily_z + dist_interm_z + dist_deact_z + dist_buildings_z + offset(log(walkway_area_ha))
+      f_perm  <- ind_dog ~ dist_human_food_z + dist_buildings_z + offset(log(walkway_area_ha))
+      res_d <- fit_nb_term(f_daily, "dist_daily_z")
+      res_p <- fit_nb_term(f_perm,  "dist_human_food_z")
+
       tibble::tibble(
         Subset = lbl,
-        n_dates = dplyr::n_distinct(s_df$date_clean),
-        n_quadrats = nrow(qd),
-        Daily_Food_IRR = round(exp(est), 3),
-        CI_95 = sprintf("[%.3f, %.3f]", exp(est - 1.96 * se), exp(est + 1.96 * se)),
-        p_value = ifelse(pv < 0.001, "<0.001", sprintf("%.3f", pv)),
-        R2_lik = r2l
+        Dates = n_dates_sub,
+        `Dog sightings` = n_dog_sight,
+        `Unique dogs` = n_dog_uniq,
+        Quadrats = nrow(qd),
+        `Combined daily food IRR [95% CI]` = res_d$irr_ci,
+        `p (daily)` = res_d$p_str,
+        `R2_lik (daily)` = res_d$r2l,
+        `Permanent outlets alone IRR [95% CI]` = res_p$irr_ci,
+        `p (perm.)` = res_p$p_str,
+        `R2_lik (perm.)` = res_p$r2l
       )
     }
+
     dplyr::bind_rows(
-      fit_split(s_in,  "Mapped food-survey window (Oct 2024–Jan 2026)"),
-      fit_split(s_out, "Outside food-mapping window (pre/post dates)"),
+      fit_split(s_in,   "Mapped food-survey window (Oct 2024–Jan 2026)"),
+      fit_split(s_out,  "Unmapped dates combined (pre + post)"),
+      fit_split(s_pre,  "Unmapped pre-mapping dates (Aug 2023–Oct 2024)"),
+      fit_split(s_post, "Unmapped post-mapping dates (Jan–Nov 2026)"),
       fit_split(sightings_campus, "Full monitoring period (all dates combined)")
     )
   }, error = function(e) {
@@ -1304,5 +1336,520 @@ if (exists("sightings_campus") && exists("food_win_start") && exists("food_win_e
   })
 }
 
-.stage_new_objs <- unique(c(.stage_new_objs, "quadrat_fit_tbl", "quadrat_diag_tbl", "quadrat_slope_contrasts_tbl", "quadrat_date_split_tbl"))
+# ==============================================================================
+# Analytic Scale Dependence (40–160 m Grains x 4 Shifted Origins), Common per-50 m
+# Permanent-minus-Community Tweedie Contrast (dog_days_km), & 9-Cluster LOCO (v61)
+# ==============================================================================
+quadrat_scale_raw_df      <- NULL
+quadrat_scale_summary_tbl <- NULL
+quadrat_loco_tbl          <- NULL
+fig_s16_path              <- NULL
+fig_s17_path              <- NULL
+
+if (exists("sightings_campus") && exists("food_win_start") && exists("food_win_end") &&
+    isTRUE(has_footways) && exists("human_sf") && exists("feeders_daily_sf") &&
+    exists("feeders_deact_sf") && isTRUE(use_local_gis)) {
+
+  message("  [Stage 3] Running multi-grain (40–160 m) x 5x5 (25) shifted-origin Tweedie (dog_days_km) scaling & 9-cluster LOCO ...")
+
+  s_aligned_dogs <- sightings_campus |>
+    dplyr::filter(date_clean >= food_win_start, date_clean <= food_win_end, espécie == "Canis familiaris") |>
+    sf::st_filter(walkway_buf20)
+
+  bb_study <- sf::st_bbox(study_poly)
+  xmin_bb  <- as.numeric(bb_study["xmin"])
+  ymin_bb  <- as.numeric(bb_study["ymin"])
+
+  study_geom_u <- sf::st_geometry(study_poly)
+  wb20_geom_u  <- sf::st_geometry(walkway_buf20)
+
+  build_scaled_quadrat_cells <- function(grain_m, shift_frac = c(0, 0),
+                                         human_pts = human_sf,
+                                         comm_pts  = feeders_daily_sf,
+                                         return_cent = FALSE) {
+    # Subtract shift_frac * grain_m from bbox origin so the shifted grid always covers study_poly completely
+    g_off <- c(xmin_bb - shift_frac[1] * grain_m, ymin_bb - shift_frac[2] * grain_m)
+    qg <- sf::st_make_grid(study_poly, cellsize = c(grain_m, grain_m), offset = g_off) |>
+      sf::st_as_sf() |>
+      sf::st_set_geometry("geometry") |>
+      tibble::rowid_to_column("quad_id") |>
+      dplyr::mutate(quad_id = as.character(quad_id))
+
+    # Fast spatial pre-filter: keep only cells intersecting the 20 m survey strip before polygon clipping
+    hit_wb <- lengths(sf::st_intersects(qg, wb20_geom_u)) > 0L
+    qg <- qg[hit_wb, , drop = FALSE]
+    if (nrow(qg) < 8L) return(NULL)
+    sf::st_agr(qg) <- "constant"
+
+    qs <- suppressWarnings(sf::st_intersection(qg, study_geom_u)) |>
+      dplyr::mutate(quad_area_ha = as.numeric(sf::st_area(geometry)) / 10000) |>
+      dplyr::filter(quad_area_ha > 0.05)
+    if (nrow(qs) < 8L) return(NULL)
+    sf::st_agr(qs) <- "constant"
+
+    fw_buf_sf <- suppressWarnings(sf::st_intersection(sf::st_sf(geometry = wb20_geom_u), qs[, "quad_id"]))
+    fw_buf_df <- fw_buf_sf |>
+      dplyr::mutate(buf_ha = as.numeric(sf::st_area(sf::st_geometry(fw_buf_sf))) / 10000) |>
+      sf::st_drop_geometry() |>
+      dplyr::group_by(quad_id) |>
+      dplyr::summarise(walkway_area_ha = sum(buf_ha, na.rm = TRUE), .groups = "drop")
+
+    qs <- qs |>
+      dplyr::left_join(fw_buf_df, by = "quad_id") |>
+      dplyr::mutate(
+        walkway_area_ha   = tidyr::replace_na(walkway_area_ha, 0),
+        corridor_equiv_km = walkway_area_ha / 4.0
+      ) |>
+      dplyr::filter(walkway_area_ha > 0.05)
+
+    if (nrow(qs) < 8L) return(NULL)
+
+    sq_dogs <- sf::st_join(s_aligned_dogs, qs[, "quad_id"], left = FALSE) |>
+      sf::st_drop_geometry() |>
+      dplyr::group_by(quad_id) |>
+      dplyr::summarise(
+        dog_days = dplyr::n_distinct(paste(Nome_clean, date_clean)),
+        .groups = "drop"
+      )
+
+    qdf <- qs |>
+      dplyr::left_join(sq_dogs, by = "quad_id") |>
+      dplyr::mutate(
+        dog_days    = tidyr::replace_na(dog_days, 0L),
+        dog_days_km = dog_days / corridor_equiv_km
+      )
+
+    cent_sf <- sf::st_centroid(sf::st_set_agr(qdf, "constant"))
+    qdf$d_perm     <- as.numeric(apply(sf::st_distance(cent_sf, human_pts), 1, min)) / 50.0
+    qdf$d_comm     <- as.numeric(apply(sf::st_distance(cent_sf, comm_pts),  1, min)) / 50.0
+    qdf$d_inactive <- as.numeric(apply(sf::st_distance(cent_sf, feeders_deact_sf), 1, min)) / 50.0
+    qdf$d_bldg     <- as.numeric(terra::extract(pred_dist_r, terra::vect(qdf), fun = mean, na.rm = TRUE, exact = FALSE)[, 2]) / 50.0
+    qdf$prov_intensity_z <- as.numeric(scale(extract_im_vals(prov_intensity_im, cent_sf)))
+
+    out_df <- sf::st_drop_geometry(qdf)
+    if (isTRUE(return_cent)) return(list(df = out_df, cent = cent_sf))
+    out_df
+  }
+
+  fit_perm_comm_tweedie <- function(cells_df, include_prov = FALSE) {
+    empty_res <- list(
+      converged = FALSE, n_cells = if (is.null(cells_df)) 0L else nrow(cells_df),
+      epv = NA_real_, r2_lik_pct = NA_real_,
+      perm_rr = NA_real_, perm_lo = NA_real_, perm_hi = NA_real_, perm_p = NA_real_,
+      comm_rr = NA_real_, comm_lo = NA_real_, comm_hi = NA_real_, comm_p = NA_real_,
+      diff_rr = NA_real_, diff_lo = NA_real_, diff_hi = NA_real_, diff_p = NA_real_
+    )
+    if (is.null(cells_df) || nrow(cells_df) < 10L) return(empty_res)
+
+    fml <- if (isTRUE(include_prov)) {
+      dog_days_km ~ d_perm + d_comm + d_bldg + prov_intensity_z
+    } else {
+      dog_days_km ~ d_perm + d_comm + d_bldg
+    }
+
+    tryCatch({
+      ctrl_tw <- glmmTMB::glmmTMBControl(optCtrl = list(iter.max = 100, eval.max = 150))
+      m  <- glmmTMB::glmmTMB(fml, family = glmmTMB::tweedie(link = "log"), data = cells_df, control = ctrl_tw)
+      m0 <- glmmTMB::glmmTMB(dog_days_km ~ 1, family = glmmTMB::tweedie(link = "log"), data = cells_df, control = ctrl_tw)
+
+      conv_ok <- isTRUE(m$sdr$pdHess) && isTRUE(as.integer(m$fit$convergence) == 0L)
+      cf <- summary(m)$coefficients$cond
+      terms <- c("d_perm", "d_comm")
+      b_vec <- glmmTMB::fixef(m)$cond[terms]
+      V_mat <- stats::vcov(m)$cond[terms, terms]
+
+      if (!conv_ok || any(!is.finite(b_vec)) || any(!is.finite(V_mat))) {
+        empty_res$n_cells <- nrow(cells_df)
+        empty_res$epv <- nrow(cells_df) / length(glmmTMB::fixef(m)$cond)
+        return(empty_res)
+      }
+
+      L <- c(1, -1)
+      est_diff <- sum(L * b_vec)
+      se_diff  <- sqrt(drop(t(L) %*% V_mat %*% L))
+      p_diff   <- 2 * stats::pnorm(-abs(est_diff / se_diff))
+
+      ll1 <- as.numeric(stats::logLik(m))
+      ll0 <- as.numeric(stats::logLik(m0))
+      r2l <- max(0, 1 - exp(-2 * (ll1 - ll0) / nrow(cells_df)))
+
+      list(
+        converged  = TRUE,
+        n_cells    = nrow(cells_df),
+        epv        = nrow(cells_df) / length(glmmTMB::fixef(m)$cond),
+        r2_lik_pct = 100 * r2l,
+        perm_rr    = exp(cf["d_perm", "Estimate"]),
+        perm_lo    = exp(cf["d_perm", "Estimate"] - 1.96 * cf["d_perm", "Std. Error"]),
+        perm_hi    = exp(cf["d_perm", "Estimate"] + 1.96 * cf["d_perm", "Std. Error"]),
+        perm_p     = cf["d_perm", "Pr(>|z|)"],
+        comm_rr    = exp(cf["d_comm", "Estimate"]),
+        comm_lo    = exp(cf["d_comm", "Estimate"] - 1.96 * cf["d_comm", "Std. Error"]),
+        comm_hi    = exp(cf["d_comm", "Estimate"] + 1.96 * cf["d_comm", "Std. Error"]),
+        comm_p     = cf["d_comm", "Pr(>|z|)"],
+        diff_rr    = exp(est_diff),
+        diff_lo    = exp(est_diff - 1.96 * se_diff),
+        diff_hi    = exp(est_diff + 1.96 * se_diff),
+        diff_p     = p_diff
+      )
+    }, error = function(e) { message("    [Stage 3 Tweedie fit error] ", conditionMessage(e)); empty_res })
+  }
+
+  grains_m <- c(40, 60, 80, 100, 120, 140, 160)
+  shift_steps <- c(0.0, 0.2, 0.4, 0.6, 0.8)
+  origin_shifts <- list()
+  for (sx in shift_steps) {
+    for (sy in shift_steps) {
+      lbl <- if (sx == 0 && sy == 0) "Origin (0, 0)" else sprintf("Shift (+%.1fg, +%.1fg)", sx, sy)
+      origin_shifts[[lbl]] <- c(sx, sy)
+    }
+  }
+  n_origins_total <- length(origin_shifts)
+
+  scale_rows <- list()
+  cache_80_base <- NULL
+  for (g in grains_m) {
+    t_g0 <- proc.time()[["elapsed"]]
+    g_conv <- 0L
+    g_ncells <- NA_integer_
+    for (sh_nm in names(origin_shifts)) {
+      sh_vec <- origin_shifts[[sh_nm]]
+      if (g == 80 && sh_nm == "Origin (0, 0)") {
+        res_80 <- build_scaled_quadrat_cells(grain_m = g, shift_frac = sh_vec, return_cent = TRUE)
+        cache_80_base <- res_80
+        cdf <- if (is.null(res_80)) NULL else res_80$df
+      } else {
+        cdf <- build_scaled_quadrat_cells(grain_m = g, shift_frac = sh_vec)
+      }
+      fit <- fit_perm_comm_tweedie(cdf, include_prov = FALSE)
+      if (isTRUE(fit$converged)) g_conv <- g_conv + 1L
+      if (sh_nm == "Origin (0, 0)") g_ncells <- fit$n_cells
+      scale_rows[[length(scale_rows) + 1L]] <- tibble::tibble(
+        grain_m    = g,
+        origin_lbl = sh_nm,
+        shift_x    = sh_vec[1],
+        shift_y    = sh_vec[2],
+        is_base    = (sh_nm == "Origin (0, 0)"),
+        model_spec = "Main (no prov. KDE)",
+        converged  = fit$converged,
+        n_cells    = fit$n_cells,
+        epv        = round(fit$epv, 2),
+        epv_low    = !is.na(fit$epv) & fit$epv < 5.0,
+        r2_lik_pct = fit$r2_lik_pct,
+        perm_rr    = fit$perm_rr, perm_lo = fit$perm_lo, perm_hi = fit$perm_hi, perm_p = fit$perm_p,
+        comm_rr    = fit$comm_rr, comm_lo = fit$comm_lo, comm_hi = fit$comm_hi, comm_p = fit$comm_p,
+        diff_rr    = fit$diff_rr, diff_lo = fit$diff_lo, diff_hi = fit$diff_hi, diff_p = fit$diff_p
+      )
+    }
+    message(sprintf("    Grain %3d m: base n = %d cells | %d/%d origins converged (%.1fs)", g, g_ncells, g_conv, n_origins_total, proc.time()[["elapsed"]] - t_g0))
+  }
+
+  # Sensitivity check at primary 80 m (0, 0) adding prov_intensity_z (reusing cached 80 m grid)
+  cdf_80_base <- if (!is.null(cache_80_base)) cache_80_base$df else build_scaled_quadrat_cells(grain_m = 80, shift_frac = c(0, 0))
+  fit_80_prov <- fit_perm_comm_tweedie(cdf_80_base, include_prov = TRUE)
+  scale_rows[[length(scale_rows) + 1L]] <- tibble::tibble(
+    grain_m    = 80,
+    origin_lbl = "Origin (0, 0)",
+    shift_x    = 0.0,
+    shift_y    = 0.0,
+    is_base    = TRUE,
+    model_spec = "Sensitivity (+ prov. KDE)",
+    converged  = fit_80_prov$converged,
+    n_cells    = fit_80_prov$n_cells,
+    epv        = round(fit_80_prov$epv, 2),
+    epv_low    = !is.na(fit_80_prov$epv) & fit_80_prov$epv < 5.0,
+    r2_lik_pct = fit_80_prov$r2_lik_pct,
+    perm_rr    = fit_80_prov$perm_rr, perm_lo = fit_80_prov$perm_lo, perm_hi = fit_80_prov$perm_hi, perm_p = fit_80_prov$perm_p,
+    comm_rr    = fit_80_prov$comm_rr, comm_lo = fit_80_prov$comm_lo, comm_hi = fit_80_prov$comm_hi, comm_p = fit_80_prov$comm_p,
+    diff_rr    = fit_80_prov$diff_rr, diff_lo = fit_80_prov$diff_lo, diff_hi = fit_80_prov$diff_hi, diff_p = fit_80_prov$diff_p
+  )
+
+  quadrat_scale_raw_df <- dplyr::bind_rows(scale_rows)
+
+  # Grain-level low-EPV flag: TRUE if any of the 25 origins at a grain has EPV < 5
+  grain_epv_tbl <- quadrat_scale_raw_df |>
+    dplyr::filter(model_spec == "Main (no prov. KDE)") |>
+    dplyr::group_by(grain_m) |>
+    dplyr::summarise(grain_epv_low = any(epv_low, na.rm = TRUE), .groups = "drop")
+
+  quadrat_scale_raw_df <- quadrat_scale_raw_df |>
+    dplyr::left_join(grain_epv_tbl, by = "grain_m") |>
+    dplyr::mutate(grain_epv_low = ifelse(model_spec == "Main (no prov. KDE)", grain_epv_low, epv_low))
+
+  tryCatch(
+    readr::write_csv(quadrat_scale_raw_df, file.path("out_csv", "quadrat_scale_dependence_v61.csv")),
+    error = function(e) NULL
+  )
+
+  fmt_rr_ci <- function(est, lo, hi) {
+    ifelse(is.na(est), "Failed", sprintf("%.3f [%.3f, %.3f]", est, lo, hi))
+  }
+  fmt_p_vec <- function(pv) {
+    ifelse(is.na(pv), "NA", ifelse(pv < 0.001, "<0.001", sprintf("%.3f", pv)))
+  }
+
+  # Compact summary table: base (0,0) estimate + Valid (of 25) + 25-origin range across grains + 80 m prov_intensity_z sensitivity
+  base_rows <- quadrat_scale_raw_df |> dplyr::filter(is_base, model_spec == "Main (no prov. KDE)")
+  conv_main <- quadrat_scale_raw_df |>
+    dplyr::filter(model_spec == "Main (no prov. KDE)", converged == TRUE, is.finite(diff_rr))
+  shift_rng <- if (nrow(conv_main) > 0L) {
+    conv_main |>
+      dplyr::group_by(grain_m) |>
+      dplyr::summarise(
+        n_conv = dplyr::n(),
+        diff_rng = sprintf("%.3f–%.3f", min(diff_rr), max(diff_rr)),
+        r2_rng   = if (any(is.finite(r2_lik_pct))) sprintf("%.1f–%.1f%%", min(r2_lik_pct, na.rm = TRUE), max(r2_lik_pct, na.rm = TRUE)) else NA_character_,
+        .groups = "drop"
+      )
+  } else {
+    tibble::tibble(grain_m = numeric(0), n_conv = integer(0), diff_rng = character(0), r2_rng = character(0))
+  }
+
+  main_summary <- base_rows |>
+    dplyr::left_join(shift_rng, by = "grain_m") |>
+    dplyr::mutate(n_conv = ifelse(is.na(n_conv), 0L, n_conv)) |>
+    dplyr::transmute(
+      `Grain (m)` = paste0(grain_m, ifelse(grain_epv_low, " m*", " m")),
+      `Cells (EPV)` = sprintf("%d (%.1f)", n_cells, epv),
+      `Valid (of 25)` = sprintf("%d / %d", n_conv, n_origins_total),
+      `Permanent RR / 50 m [95% CI]` = fmt_rr_ci(perm_rr, perm_lo, perm_hi),
+      `Community RR / 50 m [95% CI]` = fmt_rr_ci(comm_rr, comm_lo, comm_hi),
+      `Perm / Comm Ratio [95% CI]`   = fmt_rr_ci(diff_rr, diff_lo, diff_hi),
+      `p (diff)` = fmt_p_vec(diff_p),
+      `25-origin Ratio range` = ifelse(is.na(diff_rng), "NA", diff_rng),
+      `R2_lik (%) [25-origin range]` = ifelse(is.na(r2_lik_pct), "NA", sprintf("%.1f%% [%s]", r2_lik_pct, r2_rng))
+    )
+
+  prov_row <- quadrat_scale_raw_df |>
+    dplyr::filter(model_spec == "Sensitivity (+ prov. KDE)") |>
+    dplyr::transmute(
+      `Grain (m)` = "80 m (+ prov. KDE)",
+      `Cells (EPV)` = sprintf("%d (%.1f)", n_cells, epv),
+      `Valid (of 25)` = "—",
+      `Permanent RR / 50 m [95% CI]` = fmt_rr_ci(perm_rr, perm_lo, perm_hi),
+      `Community RR / 50 m [95% CI]` = fmt_rr_ci(comm_rr, comm_lo, comm_hi),
+      `Perm / Comm Ratio [95% CI]`   = fmt_rr_ci(diff_rr, diff_lo, diff_hi),
+      `p (diff)` = fmt_p_vec(diff_p),
+      `25-origin Ratio range` = "—",
+      `R2_lik (%) [25-origin range]` = ifelse(is.na(r2_lik_pct), "NA", sprintf("%.1f%%", r2_lik_pct))
+    )
+
+  quadrat_scale_summary_tbl <- dplyr::bind_rows(main_summary, prov_row)
+
+  # ----------------------------------------------------------------------------
+  # Leave-One-Cluster-Out (LOCO) over the 9 daily-source clusters at 10 m (Table S9)
+  # ----------------------------------------------------------------------------
+  daily_tagged_sf <- dplyr::bind_rows(
+    sf::st_sf(src_type = "permanent", geometry = sf::st_geometry(human_sf)),
+    sf::st_sf(src_type = "community", geometry = sf::st_geometry(feeders_daily_sf))
+  )
+  dmat_daily <- as.matrix(sf::st_distance(daily_tagged_sf))
+  storage.mode(dmat_daily) <- "numeric"
+  hc_daily <- stats::hclust(stats::as.dist(dmat_daily), method = "single")
+  daily_tagged_sf$cluster_10m <- stats::cutree(hc_daily, h = 10)
+
+  loco_rows <- list()
+  for (cid in sort(unique(daily_tagged_sf$cluster_10m))) {
+    dropped <- daily_tagged_sf |> dplyr::filter(cluster_10m == cid)
+    kept    <- daily_tagged_sf |> dplyr::filter(cluster_10m != cid)
+    h_keep  <- kept |> dplyr::filter(src_type == "permanent")
+    c_keep  <- kept |> dplyr::filter(src_type == "community")
+    if (nrow(h_keep) < 1L || nrow(c_keep) < 1L) next
+
+    if (!is.null(cache_80_base)) {
+      cdf_loco <- cache_80_base$df
+      cdf_loco$d_perm <- as.numeric(apply(sf::st_distance(cache_80_base$cent, h_keep), 1, min)) / 50.0
+      cdf_loco$d_comm <- as.numeric(apply(sf::st_distance(cache_80_base$cent, c_keep), 1, min)) / 50.0
+    } else {
+      cdf_loco <- build_scaled_quadrat_cells(grain_m = 80, shift_frac = c(0, 0),
+                                             human_pts = h_keep, comm_pts = c_keep)
+    }
+    fit_loco <- fit_perm_comm_tweedie(cdf_loco, include_prov = FALSE)
+    loco_rows[[length(loco_rows) + 1L]] <- tibble::tibble(
+      `Dropped cluster (10 m)` = sprintf("Cluster %d", cid),
+      `Dropped sources` = sprintf("%d perm., %d comm.", sum(dropped$src_type == "permanent"), sum(dropped$src_type == "community")),
+      `Permanent RR / 50 m [95% CI]` = fmt_rr_ci(fit_loco$perm_rr, fit_loco$perm_lo, fit_loco$perm_hi),
+      `Community RR / 50 m [95% CI]` = fmt_rr_ci(fit_loco$comm_rr, fit_loco$comm_lo, fit_loco$comm_hi),
+      `Perm / Comm Ratio [95% CI]`   = fmt_rr_ci(fit_loco$diff_rr, fit_loco$diff_lo, fit_loco$diff_hi),
+      `p (diff)` = fmt_p_vec(fit_loco$diff_p),
+      `R2_lik (%)` = ifelse(is.na(fit_loco$r2_lik_pct), NA_real_, round(fit_loco$r2_lik_pct, 1))
+    )
+  }
+  quadrat_loco_tbl <- dplyr::bind_rows(loco_rows)
+  tryCatch(
+    readr::write_csv(quadrat_loco_tbl, file.path("out_csv", "quadrat_loco_9clusters_v61.csv")),
+    error = function(e) NULL
+  )
+
+  # ----------------------------------------------------------------------------
+  # Figure S16: Multi-Grain & 5x5 Shifted-Origin Forest Plot (Permanent, Community, Ratio)
+  # ----------------------------------------------------------------------------
+  tryCatch({
+    plot_df <- quadrat_scale_raw_df |>
+      dplyr::filter(model_spec == "Main (no prov. KDE)", converged)
+
+    if (nrow(plot_df) > 0L) {
+      forest_long <- dplyr::bind_rows(
+        plot_df |> dplyr::transmute(grain_m, origin_lbl, is_base, grain_epv_low, Term = "Permanent outlets (per 50 m)", est = perm_rr, lo = perm_lo, hi = perm_hi),
+        plot_df |> dplyr::transmute(grain_m, origin_lbl, is_base, grain_epv_low, Term = "Daily community stations (per 50 m)", est = comm_rr, lo = comm_lo, hi = comm_hi),
+        plot_df |> dplyr::transmute(grain_m, origin_lbl, is_base, grain_epv_low, Term = "Permanent / Community ratio", est = diff_rr, lo = diff_lo, hi = diff_hi)
+      ) |>
+        dplyr::mutate(
+          Term = factor(Term, levels = c(
+            "Permanent outlets (per 50 m)",
+            "Daily community stations (per 50 m)",
+            "Permanent / Community ratio"
+          )),
+          grain_fac = factor(paste0(grain_m, " m"), levels = rev(paste0(grains_m, " m"))),
+          y_num = as.numeric(grain_fac)
+        )
+
+      forest_rng <- forest_long |>
+        dplyr::group_by(Term, grain_m, y_num) |>
+        dplyr::summarise(
+          est_min = min(est, na.rm = TRUE),
+          est_max = max(est, na.rm = TRUE),
+          .groups = "drop"
+        )
+
+      term_cols <- c(
+        "Permanent outlets (per 50 m)"        = "#0072B2",
+        "Daily community stations (per 50 m)" = "#D55E00",
+        "Permanent / Community ratio"         = "#1B4332"
+      )
+
+      p_s16 <- ggplot2::ggplot(forest_long, ggplot2::aes(x = est, y = y_num, color = Term)) +
+        ggplot2::geom_vline(xintercept = 1.0, linetype = "dashed", color = "grey45", linewidth = 0.5) +
+        ggplot2::geom_segment(
+          data = forest_rng,
+          ggplot2::aes(x = est_min, xend = est_max, y = y_num, yend = y_num, color = Term),
+          linewidth = 3.2, alpha = 0.18, lineend = "round", inherit.aes = FALSE
+        ) +
+        ggplot2::geom_point(
+          data = dplyr::filter(forest_long, !is_base),
+          position = ggplot2::position_jitter(width = 0, height = 0.22, seed = 42),
+          shape = 21, fill = "white", size = 1.45, stroke = 0.55, alpha = 0.72
+        ) +
+        ggplot2::geom_errorbar(
+          data = dplyr::filter(forest_long, is_base),
+          ggplot2::aes(xmin = lo, xmax = hi),
+          width = 0, orientation = "y", linewidth = 0.85
+        ) +
+        ggplot2::geom_point(
+          data = dplyr::filter(forest_long, is_base),
+          size = 2.6
+        ) +
+        ggplot2::facet_wrap(~ Term, scales = "free_x", ncol = 3) +
+        ggplot2::scale_x_log10() +
+        ggplot2::scale_y_continuous(
+          breaks = seq_along(grains_m),
+          labels = rev(paste0(grains_m, " m"))
+        ) +
+        ggplot2::scale_color_manual(values = term_cols, guide = "none") +
+        ggplot2::labs(
+          x = "Rate ratio per 50 m farther / ratio of rate ratios (log scale; 95% CI)",
+          y = "Quadrat grid grain",
+          title = "Analytic scale dependence: permanent vs. community food slopes across grains and 5 x 5 shifted origins",
+          subtitle = "Filled points with 95% CI = base origin (0, 0); open points = 24 systematic shifted origins (0, 0.2g, 0.4g, 0.6g, 0.8g lattice); shaded bar = 25-origin range."
+        ) +
+        ggplot2::theme_bw(base_size = 10) +
+        ggplot2::theme(
+          strip.background = ggplot2::element_rect(fill = "#F0F4F3", color = "grey75"),
+          strip.text = ggplot2::element_text(face = "bold", size = 9.5),
+          panel.grid.minor = ggplot2::element_blank(),
+          plot.title = ggplot2::element_text(face = "bold", size = 11),
+          plot.subtitle = ggplot2::element_text(size = 8.4, color = "grey30")
+        )
+
+      fig_s16_path <- file.path(fig_dir, "Figure_S16_quadrat_scale_forest.png")
+      ggplot2::ggsave(fig_s16_path, p_s16, width = 11.4, height = 5.4, dpi = 300, bg = "white")
+
+      # ------------------------------------------------------------------------
+      # Figure S17: Scale (x) vs. Effect Size & Variation Explained (y)
+      #             Scatter (5x5 = 25 shifted origins) + Smoothed Line with Variation Interval
+      # ------------------------------------------------------------------------
+      eff_long <- dplyr::bind_rows(
+        plot_df |> dplyr::transmute(grain_m, origin_lbl, grain_epv_low, Series = "Permanent outlets (per 50 m)", val = perm_rr),
+        plot_df |> dplyr::transmute(grain_m, origin_lbl, grain_epv_low, Series = "Daily community stations (per 50 m)", val = comm_rr),
+        plot_df |> dplyr::transmute(grain_m, origin_lbl, grain_epv_low, Series = "Permanent / Community ratio", val = diff_rr)
+      ) |>
+        dplyr::mutate(Series = factor(Series, levels = c(
+          "Permanent outlets (per 50 m)",
+          "Daily community stations (per 50 m)",
+          "Permanent / Community ratio"
+        )))
+
+      eff_well  <- dplyr::filter(eff_long, !grain_epv_low)
+      eff_low   <- dplyr::filter(eff_long,  grain_epv_low)
+      r2_well   <- dplyr::filter(plot_df,  !grain_epv_low)
+      r2_low    <- dplyr::filter(plot_df,   grain_epv_low)
+
+      low_epv_grains <- plot_df |> dplyr::filter(grain_epv_low) |> dplyr::pull(grain_m)
+      xmin_shade <- if (length(low_epv_grains) > 0L) min(low_epv_grains) - 10 else NA_real_
+
+      p_s17a <- ggplot2::ggplot(eff_long, ggplot2::aes(x = grain_m, y = val, color = Series, fill = Series)) +
+        { if (!is.na(xmin_shade)) ggplot2::annotate("rect", xmin = xmin_shade, xmax = max(grains_m) + 6, ymin = -Inf, ymax = Inf, fill = "grey90", alpha = 0.55) } +
+        ggplot2::geom_hline(yintercept = 1.0, linetype = "dashed", color = "grey45", linewidth = 0.5) +
+        ggplot2::geom_vline(xintercept = 80, linetype = "dotted", color = "grey40", linewidth = 0.5) +
+        { if (nrow(eff_well) >= 4L) ggplot2::geom_smooth(data = eff_well, method = "loess", span = 0.9, se = TRUE, alpha = 0.16, linewidth = 0.95) } +
+        { if (nrow(eff_well) > 0L) ggplot2::geom_point(data = eff_well, position = ggplot2::position_jitter(width = 2.2, height = 0, seed = 42), shape = 16, size = 1.5, alpha = 0.55) } +
+        { if (nrow(eff_low) > 0L) ggplot2::geom_point(data = eff_low, position = ggplot2::position_jitter(width = 2.2, height = 0, seed = 42), shape = 21, fill = "white", stroke = 0.65, size = 1.5, alpha = 0.72, show.legend = FALSE) } +
+        ggplot2::scale_x_continuous(breaks = grains_m) +
+        ggplot2::scale_color_manual(values = term_cols) +
+        ggplot2::scale_fill_manual(values = term_cols) +
+        ggplot2::labs(
+          x = "Spatial grain (m)",
+          y = "Effect size (rate ratio per 50 m / contrast ratio)",
+          title = "(A) Effect size across spatial grains",
+          color = NULL, fill = NULL
+        ) +
+        ggplot2::theme_bw(base_size = 10) +
+        ggplot2::theme(
+          legend.position = "bottom",
+          legend.text = ggplot2::element_text(size = 8.2),
+          panel.grid.minor = ggplot2::element_blank(),
+          plot.title = ggplot2::element_text(face = "bold", size = 10.5)
+        )
+
+      p_s17b <- ggplot2::ggplot(plot_df, ggplot2::aes(x = grain_m, y = r2_lik_pct)) +
+        { if (!is.na(xmin_shade)) ggplot2::annotate("rect", xmin = xmin_shade, xmax = max(grains_m) + 6, ymin = -Inf, ymax = Inf, fill = "grey90", alpha = 0.55) } +
+        ggplot2::geom_vline(xintercept = 80, linetype = "dotted", color = "grey40", linewidth = 0.5) +
+        { if (nrow(r2_well) >= 4L) ggplot2::geom_smooth(data = r2_well, method = "loess", span = 0.9, se = TRUE, color = "#1B4332", fill = "#1B4332", alpha = 0.18, linewidth = 0.95) } +
+        { if (nrow(r2_well) > 0L) ggplot2::geom_point(data = r2_well, position = ggplot2::position_jitter(width = 2.2, height = 0, seed = 42), shape = 16, color = "#1B4332", size = 1.6, alpha = 0.55) } +
+        { if (nrow(r2_low) > 0L) ggplot2::geom_point(data = r2_low, position = ggplot2::position_jitter(width = 2.2, height = 0, seed = 42), shape = 21, color = "#1B4332", fill = "white", stroke = 0.65, size = 1.6, alpha = 0.72) } +
+        ggplot2::scale_x_continuous(breaks = grains_m) +
+        ggplot2::labs(
+          x = "Spatial grain (m)",
+          y = expression("Variation explained (" * R[lik]^2 * ", %)"),
+          title = "(B) Variation explained across spatial grains"
+        ) +
+        ggplot2::theme_bw(base_size = 10) +
+        ggplot2::theme(
+          panel.grid.minor = ggplot2::element_blank(),
+          plot.title = ggplot2::element_text(face = "bold", size = 10.5)
+        )
+
+      p_s17 <- patchwork::wrap_plots(p_s17a, p_s17b, ncol = 2) +
+        patchwork::plot_annotation(
+          title = "Quadrat-scale effect size and variation explained as a function of spatial grain",
+          subtitle = "Filled points = well-powered grains (all 25 origins EPV >= 5); open points in shaded region = low-EPV coarse grains (min EPV < 5).\nLOESS smooths and 95% variation intervals are fit strictly to EPV >= 5 grains; dotted vertical line = primary 80 m grain.",
+          theme = ggplot2::theme(
+            plot.title = ggplot2::element_text(face = "bold", size = 11.5),
+            plot.subtitle = ggplot2::element_text(size = 8.4, color = "grey30")
+          )
+        )
+
+      fig_s17_path <- file.path(fig_dir, "Figure_S17_quadrat_scale_curves.png")
+      ggplot2::ggsave(fig_s17_path, p_s17, width = 11.4, height = 5.3, dpi = 300, bg = "white")
+    }
+  }, error = function(e) {
+    message("  [Stage 3] Scale-dependence plots (Fig. S16/S17) failed: ", conditionMessage(e))
+  })
+}
+
+.stage_new_objs <- unique(c(
+  .stage_new_objs,
+  "quadrat_fit_tbl", "quadrat_diag_tbl", "quadrat_slope_contrasts_tbl", "quadrat_date_split_tbl",
+  "quadrat_scale_raw_df", "quadrat_scale_summary_tbl", "quadrat_loco_tbl",
+  "fig_s16_path", "fig_s17_path"
+))
 save_stage_outputs("03_quadrat_models", .stage_new_objs)
